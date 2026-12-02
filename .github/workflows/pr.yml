@@ -125,3 +125,9 @@ jobs:
     with:
       ref: ${{ inputs.ref }}
       docs_only: ${{ needs.changes.result == 'success' && needs.changes.outputs.docs_only == 'true' }}
+      # Live Pinecone switch for the 2026-10 release line (releases/2026-10
+      # and releases/2026-10-rrf). Production doesn't fully serve API version
+      # 2026-10 yet, so PRs into those branches and runs dispatched on them
+      # run every key-free check but make no production calls. Remove this
+      # line once production serves 2026-10, before releasing from that line.
+      live_tests: ${{ !startsWith(github.base_ref, 'releases/2026-10') && !startsWith(github.ref_name, 'releases/2026-10') }}
