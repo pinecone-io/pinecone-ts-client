@@ -125,7 +125,10 @@ describe('shared request middleware', () => {
       });
       const result = api.listIndexes({ xPineconeApiVersion: '2026-10' });
       await expect(result).rejects.toBeInstanceOf(PineconeBadRequestError);
-      await expect(result).rejects.toHaveProperty('message', 'Invalid schema');
+      await expect(result).rejects.toHaveProperty(
+        'message',
+        'A call to https://api.pinecone.io/indexes returned HTTP status 400. Invalid schema',
+      );
       // The runtime gives each post hook a fresh clone. Debug logging must not
       // prevent the following error middleware from reading the same payload.
       if (enabled)

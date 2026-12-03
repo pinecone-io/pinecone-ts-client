@@ -189,11 +189,7 @@ export async function createIndexForModel(
               }),
             );
           } catch (e) {
-            throw await handleApiError(
-              e,
-              async (_, rawMessageText) =>
-                `Error waiting for index ${indexName} to be ready: ${rawMessageText}`,
-            );
+            throw await handleApiError(e);
           }
         },
         indexName,
@@ -209,10 +205,6 @@ export async function createIndexForModel(
     ) {
       return;
     }
-    throw await handleApiError(
-      e,
-      async (_, rawMessageText) =>
-        `Error creating index for model ${options.name}: ${rawMessageText}`,
-    );
+    throw await handleApiError(e);
   }
 }

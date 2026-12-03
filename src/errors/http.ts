@@ -21,9 +21,16 @@ const BILLING_HELP = `You can review your plan and billing details in the Pineco
  * Read the error message to identify invalid input or a restriction on the operation.
  */
 export class PineconeBadRequestError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
-    const { message } = failedRequest;
-    super(message);
+    const { url, status, message } = failedRequest;
+    const intro = url
+      ? `A call to ${url} returned HTTP status ${status}.`
+      : `The request was rejected with HTTP status ${status}.`;
+    super(`${intro} ${message ? message : ''}`.trim());
+    this.status = failedRequest.status;
     this.name = 'PineconeBadRequestError';
   }
 }
@@ -35,21 +42,26 @@ export class PineconeBadRequestError extends BasePineconeError {
  * @see {@link PineconeConfiguration} and {@link AdminClientConfiguration}.
  */
 export class PineconeAuthorizationError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo, messageOverride?: string) {
-    const { url } = failedRequest;
+    const { url, message } = failedRequest;
+    const serverText = message ? ` ${message}` : '';
     if (messageOverride) {
       // Allows callers whose credentials are not an Api-Key (e.g. the Admin API's service-account
       // OAuth flow) to supply accurate wording instead of the default Api-Key message.
       super(messageOverride);
     } else if (url) {
       super(
-        `The API key you provided was rejected while calling ${url}. Please check your configuration values and try again. ${CONFIG_HELP}`,
+        `The API key you provided was rejected while calling ${url}.${serverText} Please check your configuration values and try again. ${CONFIG_HELP}`,
       );
     } else {
       super(
-        `The API key you provided was rejected. Please check your configuration values and try again. ${CONFIG_HELP}`,
+        `The API key you provided was rejected.${serverText} Please check your configuration values and try again. ${CONFIG_HELP}`,
       );
     }
+    this.status = failedRequest.status;
     this.name = 'PineconeAuthorizationError';
   }
 }
@@ -63,6 +75,9 @@ export class PineconeAuthorizationError extends BasePineconeError {
  * treating it as a generic unmapped error.
  */
 export class PineconePaymentRequiredError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -74,6 +89,7 @@ export class PineconePaymentRequiredError extends BasePineconeError {
         `The request could not be completed due to a billing problem with your account. ${message ? message : ''} ${BILLING_HELP}`.trim(),
       );
     }
+    this.status = failedRequest.status;
     this.name = 'PineconePaymentRequiredError';
   }
 }
@@ -83,14 +99,22 @@ export class PineconePaymentRequiredError extends BasePineconeError {
  * that cannot be found.
  */
 export class PineconeNotFoundError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
-    const { url } = failedRequest;
+    const { url, message } = failedRequest;
     if (url) {
-      super(`A call to ${url} returned HTTP status 404.`);
+      super(
+        `A call to ${url} returned HTTP status 404. ${message ? message : ''}`.trim(),
+      );
     } else {
-      super('The requested resource could not be found.');
+      super(
+        `The requested resource could not be found. ${message ? message : ''}`.trim(),
+      );
     }
 
+    this.status = failedRequest.status;
     this.name = 'PineconeNotFoundError';
   }
 }
@@ -100,16 +124,22 @@ export class PineconeNotFoundError extends BasePineconeError {
  * collection with a name that is already in use.
  * */
 export class PineconeConflictError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
       super(
-        `A call to ${url} returned HTTP status 409. ${message ? message : ''}`,
+        `A call to ${url} returned HTTP status 409. ${message ? message : ''}`.trim(),
       );
     } else {
-      super('The resource you are attempting to create already exists.');
+      super(
+        `The resource you are attempting to create already exists. ${message ? message : ''}`.trim(),
+      );
     }
 
+    this.status = failedRequest.status;
     this.name = 'PineconeConflictError';
   }
 }
@@ -122,6 +152,9 @@ export class PineconeConflictError extends BasePineconeError {
  * request already deleted.
  */
 export class PineconeFailedPreconditionError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -133,6 +166,7 @@ export class PineconeFailedPreconditionError extends BasePineconeError {
         `The request could not be completed because a precondition failed. ${message ? message : ''}`.trim(),
       );
     }
+    this.status = failedRequest.status;
     this.name = 'PineconeFailedPreconditionError';
   }
 }
@@ -146,6 +180,9 @@ export class PineconeFailedPreconditionError extends BasePineconeError {
  * Split the request into smaller batches and send them separately.
  */
 export class PineconePayloadTooLargeError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -157,6 +194,7 @@ export class PineconePayloadTooLargeError extends BasePineconeError {
         `The request exceeded a size limit. ${message ? message : ''}`.trim(),
       );
     }
+    this.status = failedRequest.status;
     this.name = 'PineconePayloadTooLargeError';
   }
 }
@@ -171,6 +209,9 @@ export class PineconePayloadTooLargeError extends BasePineconeError {
  * not permitted.
  */
 export class PineconeUnprocessableEntityError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -182,6 +223,7 @@ export class PineconeUnprocessableEntityError extends BasePineconeError {
         `The request could not be processed because its contents are invalid. ${message ? message : ''}`.trim(),
       );
     }
+    this.status = failedRequest.status;
     this.name = 'PineconeUnprocessableEntityError';
   }
 }
@@ -194,29 +236,60 @@ export class PineconeUnprocessableEntityError extends BasePineconeError {
  * @see [Pinecone's status page](https://status.pinecone.io/)
  */
 export class PineconeInternalServerError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
-    const { url, body, status } = failedRequest;
+    const { url, body, status, message } = failedRequest;
     const intro = url
       ? `An internal server error occurred while calling the ${url} endpoint.`
       : '';
     const help = `To see overall service health and learn whether this seems like a large-scale problem or one specific to your request, please go to https://status.pinecone.io/ to view our status page. If you believe the error reflects a problem with this client, please file a bug report in the github issue tracker at https://github.com/pinecone-io/pinecone-ts-client`;
     const statusMessage = status ? `Status Code: ${status}.` : '';
     const bodyMessage = body ? `Body: ${body}` : '';
-    super([intro, statusMessage, help, bodyMessage].join(' ').trim());
+    super(
+      [intro, statusMessage, message, help, bodyMessage]
+        .filter(Boolean)
+        .join(' '),
+    );
+    this.status = failedRequest.status;
     this.name = 'PineconeInternalServerError';
   }
 }
 
-/* We can choose to throw this error when we want to limit requests to the server. When instantiated, pass the
- number of retries the user has made already. */
-/** Raised when a request still fails after all configured retry attempts. */
+/**
+ * Raised when a request still fails after the SDK retried it `maxRetries`
+ * times. With `maxRetries: 0` no retry is made, so a 5xx raises its status
+ * class (such as {@link PineconeInternalServerError}) instead of this error.
+ *
+ * When the last attempt received an HTTP response, the message names its
+ * status and the server's message, and `cause` holds the error that status maps
+ * to (for example a {@link PineconeUnavailableError} for a 503).
+ */
 export class PineconeMaxRetriesExceededError extends BasePineconeError {
-  constructor(retries: number) {
-    const intro = `You have exceeded the max configured retries (${retries}). `;
+  /** HTTP status code of the final attempt's response, when it received one. */
+  readonly status?: number;
+
+  /**
+   * @param retries - The number of retries made after the initial attempt.
+   * @param lastFailure - The final attempt's HTTP status, URL and server message, when it received a response.
+   * @param cause - The error raised by the final attempt.
+   */
+  constructor(retries: number, lastFailure?: FailedRequestInfo, cause?: Error) {
+    const intro = `You have exceeded the max configured retries (${retries}).`;
+    let last = '';
+    if (lastFailure) {
+      const target = lastFailure.url ? ` to ${lastFailure.url}` : '';
+      last = `The last attempt${target} returned HTTP status ${lastFailure.status}.`;
+      if (lastFailure.message) {
+        last += ` ${lastFailure.message}`;
+      }
+    }
     const help =
       'Increase the maxRetries field in the RetryOptions object to retry more times. If you believe the' +
       ' error reflects a problem with this client, please file a bug report in the github issue tracker at https://github.com/pinecone-io/pinecone-ts-client';
-    super([intro, help].join(' ').trim());
+    super([intro, last, help].filter(Boolean).join(' '), cause);
+    this.status = lastFailure?.status;
     this.name = 'PineconeMaxRetriesExceededError';
   }
 }
@@ -228,15 +301,23 @@ export class PineconeMaxRetriesExceededError extends BasePineconeError {
  * @see [Pinecone service status](https://status.pinecone.io/)
  */
 export class PineconeUnavailableError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
-    const { url, body, status } = failedRequest;
+    const { url, body, status, message } = failedRequest;
     const intro = url
       ? `The Pinecone service (${url}) is temporarily unavailable.`
       : '';
     const statusMessage = status ? `Status Code: ${status}.` : '';
     const help = `To see overall service health and learn whether this seems like a large-scale problem or one specific to your request, please go to https://status.pinecone.io/ to view our status page. If you believe the error reflects a problem with this client, please file a bug report in the github issue tracker at https://github.com/pinecone-io/pinecone-ts-client`;
     const bodyMessage = body ? `Body: ${body}` : '';
-    super([intro, statusMessage, help, bodyMessage].join(' ').trim());
+    super(
+      [intro, statusMessage, message, help, bodyMessage]
+        .filter(Boolean)
+        .join(' '),
+    );
+    this.status = failedRequest.status;
     this.name = 'PineconeUnavailableError';
   }
 }
@@ -246,15 +327,19 @@ export class PineconeUnavailableError extends BasePineconeError {
  * Read the response message to identify the unsupported operation.
  */
 export class PineconeNotImplementedError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(requestInfo: FailedRequestInfo) {
     const { url, message } = requestInfo;
     if (url) {
       super(
-        `A call to ${url} returned HTTP status 501. ${message ? message : ''}`,
+        `A call to ${url} returned HTTP status 501. ${message ? message : ''}`.trim(),
       );
     } else {
-      super();
+      super(message);
     }
+    this.status = requestInfo.status;
     this.name = 'PineconeNotImplementedError';
   }
 }
@@ -265,6 +350,9 @@ export class PineconeNotImplementedError extends BasePineconeError {
  * for the targeted resource.
  */
 export class PineconeMethodNotAllowedError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -276,6 +364,7 @@ export class PineconeMethodNotAllowedError extends BasePineconeError {
         `The HTTP method used is not allowed for this endpoint. ${message ? message : ''}`.trim(),
       );
     }
+    this.status = failedRequest.status;
     this.name = 'PineconeMethodNotAllowedError';
   }
 }
@@ -324,6 +413,9 @@ export class PineconeIndexTerminatedError extends BasePineconeError {
  * specifically mapped to another exception is thrown.
  */
 export class PineconeUnmappedHttpError extends BasePineconeError {
+  /** HTTP status code of the response that caused this error. */
+  readonly status: number;
+
   constructor(failedRequest: FailedRequestInfo) {
     const { url, status, body, message } = failedRequest;
     const intro = url
@@ -333,6 +425,7 @@ export class PineconeUnmappedHttpError extends BasePineconeError {
     const bodyMsg = body ? `Body: ${body}` : '';
 
     super([intro, message, statusMsg, bodyMsg].join(' ').trim());
+    this.status = failedRequest.status;
     this.name = 'PineconeUnmappedHttpError';
   }
 }

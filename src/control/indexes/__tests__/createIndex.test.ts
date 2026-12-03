@@ -176,7 +176,7 @@ describe('createIndex', () => {
     expect(describeIndex).not.toHaveBeenCalled();
   });
 
-  it('converts an HTTP error with creation context', async () => {
+  it('converts an HTTP error, keeping the server message', async () => {
     create.mockRejectedValue(
       new ResponseError(
         new Response(JSON.stringify({ message: 'invalid request' }), {
@@ -186,13 +186,12 @@ describe('createIndex', () => {
     );
     await expect(createIndex(api, options)).rejects.toMatchObject({
       name: 'PineconeBadRequestError',
-      message: expect.stringContaining(
-        'Error creating index test-index: invalid request',
-      ),
+      status: 400,
+      message: 'The request was rejected with HTTP status 400. invalid request',
     });
   });
 
-  it('converts an HTTP describe error with readiness context', async () => {
+  it('converts an HTTP describe error, keeping the server message', async () => {
     describeIndex.mockRejectedValue(
       new ResponseError(
         new Response(JSON.stringify({ message: 'describe failed' }), {
@@ -204,8 +203,7 @@ describe('createIndex', () => {
       createIndex(api, { ...options, waitUntilReady: true }),
     ).rejects.toMatchObject({
       name: 'PineconeBadRequestError',
-      message:
-        'Error waiting for index test-index to be ready: describe failed',
+      message: 'The request was rejected with HTTP status 400. describe failed',
     });
     expect(describeIndex).toHaveBeenCalledTimes(1);
     expect(jest.getTimerCount()).toBe(0);

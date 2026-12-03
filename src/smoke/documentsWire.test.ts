@@ -204,7 +204,9 @@ describe.each(operations)('$name documents wire contract', (operation) => {
     await expect(result).rejects.toBeInstanceOf(PineconeBadRequestError);
     await expect(result).rejects.toHaveProperty(
       'message',
-      'Invalid document request',
+      expect.stringMatching(
+        /returned HTTP status 400\. Invalid document request$/,
+      ),
     );
     expect(transport).toHaveBeenCalledTimes(1);
   });

@@ -1,8 +1,11 @@
 import type { PineconeConfiguration } from '../data';
 import {
+  extractMessage,
+  mapHttpStatusError,
   PineconeConfigurationError,
   PineconeMaxRetriesExceededError,
 } from '../errors';
+import { ResponseError } from '../pinecone-generated-ts-fetch/db_control';
 
 /**
  * Configuration for retry behavior in createRetryingFetch()
@@ -159,6 +162,41 @@ const calculateRetryDelay = (
 const delay = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
+const requestUrl = (input: RequestInfo | URL): string =>
+  typeof input === 'string'
+    ? input
+    : input instanceof URL
+      ? input.href
+      : input.url;
+
+/**
+ * Builds the error for a request whose retries ran out on a 5xx response, so
+ * the caller still sees the status and the server's message that the retry
+ * loop would otherwise drop.
+ */
+const maxRetriesExceededFromResponse = async (
+  maxRetries: number,
+  response: Response,
+  input: RequestInfo | URL,
+): Promise<PineconeMaxRetriesExceededError> => {
+  const url = response.url || requestUrl(input);
+  let message: string | undefined;
+  try {
+    message = await extractMessage(
+      new ResponseError(response, 'Response returned an error'),
+    );
+  } catch {
+    // An unreadable body must not hide the status: report it without the
+    // server's message.
+  }
+  const lastFailure = { status: response.status, url, message };
+  return new PineconeMaxRetriesExceededError(
+    maxRetries,
+    lastFailure,
+    mapHttpStatusError(lastFailure),
+  );
+};
+
 /**
  * Gets or wraps a fetch implementation with retry logic.
  * 1. Gets the base fetch (user-provided or global)
@@ -219,9 +257,13 @@ function getBaseFetch(
  * The wrapped fetch function will:
  * - Retry on 5xx status codes with exponential backoff
  * - Retry on transient connection failures (see RETRYABLE_CAUSE_CODES above)
- * - Throw PineconeMaxRetriesExceededError when retries are exhausted, except
- *   for transient connection failures, which rethrow the last error so callers
- *   still receive a PineconeConnectionError with the underlying cause
+ * - Throw PineconeMaxRetriesExceededError when retries are exhausted, carrying
+ *   the last response's status and server message, with the mapped status
+ *   error as its cause. Transient connection failures rethrow the last error
+ *   instead, so callers still receive a PineconeConnectionError with the
+ *   underlying cause
+ * - With maxRetries 0, return a 5xx response (or rethrow the error) as-is, so
+ *   the caller raises the status class, such as PineconeInternalServerError
  * - Pass through non-retryable responses (4xx, etc.) without retrying
  *
  * @param fetchFn - The base fetch function to wrap
@@ -265,7 +307,12 @@ function createRetryingFetch(
 
         // Retryable 5xx error - check if we have retries left
         if (attempt >= totalAttempts) {
-          throw new PineconeMaxRetriesExceededError(maxRetries);
+          // With retries disabled nothing was retried, so hand the response
+          // back and let the caller map it to its status class.
+          if (maxRetries === 0) {
+            return response;
+          }
+          throw await maxRetriesExceededFromResponse(maxRetries, response, url);
         }
 
         // Wait before retrying (exponential backoff with jitter)
@@ -289,10 +336,17 @@ function createRetryingFetch(
 
         // Retryable error - check if we have retries left
         if (attempt >= totalAttempts) {
-          if (isTransientConnectionError(error)) {
+          if (maxRetries === 0 || isTransientConnectionError(error)) {
             throw error;
           }
-          throw new PineconeMaxRetriesExceededError(maxRetries);
+          const status = (error as { status?: unknown } | null)?.status;
+          throw new PineconeMaxRetriesExceededError(
+            maxRetries,
+            typeof status === 'number'
+              ? { status, url: requestUrl(url) }
+              : undefined,
+            error instanceof Error ? error : undefined,
+          );
         }
 
         // Wait before retrying

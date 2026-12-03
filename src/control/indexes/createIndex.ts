@@ -302,11 +302,7 @@ export async function createIndex(
               }),
             );
           } catch (e) {
-            throw await handleApiError(
-              e,
-              async (_, rawMessageText) =>
-                `Error waiting for index ${options.name} to be ready: ${rawMessageText}`,
-            );
+            throw await handleApiError(e);
           }
         },
         options.name,
@@ -322,10 +318,6 @@ export async function createIndex(
     ) {
       return;
     }
-    throw await handleApiError(
-      e,
-      async (_, rawMessageText) =>
-        `Error creating index ${options.name}: ${rawMessageText}`,
-    );
+    throw await handleApiError(e);
   }
 }

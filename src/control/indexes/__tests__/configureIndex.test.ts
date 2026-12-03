@@ -112,7 +112,7 @@ describe('configureIndex', () => {
     },
   );
 
-  test('maps response errors with index context', async () => {
+  test('maps response errors, keeping the server message', async () => {
     request.mockRejectedValue(
       new ResponseError(
         new Response(JSON.stringify({ message: 'invalid patch' }), {
@@ -123,7 +123,7 @@ describe('configureIndex', () => {
     await expect(configureIndex(api, 'index', { tags: {} })).rejects.toThrow(
       new PineconeBadRequestError({
         status: 400,
-        message: 'Error configuring index index: invalid patch',
+        message: 'invalid patch',
       }),
     );
   });

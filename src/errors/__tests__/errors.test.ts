@@ -87,6 +87,26 @@ describe('extractMessage', () => {
     const msg = await extractMessage(error);
     expect(msg).toBe('outer');
   });
+
+  test('serializes a nested message that is not a string', async () => {
+    const body = JSON.stringify({
+      status: 400,
+      error: { code: 'INVALID_ARGUMENT', message: { text: 'srv-msg-obj' } },
+    });
+    const msg = await extractMessage(buildResponseError(400, body));
+    expect(msg).toBe('{"text":"srv-msg-obj"}');
+  });
+
+  test('serializes a top-level message that is not a string', async () => {
+    const body = JSON.stringify({ code: 3, message: ['a', 'b'] });
+    const msg = await extractMessage(buildResponseError(400, body));
+    expect(msg).toBe('["a","b"]');
+  });
+
+  test('returns an empty string for an empty body', async () => {
+    const msg = await extractMessage(buildResponseError(400, ''));
+    expect(msg).toBe('');
+  });
 });
 
 describe('mapHttpStatusError', () => {
@@ -229,6 +249,94 @@ describe('mapHttpStatusError', () => {
     expect(err).toBeInstanceOf(PineconeUnmappedHttpError);
   });
 
+  test.each([
+    400, 401, 402, 403, 404, 405, 409, 412, 413, 422, 500, 501, 503, 418,
+  ])('%i keeps the server message, with and without a url', (status) => {
+    const message = 'srv-msg detail from the server';
+    expect(mapHttpStatusError({ status, url, message }).message).toContain(
+      message,
+    );
+    expect(mapHttpStatusError({ status, message }).message).toContain(message);
+  });
+
+  test.each([400, 403])(
+    '%i names the status and url before the server message',
+    (status) => {
+      const err = mapHttpStatusError({
+        status,
+        url,
+        message: 'Invalid metric',
+      });
+      expect(err.message).toBe(
+        `A call to ${url} returned HTTP status ${status}. Invalid metric`,
+      );
+    },
+  );
+
+  test.each([400, 403])(
+    '%i with an empty body still names the status',
+    (status) => {
+      expect(mapHttpStatusError({ status, url, message: '' }).message).toBe(
+        `A call to ${url} returned HTTP status ${status}.`,
+      );
+      expect(mapHttpStatusError({ status, message: '' }).message).toBe(
+        `The request was rejected with HTTP status ${status}.`,
+      );
+    },
+  );
+
+  test('404 appends the server message to the url and status', () => {
+    const err = mapHttpStatusError({
+      status: 404,
+      url,
+      message: "No namespace: 'ns1' found in index idx",
+    });
+    expect(err.message).toBe(
+      `A call to ${url} returned HTTP status 404. No namespace: 'ns1' found in index idx`,
+    );
+  });
+
+  test('404 without a message keeps the original wording', () => {
+    expect(mapHttpStatusError({ status: 404, url }).message).toBe(
+      `A call to ${url} returned HTTP status 404.`,
+    );
+  });
+
+  test('401 keeps the configuration advice and adds the server message', () => {
+    const err = mapHttpStatusError({
+      status: 401,
+      url,
+      message: 'API key is disabled for project p1',
+    });
+    expect(err.message).toContain(
+      `The API key you provided was rejected while calling ${url}. API key is disabled for project p1 Please check your configuration values`,
+    );
+  });
+
+  test('401 with a message override keeps the override', () => {
+    const err = new PineconeAuthorizationError(
+      { status: 401, url, message: 'server text' },
+      'Service-account credentials were rejected.',
+    );
+    expect(err.message).toBe('Service-account credentials were rejected.');
+  });
+
+  test.each([
+    400, 401, 402, 403, 404, 405, 409, 412, 413, 422, 500, 501, 502, 503, 504,
+    418,
+  ])('%i sets a numeric status property', (status) => {
+    expect(mapHttpStatusError({ status, url })).toHaveProperty(
+      'status',
+      status,
+    );
+    expect(mapHttpStatusError({ status })).toHaveProperty('status', status);
+  });
+
+  test('a 401 with a message override still sets status', () => {
+    const err = new PineconeAuthorizationError({ status: 401 }, 'override');
+    expect(err.status).toBe(401);
+  });
+
   test('all returned errors extend BasePineconeError', () => {
     const statuses = [
       400, 401, 402, 403, 404, 405, 409, 412, 422, 500, 501, 503, 418,
@@ -250,7 +358,9 @@ describe('handleApiError', () => {
   test('applies customMessage when provided', async () => {
     const e = buildResponseError(400, 'raw error text');
     const result = await handleApiError(e, async (_, raw) => `Custom: ${raw}`);
-    expect(result.message).toBe('Custom: raw error text');
+    expect(result.message).toBe(
+      'A call to https://api.pinecone.io/test returned HTTP status 400. Custom: raw error text',
+    );
   });
 
   test('uses response url over passed url', async () => {

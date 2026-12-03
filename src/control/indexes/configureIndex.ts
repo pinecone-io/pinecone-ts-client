@@ -111,10 +111,6 @@ export async function configureIndex(
       }),
     );
   } catch (e) {
-    throw await handleApiError(
-      e,
-      async (_, rawMessageText) =>
-        `Error configuring index ${name}: ${rawMessageText}`,
-    );
+    throw await handleApiError(e);
   }
 }

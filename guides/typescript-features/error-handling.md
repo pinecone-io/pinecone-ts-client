@@ -40,6 +40,8 @@ The SDK includes the following error classes, all reachable as `Errors.<ClassNam
 - **`PineconeUnavailableError`** (503) - Service temporarily unavailable
 - **`PineconeUnmappedHttpError`** - Unexpected HTTP error
 
+Each HTTP error has a numeric `status` property holding the response's HTTP status. Its message includes the server's own message, when the response has one. Most messages also name the request URL and the status, so a 400 reads `A call to <url> returned HTTP status 400. <server message>`.
+
 ### Configuration Errors
 
 - **`PineconeConfigurationError`** - Invalid client configuration
@@ -50,7 +52,7 @@ The SDK includes the following error classes, all reachable as `Errors.<ClassNam
 
 - **`PineconeConnectionError`** - Network connection failure
 - **`PineconeRequestError`** - General request failure
-- **`PineconeMaxRetriesExceededError`** - Exceeded maximum retry attempts
+- **`PineconeMaxRetriesExceededError`** - A 5xx response or transient failure persisted through every retry
 
 ### Validation Errors
 
@@ -128,10 +130,17 @@ examineErrorProperties();
 
 ## Retry strategies
 
-Implement retry logic for transient failures:
+Implement retry logic for transient failures. A client with the default `maxRetries` already retries 5xx responses, then raises `Errors.PineconeMaxRetriesExceededError` with the last response's error as its `cause`. A client with `maxRetries: 0` raises the 5xx status class directly. Check for both:
 
 ```typescript
 import { Pinecone, Errors } from '@pinecone-database/pinecone';
+
+function isServerError(error: unknown): boolean {
+  return (
+    error instanceof Errors.PineconeInternalServerError ||
+    error instanceof Errors.PineconeUnavailableError
+  );
+}
 
 async function retryableOperation<T>(
   operation: () => Promise<T>,
@@ -148,8 +157,9 @@ async function retryableOperation<T>(
       // Only retry on transient errors
       const isRetryable =
         error instanceof Errors.PineconeConnectionError ||
-        error instanceof Errors.PineconeInternalServerError ||
-        error instanceof Errors.PineconeUnavailableError;
+        isServerError(error) ||
+        (error instanceof Errors.PineconeMaxRetriesExceededError &&
+          isServerError(error.cause));
 
       if (isRetryable && attempt < maxRetries - 1) {
         const delay = Math.pow(2, attempt) * 1000; // Exponential backoff
@@ -201,6 +211,28 @@ const index = pc.index({ host: indexModel.host });
 await index.upsert({
   records: [{ id: '1', values: [0.1, 0.2, 0.3] }],
 });
+```
+
+The client retries 5xx responses. Which error you get when a 5xx persists depends on `maxRetries`:
+
+- With `maxRetries: 0` nothing is retried, so the response raises its status class: `Errors.PineconeInternalServerError` for 500, `Errors.PineconeUnavailableError` for 503, and `Errors.PineconeUnmappedHttpError` for other 5xx statuses. The message carries the status, the request URL and the server's message.
+- When retries run out, the client raises `Errors.PineconeMaxRetriesExceededError`. Its message names the last status and the server's message, its `status` property holds that status, and its `cause` holds the status class error for that last response.
+
+```typescript
+import { Pinecone, Errors } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
+
+try {
+  await pc.indexes.describe('my-index');
+} catch (error) {
+  if (error instanceof Errors.PineconeMaxRetriesExceededError) {
+    const lastError = error.cause;
+    if (lastError instanceof Errors.PineconeUnavailableError) {
+      console.error('Pinecone is unavailable:', lastError.message);
+    }
+  }
+}
 ```
 
 ## Validation errors
