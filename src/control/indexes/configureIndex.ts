@@ -2,7 +2,7 @@ import { decorateIndexModel } from './decorateIndexModel';
 import type {
   ManageIndexesApi,
   ConfigureIndexRequest,
-  ReadCapacityPatch,
+  ReadCapacityPatch as RequestReadCapacityPatch,
 } from '../../pinecone-generated-ts-fetch/db_control';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
 import { PineconeArgumentError } from '../../errors';
@@ -13,7 +13,11 @@ import {
 } from './legacyTranslation';
 import type { CreateIndexReadCapacity } from './legacyTypes';
 import type { IndexModel } from './listIndexes';
-import type { ReadCapacity, DeletionProtection } from '../types';
+import type {
+  ReadCapacity,
+  ReadCapacityPatch,
+  DeletionProtection,
+} from '../types';
 
 /**
  * Options for configuring an index.
@@ -27,6 +31,7 @@ export type NativeConfigureIndexOptions = Omit<
 > & {
   /**
    * The read capacity configuration to apply. Omit to leave it unchanged.
+   * Inside `dedicated`, send only the settings you want to change.
    */
   readCapacity?: ReadCapacity | ReadCapacityPatch;
   /** Whether to enable deletion protection. Omit to leave it unchanged. */
@@ -103,7 +108,7 @@ export async function configureIndex(
         indexName: name,
         configureIndexRequest: {
           ...normalized,
-          readCapacity: hoistManualShardsForPatch<ReadCapacityPatch>(
+          readCapacity: hoistManualShardsForPatch<RequestReadCapacityPatch>(
             normalized.readCapacity,
           ),
         },

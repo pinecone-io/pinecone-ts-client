@@ -66,13 +66,34 @@ describe('indexes.create sends values the SDK does not list as written', () => {
     });
   });
 
-  test('a read capacity without a mode', async () => {
+  test('a read capacity with a dedicated block and no mode, as Dedicated', async () => {
     const body = await sentBody({
       name: 'idx',
       schema: { fields: {} },
-      readCapacity: {},
+      readCapacity: { dedicated: { nodeType: 'b9', shards: 1 } },
     } as unknown as CreateIndexOptions);
-    expect(body.read_capacity).toEqual({});
+    expect(body.read_capacity).toEqual({
+      mode: 'Dedicated',
+      dedicated: { node_type: 'b9', shards: 1 },
+    });
+  });
+
+  test('not an empty read capacity, which is rejected before sending', async () => {
+    const fetchApi = jest.fn();
+    const pc = new Pinecone({
+      apiKey: 'mock-key',
+      controllerHostUrl: control,
+      maxRetries: 0,
+      fetchApi,
+    });
+    await expect(
+      pc.indexes.create({
+        name: 'idx',
+        schema: { fields: {} },
+        readCapacity: {},
+      } as unknown as CreateIndexOptions),
+    ).rejects.toThrow(Errors.PineconeArgumentError);
+    expect(fetchApi).not.toHaveBeenCalled();
   });
 });
 

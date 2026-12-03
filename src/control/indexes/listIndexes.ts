@@ -9,7 +9,6 @@ import type {
   IndexSchemaField as GeneratedIndexSchemaField,
   ReadCapacityStatus as GeneratedReadCapacityStatus,
   ReadCapacityResponse as GeneratedReadCapacityResponse,
-  ReadCapacityDedicatedConfigResponse,
   ResponseFullTextSearchConfig,
   ResponseNgramConfig,
   DenseVectorField,
@@ -21,17 +20,84 @@ import type {
   DeletionProtection,
   IndexMetric,
   IndexState,
+  ReadCapacityScaling,
   ReadCapacityState,
 } from '../types';
 
 export type {
   ResponseEmbedConfig,
   ResponseSparseEmbedConfig,
-  ReadCapacityDedicatedConfig,
-  ScalingConfigManual,
 } from '../../pinecone-generated-ts-fetch/db_control';
 import { withIncompatibleResources } from '../incompatibleResources';
 import type { IndexDeployment } from './createIndex';
+
+/**
+ * The replica count of manually scaled dedicated read capacity.
+ */
+export interface ScalingConfigManual {
+  /** The configured number of replicas per shard. */
+  replicas: number;
+  /**
+   * The configured number of shards, copied from `dedicated.shards`.
+   *
+   * @deprecated Read `dedicated.shards`. The API reports the shard count
+   * beside the scaling strategy, not inside `manual`.
+   */
+  shards?: number;
+}
+
+/**
+ * The replica bounds of automatically scaled dedicated read capacity.
+ * `status.currentReplicas` reports the live replica count.
+ */
+export interface ScalingConfigAuto {
+  /** The minimum number of replicas per shard. */
+  minReplicas: number;
+  /** The maximum number of replicas per shard. */
+  maxReplicas: number;
+}
+
+/**
+ * The dedicated read node configuration of an index. Check `scaling` to find
+ * which of `manual` and `auto` is set.
+ *
+ * ```typescript
+ * import { Pinecone } from '@pinecone-database/pinecone';
+ *
+ * const pc = new Pinecone();
+ * const index = await pc.indexes.describe('product-catalog');
+ * if (index.readCapacity?.mode === 'Dedicated') {
+ *   const { dedicated, status } = index.readCapacity;
+ *   if (dedicated.scaling === 'Auto' && dedicated.auto) {
+ *     console.log(
+ *       `${status.currentReplicas} replicas, between ${dedicated.auto.minReplicas} and ${dedicated.auto.maxReplicas}`,
+ *     );
+ *   }
+ * }
+ * ```
+ *
+ * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
+ */
+export interface ReadCapacityDedicatedConfig {
+  /**
+   * The type of machines in use: `b1` or `t1`. Newer node types may be
+   * reported.
+   */
+  nodeType: string;
+  /**
+   * The configured number of shards. `status.currentShards` reports the live
+   * count. Always present today, but treat it as optional.
+   */
+  shards?: number;
+  /**
+   * The scaling strategy in use. Newer strategies may be reported.
+   */
+  scaling: ReadCapacityScaling;
+  /** The replica count, set when `scaling` is `Manual`. */
+  manual?: ScalingConfigManual;
+  /** The replica bounds, set when `scaling` is `Auto`. */
+  auto?: ScalingConfigAuto;
+}
 
 /**
  * The status of an index.
@@ -64,7 +130,7 @@ export interface ReadCapacityDedicatedSpecResponse extends Omit<
   'status' | 'dedicated'
 > {
   /** The dedicated read node configuration. */
-  dedicated: ReadCapacityDedicatedConfigResponse;
+  dedicated: ReadCapacityDedicatedConfig;
   /** The current state of the read capacity configuration. */
   status: ReadCapacityStatus;
 }

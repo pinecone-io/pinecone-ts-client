@@ -274,7 +274,6 @@ describe('pure legacy index derivations', () => {
       'classifyIndexShape',
       'deriveDimension',
       'deriveEmbed',
-      'deriveLegacyReadCapacity',
       'deriveMetric',
       'deriveSpec',
       'deriveVectorType',

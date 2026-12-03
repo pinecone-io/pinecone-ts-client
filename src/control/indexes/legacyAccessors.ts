@@ -62,8 +62,11 @@ export interface LegacyServerlessSpec {
   cloud: string;
   /** Cloud region hosting the index. */
   region: string;
-  /** The read capacity object reported by the API. */
-  readCapacity: ReadCapacityResponse;
+  /**
+   * The read capacity object reported by the API, or `undefined` when the
+   * response has none.
+   */
+  readCapacity?: ReadCapacityResponse;
   /** Collection from which this index was created. */
   sourceCollection?: string;
   /** Unavailable: the old metadata schema cannot be inferred from the searchable-field schema. */
@@ -73,8 +76,11 @@ export interface LegacyServerlessSpec {
 export interface LegacyByocSpec {
   /** Deployment environment. */
   environment: string;
-  /** The read capacity object reported by the API. */
-  readCapacity: ReadCapacityResponse;
+  /**
+   * The read capacity object reported by the API, or `undefined` when the
+   * response has none.
+   */
+  readCapacity?: ReadCapacityResponse;
   /** Unavailable: the old metadata schema cannot be inferred from the searchable-field schema. */
   schema?: undefined;
 }
@@ -109,18 +115,18 @@ export type LegacyIndexSpec =
       /** BYOC deployment settings. */
       byoc: LegacyByocSpec;
     };
-/** Pure deployment projection before missing-capacity accessors are installed. */
+/** Pure deployment projection of an index response. */
 export interface DerivedLegacyIndexSpec {
   /** Serverless fields, including the raw optional API read capacity. */
   serverless?: Omit<LegacyServerlessSpec, 'readCapacity'> & {
-    /** Raw API read capacity, which an out-of-contract response may omit. */
+    /** Raw API read capacity, which a response may omit. */
     readCapacity?: ReadCapacityResponse;
   };
   /** Pod deployment fields, which never carry read capacity. */
   pod?: LegacyPodSpec;
   /** BYOC fields, including the raw optional API read capacity. */
   byoc?: Omit<LegacyByocSpec, 'readCapacity'> & {
-    /** Raw API read capacity, which an out-of-contract response may omit. */
+    /** Raw API read capacity, which a response may omit. */
     readCapacity?: ReadCapacityResponse;
   };
 }
@@ -312,7 +318,7 @@ export function deriveSpec(
       serverless: {
         cloud: deployment.cloud,
         region: deployment.region,
-        readCapacity: model.readCapacity,
+        readCapacity: model.readCapacity ?? undefined,
         sourceCollection: model.sourceCollection,
       },
     });
@@ -320,7 +326,7 @@ export function deriveSpec(
     return value({
       byoc: {
         environment: deployment.environment,
-        readCapacity: model.readCapacity,
+        readCapacity: model.readCapacity ?? undefined,
       },
     });
   if (deployment.deploymentType === 'pod')
@@ -356,11 +362,6 @@ export function deriveEmbed(model: IndexModelData): Derived<LegacyIndexEmbed> {
 /** Explain an unavailable legacy property and show the response fields to inspect instead. */
 export function formatDeriveFailure({ reason, detail }: DeriveFailure): string {
   const prefix = `Cannot read \`${detail.property}\` from index ${JSON.stringify(detail.indexName)}: `;
-  if (detail.property.endsWith('.readCapacity'))
-    return (
-      prefix +
-      `the API reports no read capacity for this ${detail.deploymentType} index. The SDK will not guess between OnDemand and Dedicated. Read \`index.readCapacity\` for the raw value and report this response shape to Pinecone support.`
-    );
   if (reason === 'still-initializing')
     return (
       prefix +
@@ -388,19 +389,6 @@ export function formatDeriveFailure({ reason, detail }: DeriveFailure): string {
       : 'Inspect the field you need with `Object.entries(index.schema.fields)`.';
   return prefix + `${explanation} Its schema declares: ${fields}. ${next}`;
 }
-/** Describe an out-of-contract missing managed/BYOC read capacity. */
-export function deriveLegacyReadCapacity(
-  model: IndexModelData,
-): Derived<ReadCapacityResponse> {
-  return model.readCapacity
-    ? value(model.readCapacity)
-    : failure(
-        model,
-        `spec.${model.deployment.deploymentType === 'managed' ? 'serverless' : 'byoc'}.readCapacity`,
-        'unproducible-response',
-      );
-}
-
 /** @deprecated Use LegacyIndexSpec or the deployment response. */
 export type IndexModelSpec = LegacyIndexSpec;
 /** @deprecated Use LegacyIndexEmbed or the semantic_text schema field. */

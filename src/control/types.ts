@@ -103,8 +103,13 @@ export type BackupScheduleFrequency = 'daily' | 'weekly' | 'monthly';
 /**
  * The state of an index's read capacity.
  *
- * `Scaling` follows a change to the replica or shard count, `Migrating` a change
- * to the node type. On `Error`, see `errorMessage` for details.
+ * `Scaling` follows a configure that changes dedicated read capacity: the node
+ * type, shards, replicas, the `Auto` bounds, or a switch between `Manual` and
+ * `Auto`. Replica autoscaling changes the replica count without leaving
+ * `Ready`. `Migrating` follows a move from `OnDemand` to `Dedicated`, including
+ * an index created with `Dedicated` read capacity. On `Error`, see
+ * `errorMessage` for details. While the state is `Scaling` or `Migrating`, a
+ * configure that changes read capacity fails with a `409`.
  *
  * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
  */
@@ -155,44 +160,79 @@ export const ValidPodTypes: PodType[] = [
 export type DedicatedNodeType = 'b1' | 't1';
 
 /**
- * The scaling strategy to use for dedicated read capacity. `Manual` is the only
- * supported strategy: you choose the replica and shard counts yourself.
+ * The scaling strategy to use for dedicated read capacity:
+ *
+ * - `Manual`: you set the number of replicas per shard in `manual`.
+ * - `Auto`: Pinecone moves the number of replicas per shard between the bounds
+ *   in `auto`. Your organization must be enabled for replica autoscaling;
+ *   otherwise the request fails with a `403`.
+ *
+ * Responses may report strategies added after this SDK version, so compare
+ * against known values rather than assuming the list is complete.
  */
-export type ReadCapacityScaling = 'Manual' | (string & {});
+export type ReadCapacityScaling = 'Manual' | 'Auto' | (string & {});
 
 /**
- * The replica and shard counts to use for manually scaled dedicated read
- * capacity. Both are required when creating an index; to change one of them on
- * an existing index, see {@link ConfigureIndexOptions}.
+ * The replica count to use for manually scaled dedicated read capacity.
  *
  * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
  */
 export interface ScalingConfigManualInput {
   /**
-   * The number of replicas to use. Replicas duplicate the compute resources and
-   * data of an index, allowing higher query throughput and availability. Setting
-   * replicas to 0 disables the index but can be used to reduce costs while usage
-   * is paused.
+   * The number of replicas per shard. Replicas duplicate the compute resources
+   * and data of an index, allowing higher query throughput and availability.
+   * Setting replicas to 0 disables the index but can be used to reduce costs
+   * while usage is paused.
    */
   replicas: number;
   /**
-   * The number of shards to use. Increase this to provide more storage capacity.
+   * The number of shards to use.
+   *
+   * @deprecated Set `dedicated.shards` instead. A value here is sent as
+   * `dedicated.shards` when `dedicated.shards` is not set.
    */
-  shards: number;
+  shards?: number;
 }
 
 /**
- * The configuration for dedicated read capacity.
+ * The replica bounds to use for automatically scaled dedicated read capacity.
+ *
+ * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
+ */
+export interface ScalingConfigAutoInput {
+  /**
+   * The minimum number of replicas per shard. Must be at least 1. To pause an
+   * index, use `Manual` scaling with `replicas` set to 0.
+   */
+  minReplicas: number;
+  /**
+   * The maximum number of replicas per shard. Must be at least `minReplicas`.
+   */
+  maxReplicas: number;
+}
+
+/**
+ * The configuration for dedicated read capacity. Send `manual` with
+ * `scaling: 'Manual'`, or `auto` with `scaling: 'Auto'`; the API rejects a
+ * missing block or one that does not match `scaling`.
  *
  * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
  */
 export interface ReadCapacityDedicatedSettings {
   /** The type of machines to use. */
   nodeType: DedicatedNodeType;
+  /**
+   * The number of shards to use. Shards determine the storage capacity of an
+   * index. Required when creating an index, unless the deprecated
+   * `manual.shards` is set.
+   */
+  shards?: number;
   /** The scaling strategy to use. */
   scaling: ReadCapacityScaling;
-  /** The replica and shard counts to use for manual scaling. */
-  manual: ScalingConfigManualInput;
+  /** The replica count to use with `Manual` scaling. */
+  manual?: ScalingConfigManualInput;
+  /** The replica bounds to use with `Auto` scaling. */
+  auto?: ScalingConfigAutoInput;
 }
 
 /**
@@ -230,8 +270,19 @@ export interface ReadCapacityDedicated {
  *   mode: 'Dedicated',
  *   dedicated: {
  *     nodeType: 't1',
+ *     shards: 1,
  *     scaling: 'Manual',
- *     manual: { replicas: 2, shards: 1 },
+ *     manual: { replicas: 2 },
+ *   },
+ * };
+ *
+ * const autoscaled: ReadCapacity = {
+ *   mode: 'Dedicated',
+ *   dedicated: {
+ *     nodeType: 'b1',
+ *     shards: 1,
+ *     scaling: 'Auto',
+ *     auto: { minReplicas: 1, maxReplicas: 3 },
  *   },
  * };
  * ```
@@ -239,6 +290,75 @@ export interface ReadCapacityDedicated {
  * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
  */
 export type ReadCapacity = ReadCapacityOnDemand | ReadCapacityDedicated;
+
+/**
+ * The replica count to change on manually scaled dedicated read capacity.
+ */
+export interface ScalingConfigManualPatchInput {
+  /**
+   * The number of replicas per shard. The API requires it whenever `manual`
+   * is sent.
+   */
+  replicas?: number;
+  /**
+   * The number of shards to use.
+   *
+   * @deprecated Set `dedicated.shards` instead. A value here is sent as
+   * `dedicated.shards`; a `manual` block that holds only `shards` is not sent,
+   * so the index keeps its current scaling strategy.
+   */
+  shards?: number;
+}
+
+/**
+ * The dedicated read capacity settings to change on an existing index. Send
+ * only the settings you want to change. A `manual` or `auto` block must come
+ * with its matching `scaling`; the API rejects one without it. A `manual`
+ * block sent without `scaling` is sent with `scaling: 'Manual'`, as 9.x did.
+ *
+ * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
+ */
+export interface ReadCapacityDedicatedPatchSettings {
+  /** The type of machines to use. */
+  nodeType?: DedicatedNodeType;
+  /** The number of shards to use. */
+  shards?: number;
+  /** The scaling strategy to use. */
+  scaling?: ReadCapacityScaling;
+  /** The replica count to use with `Manual` scaling. */
+  manual?: ScalingConfigManualPatchInput;
+  /** The replica bounds to use with `Auto` scaling. */
+  auto?: ScalingConfigAutoInput;
+}
+
+/**
+ * A change to the read capacity of an existing index, passed as `readCapacity`
+ * to {@link Indexes.configure}.
+ *
+ * ```typescript
+ * import type { ReadCapacityPatch } from '@pinecone-database/pinecone';
+ *
+ * const widenBounds: ReadCapacityPatch = {
+ *   mode: 'Dedicated',
+ *   dedicated: { scaling: 'Auto', auto: { minReplicas: 1, maxReplicas: 5 } },
+ * };
+ *
+ * const addShard: ReadCapacityPatch = {
+ *   mode: 'Dedicated',
+ *   dedicated: { shards: 2 },
+ * };
+ * ```
+ *
+ * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
+ */
+export type ReadCapacityPatch =
+  | ReadCapacityOnDemand
+  | {
+      /** The mode of the index. */
+      mode: 'Dedicated';
+      /** The dedicated read capacity settings to change. */
+      dedicated: ReadCapacityDedicatedPatchSettings;
+    };
 
 /** @deprecated Pass a {@link BackupId} to {@link Backups.describe}. */
 export type DescribeBackupOptions = BackupId;

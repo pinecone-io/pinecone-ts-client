@@ -260,7 +260,7 @@ describe('hoistManualShardsForPatch', () => {
     };
     expect(hoistManualShardsForPatch(input)).toEqual({
       mode: 'Dedicated',
-      dedicated: { scaling: 'Auto', shards: 2, manual: {} },
+      dedicated: { scaling: 'Auto', shards: 2 },
     });
   });
 });

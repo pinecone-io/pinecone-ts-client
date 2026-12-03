@@ -74,7 +74,6 @@ describe.each([
   };
   test.each([
     [undefined, undefined],
-    [{}, { mode: 'OnDemand' }],
     [{ mode: 'OnDemand' }, { mode: 'OnDemand' }],
     [flat, dedicated],
     [{ ...flat, mode: 'Dedicated' }, dedicated],
@@ -128,6 +127,7 @@ describe.each([
   );
   test.each([
     [null, 'object for `readCapacity`'],
+    [{}, 'readCapacity must set a mode'],
     [{ ...flat, mode: 'OnDemand' }, 'require mode Dedicated'],
     [{ manual: flat.manual }, 'readCapacity.nodeType'],
     [{ nodeType: 'b1' }, 'readCapacity.manual'],

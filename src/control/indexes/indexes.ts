@@ -296,6 +296,22 @@ export class Indexes {
    * });
    * console.log(index.deletionProtection);
    * ```
+   *
+   * @example
+   * Switch dedicated read capacity to replica autoscaling. Your organization
+   * must be enabled for it; otherwise the call fails with a `403`
+   * ({@link Errors.PineconeBadRequestError}).
+   * ```typescript
+   * import { Pinecone } from '@pinecone-database/pinecone';
+   *
+   * const pc = new Pinecone();
+   * await pc.indexes.configure('product-catalog', {
+   *   readCapacity: {
+   *     mode: 'Dedicated',
+   *     dedicated: { scaling: 'Auto', auto: { minReplicas: 1, maxReplicas: 4 } },
+   *   },
+   * });
+   * ```
    */
   async configure(
     name: string,

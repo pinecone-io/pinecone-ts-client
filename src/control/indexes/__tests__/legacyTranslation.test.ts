@@ -87,7 +87,7 @@ describe('legacy index translation', () => {
     const original = structuredClone(input);
     const result = specToReadCapacity(input);
     expect(result).toEqual(nativeCapacity);
-    if (result?.mode === 'Dedicated') result.dedicated.manual.replicas = 9;
+    if (result?.mode === 'Dedicated') result.dedicated.manual!.replicas = 9;
     expect(input).toEqual(original);
   });
   test('honors explicit capacity over the spec', () => {

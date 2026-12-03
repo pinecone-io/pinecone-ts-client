@@ -106,24 +106,13 @@ describe('legacy accessors on every index response path', () => {
     expect(model.dimension).toBe(8);
     expect(model.metric).toBe('euclidean');
   });
-  test('read capacity absence refuses only the nested capacity read', () => {
+  test('read capacity absence reads as undefined', () => {
     const model = decorateIndexModel(
       structuredClone(fixtures.managedMissingReadCapacity),
     );
     expect(serverless(model).cloud).toBe('aws');
     expect(serverless(model).region).toBe('us-east-1');
-    expect(() => serverless(model).readCapacity).toThrow(
-      PineconeIndexPropertyError,
-    );
-    try {
-      void serverless(model).readCapacity;
-    } catch (error) {
-      expect(error).toMatchObject({
-        property: 'spec.serverless.readCapacity',
-        reason: 'unproducible-response',
-        indexName: 'test-index',
-      });
-    }
+    expect(serverless(model).readCapacity).toBeUndefined();
     expect(() => JSON.stringify(model.spec)).not.toThrow();
     const pod = decorateIndexModel(structuredClone(fixtures.podPartial));
     expect(podSpec(pod).pods).toBeUndefined();

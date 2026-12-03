@@ -97,8 +97,12 @@ export type {
   ReadCapacityDedicated,
   ReadCapacityDedicatedSettings,
   ScalingConfigManualInput,
+  ScalingConfigAutoInput,
   DedicatedNodeType,
   ReadCapacityScaling,
+  ReadCapacityPatch,
+  ReadCapacityDedicatedPatchSettings,
+  ScalingConfigManualPatchInput,
 } from '../types';
 
 /**

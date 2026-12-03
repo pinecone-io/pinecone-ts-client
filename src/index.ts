@@ -215,15 +215,20 @@ export type {
   ReadCapacityDedicated,
   ReadCapacityDedicatedSettings,
   ScalingConfigManualInput,
+  ScalingConfigAutoInput,
   DedicatedNodeType,
   ReadCapacityScaling,
-  // Read capacity (response side; generated)
+  ReadCapacityPatch,
+  ReadCapacityDedicatedPatchSettings,
+  ScalingConfigManualPatchInput,
+  // Read capacity (response side; hand-rolled over the generated models)
   ReadCapacityResponse,
   ReadCapacityDedicatedConfig,
   ReadCapacityDedicatedSpecResponse,
   ReadCapacityOnDemandSpecResponse,
   ReadCapacityStatus,
   ScalingConfigManual,
+  ScalingConfigAuto,
 } from './control/indexes';
 export type {
   BackupModel,

@@ -1,6 +1,11 @@
 import { PineconeArgumentError } from '../../errors';
 import { ValidPodTypes } from '../types';
-import type { DedicatedNodeType, IndexMetric, ReadCapacity } from '../types';
+import type {
+  DedicatedNodeType,
+  IndexMetric,
+  ReadCapacity,
+  ReadCapacityPatch,
+} from '../types';
 import type {
   IndexDeploymentRequest,
   PatchIndexDeploymentRequest,
@@ -109,6 +114,16 @@ export function specToDeployment(spec: unknown): IndexDeploymentRequest {
   };
 }
 
+function rejectEmptyReadCapacity(
+  input: Record<string, unknown>,
+  flat: boolean,
+): void {
+  if (input.mode === undefined && !flat && input.dedicated === undefined)
+    fail(
+      "readCapacity must set a mode. Pass { mode: 'OnDemand' } or { mode: 'Dedicated', dedicated: { ... } }, or omit readCapacity.",
+    );
+}
+
 /** Normalize legacy flat capacity while preserving native API settings. */
 export function normalizeReadCapacity(
   value: unknown,
@@ -116,7 +131,8 @@ export function normalizeReadCapacity(
   if (value === undefined) return undefined;
   const input = object(value, '`readCapacity`');
   const flat = 'nodeType' in input || 'manual' in input;
-  const mode = input.mode ?? (flat ? 'Dedicated' : 'OnDemand');
+  rejectEmptyReadCapacity(input, flat);
+  const mode = input.mode ?? 'Dedicated';
   if (flat) {
     unknownKeys(input, ['mode', 'nodeType', 'manual'], 'readCapacity');
     if (mode !== 'Dedicated')
@@ -154,23 +170,29 @@ export function normalizeReadCapacity(
  * Move `dedicated.manual.shards` to `dedicated.shards`, where 2026-10 expects
  * it. The generated serializer writes only `replicas` under `manual`, so an
  * unmoved shard count would be dropped from the request. A `dedicated.shards`
- * that is already set wins. Returns a copy.
+ * that is already set wins. A `manual` block left empty by the move is dropped
+ * unless `scaling` is `Manual`: 2026-10 rejects any `manual` beside `Auto`,
+ * while a `Manual` create without `replicas` should reach the API so its error
+ * names the missing field. Returns a copy.
  *
  * @internal
  */
 export function hoistManualShards<T>(
-  value: ReadCapacity | T | undefined,
+  value: ReadCapacity | ReadCapacityPatch | T | undefined,
 ): T | undefined {
   if (!isObject(value) || !isObject(value.dedicated)) return value as T;
   const { manual, ...dedicated } = value.dedicated;
   if (!isObject(manual) || !('shards' in manual)) return value as T;
   const { shards, ...rest } = manual;
+  const keepManual =
+    dedicated.scaling === 'Manual' ||
+    Object.values(rest).some((v) => v !== undefined);
   return {
     ...value,
     dedicated: {
       ...dedicated,
       shards: dedicated.shards ?? shards,
-      manual: rest,
+      ...(keepManual ? { manual: rest } : {}),
     },
   } as T;
 }
@@ -182,12 +204,14 @@ export function hoistManualShards<T>(
  * A `manual` holding only `shards`, with `scaling` absent or `'Manual'`, is a
  * shard resize: it is sent as `dedicated.shards` alone, which keeps the
  * index's current scaling. Any other `manual` without `scaling` gets
- * `scaling: 'Manual'`. Any other `scaling` is sent as given.
+ * `scaling: 'Manual'`. Any other `scaling` is sent as given;
+ * {@link hoistManualShards} has already dropped a `manual` emptied beside a
+ * `scaling` other than `Manual`.
  *
  * @internal
  */
 export function hoistManualShardsForPatch<T>(
-  value: ReadCapacity | T | undefined,
+  value: ReadCapacity | ReadCapacityPatch | T | undefined,
 ): T | undefined {
   const hoisted = hoistManualShards<T>(value);
   if (!isObject(hoisted) || !isObject(hoisted.dedicated)) return hoisted;
@@ -310,7 +334,12 @@ export function translateLegacyCreateOptions(
     ],
     'pc.indexes.create()',
   );
-  if (!legacyKeys.length) return clone(options) as NativeCreateIndexOptions;
+  if (!legacyKeys.length) {
+    const native = clone(options) as NativeCreateIndexOptions;
+    if (input.readCapacity !== undefined)
+      native.readCapacity = normalizeReadCapacity(input.readCapacity);
+    return native;
+  }
   const deployment = specToDeployment(input.spec);
   const schema = legacyVectorSchema(options);
   const capacity =
