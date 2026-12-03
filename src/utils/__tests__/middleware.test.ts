@@ -178,8 +178,9 @@ describe('shared request middleware', () => {
     const logs = debug.mock.calls.flat().join('\n');
     expect(logs).toContain('>>> Body: {"name":"test"}');
     expect(logs).toContain(
-      'curl -X POST https://api.pinecone.io/indexes -H "Api-Key: test-curl-key" -H "Content-Type: application/json" -d \'{"name":"test"}\'',
+      'curl -X POST https://api.pinecone.io/indexes -H "Api-Key: $PINECONE_API_KEY" -H "Content-Type: application/json" -d \'{"name":"test"}\'',
     );
+    expect(logs).not.toContain('test-curl-key');
     expect(logs.indexOf('>>> Body:')).toBeLessThan(logs.indexOf('curl -X'));
   });
 });

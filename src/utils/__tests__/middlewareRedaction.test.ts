@@ -114,3 +114,60 @@ describe('ordinary debug credential redaction', () => {
     expect(debug.mock.calls.flat().join('\n')).toContain('>>> Headers: {}');
   });
 });
+
+describe('curl debug credential redaction', () => {
+  let originalDebug: string | undefined;
+  let originalCurl: string | undefined;
+  let debug: jest.SpyInstance;
+
+  beforeEach(() => {
+    originalDebug = process.env.PINECONE_DEBUG;
+    originalCurl = process.env.PINECONE_DEBUG_CURL;
+    delete process.env.PINECONE_DEBUG;
+    process.env.PINECONE_DEBUG_CURL = '1';
+    debug = jest.spyOn(console, 'debug').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    if (originalDebug === undefined) delete process.env.PINECONE_DEBUG;
+    else process.env.PINECONE_DEBUG = originalDebug;
+    if (originalCurl === undefined) delete process.env.PINECONE_DEBUG_CURL;
+    else process.env.PINECONE_DEBUG_CURL = originalCurl;
+    debug.mockRestore();
+  });
+
+  async function listWithDebug() {
+    const fetchApi = jest
+      .fn()
+      .mockResolvedValue(new Response('{"indexes":[]}'));
+    const client = new Pinecone({
+      apiKey: credentials['Api-Key'],
+      additionalHeaders: { ...requestHeaders },
+      fetchApi,
+    });
+    await expect(client.listIndexes()).resolves.toEqual({ indexes: [] });
+    expect(fetchApi.mock.calls[0][1].headers).toEqual(
+      expect.objectContaining({ 'Api-Key': credentials['Api-Key'] }),
+    );
+    return debug.mock.calls.flat().join('\n');
+  }
+
+  test('references $PINECONE_API_KEY instead of printing credentials', async () => {
+    const logs = await listWithDebug();
+    for (const value of Object.values(credentials)) {
+      expect(logs).not.toContain(value);
+    }
+    expect(logs).toContain('-H "Api-Key: $PINECONE_API_KEY"');
+    expect(logs).toContain('curl -X GET https://api.pinecone.io/indexes');
+  });
+
+  test('keeps redacting when PINECONE_DEBUG is also on', async () => {
+    process.env.PINECONE_DEBUG = '1';
+    const logs = await listWithDebug();
+    for (const value of Object.values(credentials)) {
+      expect(logs).not.toContain(value);
+    }
+    expect(logs).toContain('***REDACTED***');
+    expect(logs).toContain('-H "Api-Key: $PINECONE_API_KEY"');
+  });
+});

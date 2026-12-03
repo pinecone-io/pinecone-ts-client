@@ -322,6 +322,11 @@ You can also enable CURL command logging:
 process.env.PINECONE_DEBUG_CURL = 'true';
 ```
 
+The printed commands never contain your API key. They reference the shell
+variable instead (`-H "Api-Key: $PINECONE_API_KEY"`), so a pasted command runs
+in any shell where `PINECONE_API_KEY` is exported. Request bodies are printed
+as-is.
+
 ## Best practices
 
 1. **Catch specific errors**: Handle different error types appropriately

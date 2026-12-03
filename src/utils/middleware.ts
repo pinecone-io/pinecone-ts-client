@@ -126,8 +126,9 @@ export const createMiddlewareArray = (
 
   /**
    * Enable the `PINECONE_DEBUG_CURL` environment variable to print the equivalent
-   * curl commands for each request. These commands will include the API key and
-   * other sensitive information, so be careful when using this option.
+   * curl commands for each request. The API key is never printed: the command
+   * references `$PINECONE_API_KEY` so it still runs when pasted into a shell
+   * that exports the key. Request bodies are printed as-is.
    */
   if (
     typeof process !== 'undefined' &&
@@ -137,9 +138,7 @@ export const createMiddlewareArray = (
   ) {
     const debugCurlMiddleware = {
       post: async (context) => {
-        let headers = `-H "Api-Key: ${
-          (context.init.headers || {})['Api-Key']
-        }"`;
+        let headers = '-H "Api-Key: $PINECONE_API_KEY"';
         if (context.init.headers && context.init.headers['Content-Type']) {
           headers += ` -H "Content-Type: ${context.init.headers['Content-Type']}"`;
         }
