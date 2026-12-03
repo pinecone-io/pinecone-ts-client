@@ -81,7 +81,8 @@
       "jest-mock": "^30.0.0",
       "jest-util": "^30.0.0"
     },
-    "test-exclude": "^8.0.0"
+    "test-exclude": "^8.0.0",
+    "glob": "14.0.6"
   },
   "types": "dist/index.d.ts",
   "files": [
