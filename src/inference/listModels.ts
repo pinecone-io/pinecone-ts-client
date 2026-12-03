@@ -1,5 +1,5 @@
+import { decorateModelInfoList, type ModelInfoList } from './modelInfo';
 import {
-  ModelInfoList,
   ModelInfoSupportedParameter,
   InferenceApi,
   X_PINECONE_API_VERSION,
@@ -36,9 +36,11 @@ export interface ListModelsOptions {
 
 export const listModels = (infApi: InferenceApi) => {
   return async (options?: ListModelsOptions): Promise<ModelInfoList> => {
-    return await infApi.listModels({
-      ...options,
-      xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    return decorateModelInfoList(
+      await infApi.listModels({
+        ...options,
+        xPineconeApiVersion: X_PINECONE_API_VERSION,
+      }),
+    );
   };
 };

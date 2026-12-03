@@ -48,7 +48,7 @@ export function MultiModalContentBlocksModelFromJSONTyped(json: any, ignoreDiscr
         case 'text':
             return {...MultiModalContentTextBlockModelFromJSONTyped(json, true), type: 'text'};
         default:
-            throw new Error(`No variant of MultiModalContentBlocksModel exists with 'type=${json['type']}'`);
+            return json;
     }
 }
 
@@ -65,7 +65,7 @@ export function MultiModalContentBlocksModelToJSON(value?: MultiModalContentBloc
         case 'text':
             return MultiModalContentTextBlockModelToJSON(value);
         default:
-            throw new Error(`No variant of MultiModalContentBlocksModel exists with 'type=${value['type']}'`);
+            return value;
     }
 
 }

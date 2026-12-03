@@ -67,7 +67,7 @@ export function IndexListFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     return {
         
         'indexes': !exists(json, 'indexes') ? undefined : ((json['indexes'] as Array<any>).map(IndexModelFromJSON)),
-        'incompatibleIndexes': ((json['incompatible_indexes'] as Array<any>).map(IncompatibleIndexFromJSON)),
+        'incompatibleIndexes': (((json['incompatible_indexes'] ?? []) as Array<any>).map(IncompatibleIndexFromJSON)),
     };
 }
 

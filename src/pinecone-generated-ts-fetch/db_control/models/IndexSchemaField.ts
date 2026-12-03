@@ -145,17 +145,17 @@ export function IndexSchemaFieldFromJSONTyped(json: any, ignoreDiscriminator: bo
     return {
         
         ...(exists(json, 'type') ? { 'type': json['type'] } : {}),
-        'description': !exists(json, 'description') ? undefined : json['description'],
-        'dimension': !exists(json, 'dimension') ? undefined : json['dimension'],
-        'metric': !exists(json, 'metric') ? undefined : json['metric'],
-        'filterable': !exists(json, 'filterable') ? undefined : json['filterable'],
-        'fullTextSearch': !exists(json, 'full_text_search') ? undefined : ResponseFullTextSearchConfigFromJSON(json['full_text_search']),
-        'storeText': !exists(json, 'store_text') ? undefined : json['store_text'],
-        'embed': !exists(json, 'embed') ? undefined : ResponseEmbedConfigFromJSON(json['embed']),
-        'sparseEmbed': !exists(json, 'sparse_embed') ? undefined : ResponseSparseEmbedConfigFromJSON(json['sparse_embed']),
-        'model': !exists(json, 'model') ? undefined : json['model'],
-        'writeParameters': !exists(json, 'write_parameters') ? undefined : json['write_parameters'],
-        'readParameters': !exists(json, 'read_parameters') ? undefined : json['read_parameters'],
+        ...(exists(json, 'description') ? { 'description': json['description'] } : {}),
+        ...(exists(json, 'dimension') ? { 'dimension': json['dimension'] } : {}),
+        ...(exists(json, 'metric') ? { 'metric': json['metric'] } : {}),
+        ...(exists(json, 'filterable') ? { 'filterable': json['filterable'] } : {}),
+        ...(exists(json, 'full_text_search') ? { 'fullTextSearch': ResponseFullTextSearchConfigFromJSON(json['full_text_search']) } : {}),
+        ...(exists(json, 'store_text') ? { 'storeText': json['store_text'] } : {}),
+        ...(exists(json, 'embed') ? { 'embed': ResponseEmbedConfigFromJSON(json['embed']) } : {}),
+        ...(exists(json, 'sparse_embed') ? { 'sparseEmbed': ResponseSparseEmbedConfigFromJSON(json['sparse_embed']) } : {}),
+        ...(exists(json, 'model') ? { 'model': json['model'] } : {}),
+        ...(exists(json, 'write_parameters') ? { 'writeParameters': json['write_parameters'] } : {}),
+        ...(exists(json, 'read_parameters') ? { 'readParameters': json['read_parameters'] } : {}),
     };
 }
 

@@ -192,7 +192,7 @@ for (const {
     });
 
     test('maps transport failures to a connection error with the original cause', async () => {
-      const cause = new Error('connection reset');
+      const cause = new TypeError('fetch failed');
       mockOperation.mockRejectedValue(cause);
       await expect(invoke()).rejects.toMatchObject({
         name: 'PineconeConnectionError',

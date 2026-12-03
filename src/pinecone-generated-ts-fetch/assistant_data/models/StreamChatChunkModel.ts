@@ -66,7 +66,7 @@ export function StreamChatChunkModelFromJSONTyped(json: any, ignoreDiscriminator
         case 'message_start':
             return {...MessageStartModelFromJSONTyped(json, true), type: 'message_start'};
         default:
-            throw new Error(`No variant of StreamChatChunkModel exists with 'type=${json['type']}'`);
+            return json;
     }
 }
 
@@ -87,7 +87,7 @@ export function StreamChatChunkModelToJSON(value?: StreamChatChunkModel | null):
         case 'message_start':
             return MessageStartModelToJSON(value);
         default:
-            throw new Error(`No variant of StreamChatChunkModel exists with 'type=${value['type']}'`);
+            return value;
     }
 
 }

@@ -5,6 +5,7 @@ import {
   ResponseError,
 } from '../pinecone-generated-ts-fetch/db_control';
 import { handleApiError, PineconeMaxRetriesExceededError } from '../errors';
+import { handleTransportError } from '../errors/handling';
 import { assertRequestPathIsAddressable } from './requestPath';
 
 const toHeaderRecord = (existing: RequestInit['headers']): HTTPHeaders => {
@@ -168,9 +169,7 @@ export const createMiddlewareArray = (
           throw context.error;
         }
 
-        // Convert any other error to proper Pinecone error type
-        const err = await handleApiError(context.error, undefined, context.url);
-        throw err;
+        throw handleTransportError(context.error, context.url);
       },
 
       post: async (context) => {

@@ -48,7 +48,7 @@ export function ReadCapacityPatchFromJSONTyped(json: any, ignoreDiscriminator: b
         case 'OnDemand':
             return {...ReadCapacityOnDemandSpecFromJSONTyped(json, true), mode: 'OnDemand'};
         default:
-            throw new Error(`No variant of ReadCapacityPatch exists with 'mode=${json['mode']}'`);
+            return json;
     }
 }
 
@@ -65,7 +65,7 @@ export function ReadCapacityPatchToJSON(value?: ReadCapacityPatch | null): any {
         case 'OnDemand':
             return ReadCapacityOnDemandSpecToJSON(value);
         default:
-            throw new Error(`No variant of ReadCapacityPatch exists with 'mode=${value['mode']}'`);
+            return value;
     }
 
 }

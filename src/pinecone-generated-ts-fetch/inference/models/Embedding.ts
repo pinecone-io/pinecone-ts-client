@@ -77,10 +77,10 @@ export function EmbeddingFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     return {
         
         'vectorType': json['vector_type'],
-        'values': !exists(json, 'values') ? undefined : json['values'],
-        'sparseValues': !exists(json, 'sparse_values') ? undefined : json['sparse_values'],
-        'sparseIndices': !exists(json, 'sparse_indices') ? undefined : json['sparse_indices'],
-        'sparseTokens': !exists(json, 'sparse_tokens') ? undefined : json['sparse_tokens'],
+        ...(exists(json, 'values') ? { 'values': json['values'] } : {}),
+        ...(exists(json, 'sparse_values') ? { 'sparseValues': json['sparse_values'] } : {}),
+        ...(exists(json, 'sparse_indices') ? { 'sparseIndices': json['sparse_indices'] } : {}),
+        ...(exists(json, 'sparse_tokens') ? { 'sparseTokens': json['sparse_tokens'] } : {}),
     };
 }
 

@@ -215,20 +215,21 @@ describe('Backups operation contracts through the public facade', () => {
     ['unknown', { deploymentType: 'serverless', cloud: 'aws' }],
     ['missing', { cloud: 'aws', region: 'us-west-2' }],
   ])(
-    'createIndex rejects a %s deployment type before calling the API',
+    'createIndex sends a %s deployment type as written',
     async (_, deployment) => {
-      await expect(
-        backups.createIndex('backup-123', {
-          name: 'restored',
-          deployment: deployment as unknown as NonNullable<
-            CreateIndexFromBackupResourceOptions['deployment']
-          >,
-        }),
-      ).rejects.toMatchObject({
-        name: 'PineconeArgumentError',
-        message: expect.stringContaining('`deployment.deploymentType`'),
+      await backups.createIndex('backup-123', {
+        name: 'restored',
+        deployment: deployment as unknown as NonNullable<
+          CreateIndexFromBackupResourceOptions['deployment']
+        >,
       });
-      expect(api.createIndexFromBackupOperation).not.toHaveBeenCalled();
+      expect(api.createIndexFromBackupOperation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          createIndexFromBackupRequest: expect.objectContaining({
+            deployment,
+          }),
+        }),
+      );
     },
   );
 

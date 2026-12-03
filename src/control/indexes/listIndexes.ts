@@ -30,6 +30,8 @@ export type {
   ReadCapacityDedicatedConfig,
   ScalingConfigManual,
 } from '../../pinecone-generated-ts-fetch/db_control';
+import { withIncompatibleResources } from '../incompatibleResources';
+import type { IndexDeployment } from './createIndex';
 
 /**
  * The status of an index.
@@ -267,8 +269,10 @@ export interface IndexSchema extends Omit<GeneratedIndexSchema, 'fields'> {
  */
 export interface IndexModelData extends Omit<
   GeneratedIndexModel,
-  'status' | 'schema' | 'readCapacity' | 'deletionProtection'
+  'status' | 'schema' | 'readCapacity' | 'deletionProtection' | 'deployment'
 > {
+  /** Where the index runs. Narrow on `deploymentType` to read each kind's fields. */
+  deployment: IndexDeployment;
   /** The current status of the index. */
   status: IndexModelStatus;
   /** The typed fields stored in each document. */
@@ -296,10 +300,19 @@ export interface IndexList extends Omit<GeneratedIndexList, 'indexes'> {
  */
 export async function listIndexes(api: ManageIndexesApi): Promise<IndexList> {
   try {
-    return decorateIndexList(
-      await api.listIndexes({
-        xPineconeApiVersion: X_PINECONE_API_VERSION,
-      }),
+    return withIncompatibleResources(
+      decorateIndexList(
+        await api.listIndexes({
+          xPineconeApiVersion: X_PINECONE_API_VERSION,
+        }),
+      ),
+      {
+        label: 'IndexList',
+        kind: 'indexes',
+        itemsField: 'indexes',
+        incompatibleField: 'incompatibleIndexes',
+        idField: 'name',
+      },
     );
   } catch (e) {
     throw await handleApiError(

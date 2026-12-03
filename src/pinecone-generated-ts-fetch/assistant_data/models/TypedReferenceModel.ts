@@ -75,7 +75,7 @@ export function TypedReferenceModelFromJSONTyped(json: any, ignoreDiscriminator:
         case 'text':
             return {...TextReferenceModelFromJSONTyped(json, true), type: 'text'};
         default:
-            throw new Error(`No variant of TypedReferenceModel exists with 'type=${json['type']}'`);
+            return json;
     }
 }
 
@@ -98,7 +98,7 @@ export function TypedReferenceModelToJSON(value?: TypedReferenceModel | null): a
         case 'text':
             return TextReferenceModelToJSON(value);
         default:
-            throw new Error(`No variant of TypedReferenceModel exists with 'type=${value['type']}'`);
+            return value;
     }
 
 }

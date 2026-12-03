@@ -2,6 +2,7 @@ import type { ManageIndexesApi } from '../../pinecone-generated-ts-fetch/db_cont
 import type { BackupList } from './listIndexBackups';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
 import { handleApiError } from '../../errors/handling';
+import { withIncompatibleResources } from '../incompatibleResources';
 
 /**
  * Options for listing all backups in a project.
@@ -24,11 +25,20 @@ export async function listProjectBackups(
   options: ListProjectBackupsOptions = {},
 ): Promise<BackupList> {
   try {
-    return (await api.listProjectBackups({
-      limit: options.limit,
-      paginationToken: options.paginationToken,
-      xPineconeApiVersion: X_PINECONE_API_VERSION,
-    })) as BackupList;
+    return withIncompatibleResources(
+      (await api.listProjectBackups({
+        limit: options.limit,
+        paginationToken: options.paginationToken,
+        xPineconeApiVersion: X_PINECONE_API_VERSION,
+      })) as BackupList,
+      {
+        label: 'BackupList',
+        kind: 'backups',
+        itemsField: 'data',
+        incompatibleField: 'incompatibleData',
+        idField: 'backupId',
+      },
+    );
   } catch (e) {
     throw await handleApiError(
       e,

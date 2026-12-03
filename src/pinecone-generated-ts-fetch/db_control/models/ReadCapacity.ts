@@ -48,7 +48,7 @@ export function ReadCapacityFromJSONTyped(json: any, ignoreDiscriminator: boolea
         case 'OnDemand':
             return {...ReadCapacityOnDemandSpecFromJSONTyped(json, true), mode: 'OnDemand'};
         default:
-            throw new Error(`No variant of ReadCapacity exists with 'mode=${json['mode']}'`);
+            return json;
     }
 }
 
@@ -65,7 +65,7 @@ export function ReadCapacityToJSON(value?: ReadCapacity | null): any {
         case 'OnDemand':
             return ReadCapacityOnDemandSpecToJSON(value);
         default:
-            throw new Error(`No variant of ReadCapacity exists with 'mode=${value['mode']}'`);
+            return value;
     }
 
 }

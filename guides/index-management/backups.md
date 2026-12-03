@@ -115,6 +115,8 @@ const myIndexBackups = await pc.backups.listByIndex('my-index', {
 console.log(myIndexBackups);
 ```
 
+Both results carry `incompatibleData`: backups this SDK's API version cannot represent, which are left out of `data`. It is always an array; see [Incompatible resources](./shared-operations.md#incompatible-resources).
+
 ## Describe and list restore jobs
 
 You can use a `restoreJobId` and the `pc.restoreJobs.describe` method to describe a specific restore job:

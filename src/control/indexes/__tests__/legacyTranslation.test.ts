@@ -45,6 +45,13 @@ describe('legacy index translation', () => {
       });
     },
   );
+  test('sends a dense metric the SDK does not list as written', () => {
+    expect(legacyVectorSchema({ dimension: 8, metric: 'manhattan' })).toEqual({
+      fields: {
+        _values: { type: 'dense_vector', dimension: 8, metric: 'manhattan' },
+      },
+    });
+  });
   test('defaults dense metric and omits sparse metric', () => {
     expect(legacyVectorSchema({ dimension: 8 })).toEqual({
       fields: {
@@ -232,7 +239,7 @@ describe('legacy create validation', () => {
     [{}, 'You must pass an object for `spec`.'],
     [
       { dimension: 8, schema: { fields: {} } },
-      'Cannot mix 2026-07 options (schema) with deprecated options (dimension). Use schema and deployment, or dimension/metric/vectorType/spec. See MIGRATION.md',
+      'Cannot mix options (schema) with deprecated options (dimension). Use schema and deployment, or dimension/metric/vectorType/spec. See https://github.com/pinecone-io/pinecone-ts-client/blob/main/MIGRATION.md',
     ],
     [
       { dimension: 8, spec, metrics: 'cosine' },
@@ -269,10 +276,6 @@ describe('legacy create validation', () => {
     ).toThrow(new PineconeArgumentError(message));
   });
   test.each([
-    [
-      { metric: 'manhattan', dimension: -1 },
-      "Invalid metric value: manhattan. Valid values are: 'cosine', 'euclidean', or 'dotproduct'.",
-    ],
     [
       { vectorType: 'SPARSE' },
       'Invalid `vectorType` value. Valid values are `dense` or `sparse`.',
@@ -345,14 +348,13 @@ describe('legacy create validation', () => {
 describe('legacy read capacity validation', () => {
   test.each([
     [null, 'You must pass an object for `readCapacity`.'],
-    [{ mode: 'Invalid' }, 'readCapacity.mode must be OnDemand or Dedicated.'],
     [
       { mode: 'OnDemand', ...flatCapacity },
       'Dedicated read capacity settings require mode Dedicated.',
     ],
     [
-      { nodeType: 'p1', manual: { replicas: 1, shards: 1 } },
-      'readCapacity.nodeType must be b1 or t1.',
+      { manual: { replicas: 1, shards: 1 } },
+      'readCapacity.nodeType must be a non-empty string, such as b1.',
     ],
     [{ nodeType: 'b1' }, 'You must pass an object for readCapacity.manual.'],
     [
@@ -373,6 +375,18 @@ describe('legacy read capacity validation', () => {
         readCapacity,
       } as ConfigureIndexResourceOptions),
     ).toThrow(new PineconeArgumentError(message));
+  });
+  test('sends a mode or node type the SDK does not list as written', () => {
+    expect(
+      translateLegacyConfigureOptions({
+        readCapacity: { mode: 'Burst', burst: { ceiling: 4 } },
+      } as unknown as ConfigureIndexResourceOptions).readCapacity,
+    ).toEqual({ mode: 'Burst', burst: { ceiling: 4 } });
+    expect(
+      translateLegacyConfigureOptions({
+        readCapacity: { nodeType: 'b2', manual: { replicas: 1, shards: 1 } },
+      } as unknown as ConfigureIndexResourceOptions).readCapacity,
+    ).toMatchObject({ mode: 'Dedicated', dedicated: { nodeType: 'b2' } });
   });
   test('preserves native partial dedicated capacity settings', () => {
     const readCapacity = {
@@ -417,12 +431,15 @@ describe('legacy configure validation', () => {
     ],
     [
       { spec: {} },
-      'spec is not a configurable field. Use podReplicas/podType or readCapacity.',
+      'spec is not a configurable field. Use deployment or readCapacity.',
     ],
-    [{ replicas: 2 }, 'Use podReplicas to rescale an existing pod index.'],
+    [
+      { replicas: 2 },
+      'Use deployment.replicas to rescale an existing pod index.',
+    ],
     [
       { embed: {} },
-      'Converting an existing index to integrated embedding is not supported on 2026-07. Create a new index through pc.indexes.create() with a string field that declares embed or sparseEmbed, or a legacy integrated index through pc.indexes.createForModel(). See MIGRATION.md',
+      'Converting an existing index to integrated embedding is not supported. Create a new index through pc.indexes.create() with a string field that declares embed or sparseEmbed, or a legacy integrated index through pc.indexes.createForModel(). See https://github.com/pinecone-io/pinecone-ts-client/blob/main/MIGRATION.md',
     ],
   ])('rejects invalid patch %p', (input, message) => {
     expect(() =>

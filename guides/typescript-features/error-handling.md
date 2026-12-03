@@ -49,10 +49,12 @@ Each HTTP error has a numeric `status` property holding the response's HTTP stat
 - **`PineconeConfigurationError`** - Invalid client configuration
 - **`PineconeEnvironmentVarsNotSupportedError`** - Environment variable issue
 - **`PineconeUnableToResolveHostError`** - Cannot resolve index host
+- **`PineconeUnexpectedResponseError`** - Pinecone returned a response the SDK could not interpret
+- **`PineconeResponseParsingError`** - A subclass of `PineconeUnexpectedResponseError`: the request completed, but its response body could not be decoded. This is not a network problem, and the request may have taken effect
 
 ### Request Errors
 
-- **`PineconeConnectionError`** - Network connection failure
+- **`PineconeConnectionError`** - The request never got a response (network failure or outage)
 - **`PineconeRequestError`** - General request failure
 - **`PineconeMaxRetriesExceededError`** - A 5xx response or transient failure persisted through every retry
 

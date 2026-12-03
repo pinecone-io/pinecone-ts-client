@@ -359,7 +359,7 @@ export function formatDeriveFailure({ reason, detail }: DeriveFailure): string {
   if (detail.property.endsWith('.readCapacity'))
     return (
       prefix +
-      `the 2026-07 API reports no read capacity for this ${detail.deploymentType} index. The SDK will not guess between OnDemand and Dedicated. Read \`index.readCapacity\` for the raw value and report this response shape to Pinecone support.`
+      `the API reports no read capacity for this ${detail.deploymentType} index. The SDK will not guess between OnDemand and Dedicated. Read \`index.readCapacity\` for the raw value and report this response shape to Pinecone support.`
     );
   if (reason === 'still-initializing')
     return (

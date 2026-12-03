@@ -92,12 +92,12 @@ export function IndexDeploymentFromJSONTyped(json: any, ignoreDiscriminator: boo
     return {
         
         'deploymentType': json['deployment_type'],
-        'cloud': !exists(json, 'cloud') ? undefined : json['cloud'],
-        'region': !exists(json, 'region') ? undefined : json['region'],
-        'environment': !exists(json, 'environment') ? undefined : json['environment'],
-        'replicas': !exists(json, 'replicas') ? undefined : json['replicas'],
-        'shards': !exists(json, 'shards') ? undefined : json['shards'],
-        'podType': !exists(json, 'pod_type') ? undefined : json['pod_type'],
+        ...(exists(json, 'cloud') ? { 'cloud': json['cloud'] } : {}),
+        ...(exists(json, 'region') ? { 'region': json['region'] } : {}),
+        ...(exists(json, 'environment') ? { 'environment': json['environment'] } : {}),
+        ...(exists(json, 'replicas') ? { 'replicas': json['replicas'] } : {}),
+        ...(exists(json, 'shards') ? { 'shards': json['shards'] } : {}),
+        ...(exists(json, 'pod_type') ? { 'podType': json['pod_type'] } : {}),
     };
 }
 

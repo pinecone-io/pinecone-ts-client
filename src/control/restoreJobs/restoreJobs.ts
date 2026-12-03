@@ -33,6 +33,7 @@ export class RestoreJobs {
    *
    * @param options - Page size and continuation token. Omit to fetch the first page with the default size.
    * @returns Jobs in `data`; pass `pagination.next` as `paginationToken` to fetch the next page.
+   * Jobs this SDK's API version cannot represent are listed in `incompatibleData` instead.
    *
    * @example
    * ```typescript

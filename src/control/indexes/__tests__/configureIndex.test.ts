@@ -128,7 +128,7 @@ describe('configureIndex', () => {
     );
   });
   test('wraps network errors', async () => {
-    request.mockRejectedValue(new Error('offline'));
+    request.mockRejectedValue(new TypeError('fetch failed'));
     await expect(configureIndex(api, 'index', { tags: {} })).rejects.toThrow(
       PineconeConnectionError,
     );

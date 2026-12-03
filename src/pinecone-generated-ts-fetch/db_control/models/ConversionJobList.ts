@@ -81,7 +81,7 @@ export function ConversionJobListFromJSONTyped(json: any, ignoreDiscriminator: b
         
         'data': ((json['data'] as Array<any>).map(ConversionJobModelFromJSON)),
         'pagination': !exists(json, 'pagination') ? undefined : BackupListPaginationFromJSON(json['pagination']),
-        'incompatibleData': ((json['incompatible_data'] as Array<any>).map(IncompatibleConversionJobFromJSON)),
+        'incompatibleData': (((json['incompatible_data'] ?? []) as Array<any>).map(IncompatibleConversionJobFromJSON)),
     };
 }
 

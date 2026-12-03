@@ -81,7 +81,7 @@ export function RestoreJobListFromJSONTyped(json: any, ignoreDiscriminator: bool
         
         'data': ((json['data'] as Array<any>).map(RestoreJobModelFromJSON)),
         'pagination': !exists(json, 'pagination') ? undefined : BackupListPaginationFromJSON(json['pagination']),
-        'incompatibleData': ((json['incompatible_data'] as Array<any>).map(IncompatibleRestoreJobFromJSON)),
+        'incompatibleData': (((json['incompatible_data'] ?? json['incompatible_restore_jobs'] ?? []) as Array<any>).map(IncompatibleRestoreJobFromJSON)),
     };
 }
 

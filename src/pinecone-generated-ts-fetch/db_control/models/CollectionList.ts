@@ -67,7 +67,7 @@ export function CollectionListFromJSONTyped(json: any, ignoreDiscriminator: bool
     return {
         
         'collections': !exists(json, 'collections') ? undefined : ((json['collections'] as Array<any>).map(CollectionModelFromJSON)),
-        'incompatibleCollections': ((json['incompatible_collections'] as Array<any>).map(IncompatibleCollectionFromJSON)),
+        'incompatibleCollections': (((json['incompatible_collections'] ?? []) as Array<any>).map(IncompatibleCollectionFromJSON)),
     };
 }
 

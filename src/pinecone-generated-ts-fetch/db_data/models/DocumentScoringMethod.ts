@@ -84,7 +84,7 @@ export function DocumentScoringMethodFromJSONTyped(json: any, ignoreDiscriminato
         case 'text':
             return {...TextScoringFromJSONTyped(json, true), type: 'text'};
         default:
-            throw new Error(`No variant of DocumentScoringMethod exists with 'type=${json['type']}'`);
+            return json;
     }
 }
 
@@ -109,7 +109,7 @@ export function DocumentScoringMethodToJSON(value?: DocumentScoringMethod | null
         case 'text':
             return TextScoringToJSON(value);
         default:
-            throw new Error(`No variant of DocumentScoringMethod exists with 'type=${value['type']}'`);
+            return value;
     }
 
 }

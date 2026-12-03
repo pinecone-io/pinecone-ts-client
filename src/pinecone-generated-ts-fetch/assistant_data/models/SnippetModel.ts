@@ -48,7 +48,7 @@ export function SnippetModelFromJSONTyped(json: any, ignoreDiscriminator: boolea
         case 'text':
             return {...TextSnippetModelFromJSONTyped(json, true), type: 'text'};
         default:
-            throw new Error(`No variant of SnippetModel exists with 'type=${json['type']}'`);
+            return json;
     }
 }
 
@@ -65,7 +65,7 @@ export function SnippetModelToJSON(value?: SnippetModel | null): any {
         case 'text':
             return TextSnippetModelToJSON(value);
         default:
-            throw new Error(`No variant of SnippetModel exists with 'type=${value['type']}'`);
+            return value;
     }
 
 }

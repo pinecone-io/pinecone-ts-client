@@ -30,7 +30,8 @@ export class Collections {
   /**
    * Lists all collections in the project.
    *
-   * @returns The collections and their current status.
+   * @returns The collections and their current status. Collections this SDK's
+   * API version cannot represent are listed in `incompatibleCollections` instead.
    *
    * @example
    * ```typescript

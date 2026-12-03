@@ -54,7 +54,7 @@ export function ModelInfoListFromJSONTyped(json: any, ignoreDiscriminator: boole
     }
     return {
         
-        'models': ((json['models'] as Array<any>).map(ModelInfoFromJSON)),
+        'models': (((json['models'] ?? []) as Array<any>).map(ModelInfoFromJSON)),
     };
 }
 

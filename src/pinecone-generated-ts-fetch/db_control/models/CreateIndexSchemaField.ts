@@ -57,7 +57,7 @@ export function CreateIndexSchemaFieldFromJSONTyped(json: any, ignoreDiscriminat
         case 'string':
             return {...StringFieldFromJSONTyped(json, true), type: 'string'};
         default:
-            throw new Error(`No variant of CreateIndexSchemaField exists with 'type=${json['type']}'`);
+            return json;
     }
 }
 
@@ -76,7 +76,7 @@ export function CreateIndexSchemaFieldToJSON(value?: CreateIndexSchemaField | nu
         case 'string':
             return StringFieldToJSON(value);
         default:
-            throw new Error(`No variant of CreateIndexSchemaField exists with 'type=${value['type']}'`);
+            return value;
     }
 
 }

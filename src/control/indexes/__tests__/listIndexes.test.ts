@@ -33,7 +33,7 @@ describe('listIndexes', () => {
     );
   });
   test('wraps network failures', async () => {
-    request.mockRejectedValue(new Error('offline'));
+    request.mockRejectedValue(new TypeError('fetch failed'));
     await expect(listIndexes(api)).rejects.toThrow(PineconeConnectionError);
   });
 });

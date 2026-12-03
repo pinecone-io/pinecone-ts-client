@@ -51,7 +51,7 @@ export function IndexDeploymentRequestFromJSONTyped(json: any, ignoreDiscriminat
         case 'managed':
             return {...ManagedDeploymentFromJSONTyped(json, true), deploymentType: 'managed'};
         default:
-            throw new Error(`No variant of IndexDeploymentRequest exists with 'deploymentType=${json['deploymentType']}'`);
+            return { ...json, deploymentType: json['deployment_type'] };
     }
 }
 
@@ -68,7 +68,7 @@ export function IndexDeploymentRequestToJSON(value?: IndexDeploymentRequest | nu
         case 'managed':
             return ManagedDeploymentToJSON(value);
         default:
-            throw new Error(`No variant of IndexDeploymentRequest exists with 'deploymentType=${value['deploymentType']}'`);
+            { const { deploymentType: discriminator, ...rest } = value as any; return discriminator === undefined ? rest : { ...rest, deployment_type: discriminator }; }
     }
 
 }

@@ -18,6 +18,10 @@ export type {
   EmbedOptions,
   DenseEmbedding,
   SparseEmbedding,
+  Embedding,
+  EmbeddingsList,
+  ModelInfo,
+  ModelInfoList,
   ModelInfoSupportedParameterAllowedValuesInner,
   ModelInfoSupportedParameterDefault,
 } from './inference';
@@ -25,11 +29,7 @@ export type {
   RerankResult,
   RerankResultUsage,
   RankedDocument,
-  EmbeddingsList,
   EmbeddingsListUsage,
-  Embedding,
-  ModelInfo,
-  ModelInfoList,
   ModelInfoSupportedParameter,
 } from './pinecone-generated-ts-fetch/inference';
 export type {

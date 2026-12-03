@@ -147,16 +147,6 @@ export async function createIndexForModel(
       'You must pass a non-empty `embed.fieldMap` object in order to create an index for a model.',
     );
   }
-  if (
-    options.embed.metric &&
-    !['cosine', 'euclidean', 'dotproduct'].includes(
-      options.embed.metric.toLowerCase(),
-    )
-  ) {
-    throw new PineconeArgumentError(
-      `Invalid metric value: ${options.embed.metric}. Valid values are: cosine, euclidean, or dotproduct.`,
-    );
-  }
 
   const { waitUntilReady, timeout, suppressConflicts, readCapacity, ...rest } =
     options;

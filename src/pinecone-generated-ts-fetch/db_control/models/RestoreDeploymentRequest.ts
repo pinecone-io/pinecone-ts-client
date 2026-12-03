@@ -51,7 +51,7 @@ export function RestoreDeploymentRequestFromJSONTyped(json: any, ignoreDiscrimin
         case 'managed':
             return {...ManagedDeploymentFromJSONTyped(json, true), deploymentType: 'managed'};
         default:
-            throw new Error(`No variant of RestoreDeploymentRequest exists with 'deploymentType=${json['deploymentType']}'`);
+            return { ...json, deploymentType: json['deployment_type'] };
     }
 }
 
@@ -68,7 +68,7 @@ export function RestoreDeploymentRequestToJSON(value?: RestoreDeploymentRequest 
         case 'managed':
             return ManagedDeploymentToJSON(value);
         default:
-            throw new Error(`No variant of RestoreDeploymentRequest exists with 'deploymentType=${value['deploymentType']}'`);
+            { const { deploymentType: discriminator, ...rest } = value as any; return discriminator === undefined ? rest : { ...rest, deployment_type: discriminator }; }
     }
 
 }

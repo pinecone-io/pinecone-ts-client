@@ -351,15 +351,19 @@ export function IndexSchemaFieldToJSON(value?: IndexSchemaField | null): any {
 TYPESCRIPT
 }
 
-# The flat (2026-10+) IndexSchemaField decoder assigns `type: undefined` when the
-# wire field omits it. Legacy metadata fields have no type and are recognized by
-# `'type' in field`, so the key is set only when the wire field carries it.
-fix_index_schema_field_absent_type() {
-	local file="${destination}/db_control/models/IndexSchemaField.ts"
-	[ -f "$file" ] || return 0
-	sedi \
-		-e "s/'type': !exists(json, 'type') ? undefined : json\['type'\],/...(exists(json, 'type') ? { 'type': json['type'] } : {}),/" \
-		"$file"
+# These decoders assign `key: undefined` for every optional wire field the
+# response omits. 9.x callers narrow their unions with `in`
+# (`'type' in field`, `'podType' in deployment`, `'sparseValues' in embedding`),
+# so an absent wire field must leave the key out entirely.
+fix_absent_optional_keys() {
+	local model file
+	for model in db_control/models/IndexSchemaField db_control/models/IndexDeployment inference/models/Embedding; do
+		file="${destination}/${model}.ts"
+		[ -f "$file" ] || continue
+		sedi \
+			-e "s/^\( *\)'\([A-Za-z]*\)': !exists(json, '\([a-z_]*\)') ? undefined : \(.*\),\$/\1...(exists(json, '\3') ? { '\2': \4 } : {}),/" \
+			"$file"
+	done
 }
 
 update_apis_repo
@@ -375,5 +379,9 @@ done
 
 clean_oas_underscore_manipulation
 fix_index_schema_field_legacy
-fix_index_schema_field_absent_type
+fix_absent_optional_keys
 fix_scalar_union_models
+
+# Unknown union variants pass through instead of throwing, and absent
+# `incompatible_*`/`models` arrays decode to []. See the script's header.
+node codegen/open-generated-models.mjs "${destination}"

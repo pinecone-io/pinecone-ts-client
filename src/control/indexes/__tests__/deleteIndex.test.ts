@@ -36,7 +36,7 @@ describe('deleteIndex', () => {
     );
   });
   test('wraps network failures', async () => {
-    request.mockRejectedValue(new Error('offline'));
+    request.mockRejectedValue(new TypeError('fetch failed'));
     await expect(deleteIndex(api, 'index')).rejects.toThrow(
       PineconeConnectionError,
     );

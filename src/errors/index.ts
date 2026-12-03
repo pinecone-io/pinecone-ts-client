@@ -1,6 +1,7 @@
 export {
   PineconeConfigurationError,
   PineconeUnexpectedResponseError,
+  PineconeResponseParsingError,
   PineconeEnvironmentVarsNotSupportedError,
   PineconeUnableToResolveHostError,
 } from './config';

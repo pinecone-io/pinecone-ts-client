@@ -1,6 +1,6 @@
 import { PineconeArgumentError } from '../../errors';
 import { ValidPodTypes } from '../types';
-import type { IndexMetric, ReadCapacity } from '../types';
+import type { DedicatedNodeType, IndexMetric, ReadCapacity } from '../types';
 import type {
   IndexDeploymentRequest,
   PatchIndexDeploymentRequest,
@@ -19,7 +19,9 @@ import {
   RESERVED_SPARSE_VECTOR_FIELD,
 } from './legacyConstants';
 
-const GUIDE = 'MIGRATION.md';
+// MIGRATION.md is not in the npm tarball, so errors link to the published copy.
+const GUIDE =
+  'https://github.com/pinecone-io/pinecone-ts-client/blob/main/MIGRATION.md';
 function fail(message: string): never {
   throw new PineconeArgumentError(message);
 }
@@ -55,7 +57,7 @@ function requiredString(value: unknown, key: string): string {
 }
 function unsupportedSource() {
   return fail(
-    `Creating an index from a collection or backup is not supported by pc.indexes.create() on 2026-07. Use pc.backups.createIndex(backupId, { name }) to restore a backup. See ${GUIDE}`,
+    `Creating an index from a collection or backup is not supported by pc.indexes.create(). Use pc.backups.createIndex(backupId, { name }) to restore a backup. See ${GUIDE}`,
   );
 }
 function specPart(spec: unknown) {
@@ -70,14 +72,14 @@ function specPart(spec: unknown) {
   const kind = keys[0];
   if (kind === 'pod')
     fail(
-      `Pod-based indexes cannot be created on the 2026-07 API. Existing pod indexes can still be queried and rescaled with pc.indexes.configure(name, { podReplicas, podType }). Use spec.serverless to create a serverless index. See ${GUIDE}`,
+      `Pod-based indexes cannot be created through pc.indexes.create(). Existing pod indexes can still be queried and rescaled with pc.indexes.configure(name, { deployment: { replicas, podType } }). Use spec.serverless to create a serverless index. See ${GUIDE}`,
     );
   const inner = object(outer[kind], `spec.${kind}`);
   if ('sourceCollection' in inner || 'sourceBackupId' in inner)
     unsupportedSource();
   if ('schema' in inner || 'metadataConfig' in inner)
     fail(
-      `The legacy metadata schema in spec.${kind} cannot be translated to the searchable-field schema on 2026-07. Remove the metadata schema; metadata is indexed automatically. See ${GUIDE}`,
+      `The legacy metadata schema in spec.${kind} cannot be translated to the searchable-field schema. Remove the metadata schema; metadata is indexed automatically. See ${GUIDE}`,
     );
   unknownKeys(
     inner,
@@ -115,14 +117,12 @@ export function normalizeReadCapacity(
   const input = object(value, '`readCapacity`');
   const flat = 'nodeType' in input || 'manual' in input;
   const mode = input.mode ?? (flat ? 'Dedicated' : 'OnDemand');
-  if (mode !== 'OnDemand' && mode !== 'Dedicated')
-    fail('readCapacity.mode must be OnDemand or Dedicated.');
   if (flat) {
     unknownKeys(input, ['mode', 'nodeType', 'manual'], 'readCapacity');
     if (mode !== 'Dedicated')
       fail('Dedicated read capacity settings require mode Dedicated.');
-    if (!['b1', 't1'].includes(input.nodeType as string))
-      fail('readCapacity.nodeType must be b1 or t1.');
+    if (typeof input.nodeType !== 'string' || input.nodeType === '')
+      fail('readCapacity.nodeType must be a non-empty string, such as b1.');
     const manual = object(input.manual, 'readCapacity.manual');
     unknownKeys(manual, ['replicas', 'shards'], 'readCapacity.manual');
     if (
@@ -137,7 +137,7 @@ export function normalizeReadCapacity(
     return {
       mode: 'Dedicated',
       dedicated: {
-        nodeType: input.nodeType as 'b1' | 't1',
+        nodeType: input.nodeType as DedicatedNodeType,
         scaling: 'Manual',
         manual: {
           replicas: manual.replicas as number,
@@ -216,13 +216,6 @@ export function legacyVectorSchema(args: {
   vectorType?: string;
 }): CreateIndexSchema {
   const { dimension, metric, vectorType = 'dense' } = args;
-  if (
-    metric !== undefined &&
-    !['cosine', 'euclidean', 'dotproduct'].includes(metric)
-  )
-    fail(
-      `Invalid metric value: ${metric}. Valid values are: 'cosine', 'euclidean', or 'dotproduct'.`,
-    );
   if (vectorType !== 'dense' && vectorType !== 'sparse')
     fail('Invalid `vectorType` value. Valid values are `dense` or `sparse`.');
   if (vectorType === 'sparse') {
@@ -295,7 +288,7 @@ export function translateLegacyCreateOptions(
   );
   if (legacyKeys.length && nativeKeys.length)
     fail(
-      `Cannot mix 2026-07 options (${nativeKeys.sort().join(', ')}) with deprecated options (${legacyKeys.sort().join(', ')}). Use schema and deployment, or dimension/metric/vectorType/spec. See ${GUIDE}`,
+      `Cannot mix options (${nativeKeys.sort().join(', ')}) with deprecated options (${legacyKeys.sort().join(', ')}). Use schema and deployment, or dimension/metric/vectorType/spec. See ${GUIDE}`,
     );
   unknownKeys(
     input,
@@ -356,14 +349,12 @@ export function translateLegacyConfigureOptions(
     );
   if ('embed' in input)
     fail(
-      `Converting an existing index to integrated embedding is not supported on 2026-07. Create a new index through pc.indexes.create() with a string field that declares embed or sparseEmbed, or a legacy integrated index through pc.indexes.createForModel(). See ${GUIDE}`,
+      `Converting an existing index to integrated embedding is not supported. Create a new index through pc.indexes.create() with a string field that declares embed or sparseEmbed, or a legacy integrated index through pc.indexes.createForModel(). See ${GUIDE}`,
     );
   if ('spec' in input)
-    fail(
-      'spec is not a configurable field. Use podReplicas/podType or readCapacity.',
-    );
+    fail('spec is not a configurable field. Use deployment or readCapacity.');
   if ('replicas' in input)
-    fail('Use podReplicas to rescale an existing pod index.');
+    fail('Use deployment.replicas to rescale an existing pod index.');
   unknownKeys(
     input,
     [

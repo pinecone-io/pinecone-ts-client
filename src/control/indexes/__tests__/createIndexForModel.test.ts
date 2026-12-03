@@ -85,6 +85,19 @@ describe('createIndexForModel', () => {
     expect(describeIndex).not.toHaveBeenCalled();
   });
 
+  it('sends a metric or read capacity mode the SDK does not list as written', async () => {
+    const input = {
+      ...options,
+      embed: { ...options.embed, metric: 'manhattan' },
+      readCapacity: { mode: 'Burst' },
+    } as unknown as CreateIndexForModelOptions;
+    await createIndexForModel(api, input);
+    expect(create).toHaveBeenCalledWith({
+      createIndexForModelRequest: input,
+      xPineconeApiVersion: '2026-10',
+    });
+  });
+
   it('returns the ready describe response after polling a pending index', async () => {
     const ready: IndexModel = {
       ...created,
@@ -219,7 +232,7 @@ describe('createIndexForModel', () => {
   it.each(['create', 'describe'])(
     'retains the cause of a network failure during %s',
     async (stage) => {
-      const cause = new Error('connection reset');
+      const cause = new TypeError('fetch failed');
       (stage === 'create' ? create : describeIndex).mockRejectedValue(cause);
       const result = createIndexForModel(api, {
         ...options,
@@ -246,10 +259,6 @@ describe('createIndexForModel', () => {
       'embed.fieldMap empty',
       { ...options, embed: { ...options.embed, fieldMap: {} } },
     ],
-    [
-      'embed.metric',
-      { ...options, embed: { ...options.embed, metric: 'manhattan' } },
-    ],
   ])('rejects invalid %s before calling the API', async (field, input) => {
     await expect(
       createIndexForModel(api, input as CreateIndexForModelOptions),
@@ -272,8 +281,6 @@ describe('createIndexForModel', () => {
               'You must pass a non-empty `embed.fieldMap` object in order to create an index for a model.',
             'embed.fieldMap empty':
               'You must pass a non-empty `embed.fieldMap` object in order to create an index for a model.',
-            'embed.metric':
-              'Invalid metric value: manhattan. Valid values are: cosine, euclidean, or dotproduct.',
           } as Record<string, string>
         )[field as string],
       ),

@@ -212,7 +212,7 @@ describe('createIndex', () => {
   it.each(['create', 'describe'])(
     'retains the cause of a network failure during %s',
     async (stage) => {
-      const cause = new Error('connection reset');
+      const cause = new TypeError('fetch failed');
       (stage === 'create' ? create : describeIndex).mockRejectedValue(cause);
       const result = createIndex(api, {
         ...options,

@@ -6,7 +6,8 @@ import type {
   CreateSparseEmbedConfig,
   ReadCapacity as RequestReadCapacity,
   DenseVectorField,
-  IndexDeployment,
+  ManagedDeployment,
+  ByocDeployment,
   SparseVectorField,
   StringField,
   StringFieldFullTextSearch,
@@ -26,7 +27,6 @@ import type { ReadCapacity, DeletionProtection, IndexMetric } from '../types';
 // Re-export generated types for indexes
 export type {
   IndexDeploymentRequest,
-  IndexDeployment,
   ManagedDeployment,
   ByocDeployment,
   DenseVectorField,
@@ -46,14 +46,48 @@ export type {
 } from './listIndexes';
 
 /** The deployment of a pod-based index. */
-export type PodDeployment = Pick<IndexDeployment, 'replicas' | 'shards'> & {
+export interface PodDeployment {
   /** Identifies this as a pod deployment. */
   deploymentType: 'pod';
   /** The environment where the index is hosted. */
   environment: string;
+  /** The number of replicas. */
+  replicas?: number;
+  /** The number of shards. */
+  shards?: number;
   /** The pod type and size. */
   podType: string;
-};
+}
+
+/**
+ * Where an existing index runs, as reported by {@link Indexes.describe} and
+ * {@link Indexes.list}. Narrow on `deploymentType` to read the fields of each
+ * kind:
+ *
+ * ```typescript
+ * import { Pinecone } from '@pinecone-database/pinecone';
+ *
+ * const pc = new Pinecone();
+ * const { deployment } = await pc.indexes.describe('product-catalog');
+ * if (deployment.deploymentType === 'managed') {
+ *   console.log(deployment.cloud, deployment.region);
+ * }
+ * ```
+ *
+ * The server may report a `deploymentType` added after this SDK was released.
+ * Such a value is passed through as sent, with whatever fields the server
+ * reports, and matches none of the cases above.
+ */
+export type IndexDeployment =
+  | ({
+      /** Deployment kind used to narrow this variant. */
+      deploymentType: 'managed';
+    } & ManagedDeployment)
+  | ({
+      /** Deployment kind used to narrow this variant. */
+      deploymentType: 'byoc';
+    } & ByocDeployment)
+  | PodDeployment;
 
 // Re-export read capacity types, shared with `configureIndex`,
 // `createIndexForModel`, and `createIndexFromBackup`.

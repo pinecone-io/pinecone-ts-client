@@ -81,7 +81,7 @@ export function BackupScheduleListFromJSONTyped(json: any, ignoreDiscriminator: 
         
         'data': ((json['data'] as Array<any>).map(BackupScheduleResponseFromJSON)),
         'pagination': !exists(json, 'pagination') ? undefined : BackupListPaginationFromJSON(json['pagination']),
-        'incompatibleData': ((json['incompatible_data'] as Array<any>).map(IncompatibleBackupScheduleFromJSON)),
+        'incompatibleData': (((json['incompatible_data'] ?? []) as Array<any>).map(IncompatibleBackupScheduleFromJSON)),
     };
 }
 

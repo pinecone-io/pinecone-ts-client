@@ -19,8 +19,6 @@ export type {
   RestoreDeploymentRequest,
 } from '../../pinecone-generated-ts-fetch/db_control';
 
-const RESTORE_DEPLOYMENT_TYPES: ReadonlyArray<string> = ['managed', 'byoc'];
-
 /**
  * Options for the deprecated flat backup restore method.
  *
@@ -79,14 +77,6 @@ export const createIndexFromBackup = async (
   if (!options.name) {
     throw new PineconeArgumentError(
       'You must pass a non-empty string for `name` to create an index from a backup.',
-    );
-  }
-  if (
-    options.deployment != null &&
-    !RESTORE_DEPLOYMENT_TYPES.includes(options.deployment.deploymentType)
-  ) {
-    throw new PineconeArgumentError(
-      `\`deployment.deploymentType\` must be 'managed' or 'byoc' to create an index from a backup; received ${JSON.stringify(options.deployment.deploymentType)}.`,
     );
   }
   const readCapacity = hoistManualShards<RequestReadCapacity>(

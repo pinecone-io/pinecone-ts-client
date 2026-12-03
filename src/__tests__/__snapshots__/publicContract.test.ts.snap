@@ -59,6 +59,7 @@ exports[`public package contract pins the runtime barrel exports 2`] = `
   "PineconePayloadTooLargeError",
   "PineconePaymentRequiredError",
   "PineconeRequestError",
+  "PineconeResponseParsingError",
   "PineconeTimeoutError",
   "PineconeUnableToResolveHostError",
   "PineconeUnavailableError",

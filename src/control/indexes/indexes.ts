@@ -42,6 +42,8 @@ export class Indexes {
    * Lists all indexes in the project.
    *
    * @returns The indexes and their configuration, schema, and readiness status.
+   * Indexes this SDK's API version cannot represent are left out of `indexes`
+   * and listed in `incompatibleIndexes`, which is always an array.
    *
    * @example
    * ```typescript

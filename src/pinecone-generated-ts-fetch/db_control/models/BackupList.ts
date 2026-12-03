@@ -80,7 +80,7 @@ export function BackupListFromJSONTyped(json: any, ignoreDiscriminator: boolean)
         
         'data': !exists(json, 'data') ? undefined : ((json['data'] as Array<any>).map(BackupModelFromJSON)),
         'pagination': !exists(json, 'pagination') ? undefined : BackupListPaginationFromJSON(json['pagination']),
-        'incompatibleData': ((json['incompatible_data'] as Array<any>).map(IncompatibleBackupFromJSON)),
+        'incompatibleData': (((json['incompatible_data'] ?? json['incompatible_backups'] ?? []) as Array<any>).map(IncompatibleBackupFromJSON)),
     };
 }
 
