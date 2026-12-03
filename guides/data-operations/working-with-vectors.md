@@ -142,7 +142,7 @@ const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
 const indexModel = await pc.indexes.describe('example-index');
 const index = pc.index({ host: indexModel.host });
 
-const upsertResponse = await index.upsert({
+await index.upsert({
   records: [
     {
       id: 'vec1',
@@ -157,10 +157,9 @@ const upsertResponse = await index.upsert({
   ],
   namespace: 'example-namespace',
 });
-
-console.log(upsertResponse);
-// { upsertedCount: 2 }
 ```
+
+`upsert` resolves with no value once the request succeeds; it does not return a count of upserted vectors.
 
 ## Query vectors
 
