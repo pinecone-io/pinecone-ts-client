@@ -18,6 +18,7 @@ import {
   queryParamsStringify,
 } from '../utils';
 import { createMiddlewareArray } from '../utils/middleware';
+import { withApiErrorHandling } from '../errors/handling';
 import { type ResolvedAdminClientConfiguration } from './adminClientConfiguration';
 import { TokenProvider } from './tokenProvider';
 
@@ -76,12 +77,14 @@ export const adminOperationsBuilder = (
   const configuration = new Configuration(apiConfig);
 
   return {
-    projects: new ProjectsApi(configuration),
-    organizations: new OrganizationsApi(configuration),
-    apiKeys: new APIKeysApi(configuration),
-    serviceAccounts: new ServiceAccountsApi(configuration),
-    roleBindings: new RoleBindingsApi(configuration),
-    invites: new InvitesApi(configuration),
-    users: new UsersApi(configuration),
+    projects: withApiErrorHandling(new ProjectsApi(configuration)),
+    organizations: withApiErrorHandling(new OrganizationsApi(configuration)),
+    apiKeys: withApiErrorHandling(new APIKeysApi(configuration)),
+    serviceAccounts: withApiErrorHandling(
+      new ServiceAccountsApi(configuration),
+    ),
+    roleBindings: withApiErrorHandling(new RoleBindingsApi(configuration)),
+    invites: withApiErrorHandling(new InvitesApi(configuration)),
+    users: withApiErrorHandling(new UsersApi(configuration)),
   };
 };

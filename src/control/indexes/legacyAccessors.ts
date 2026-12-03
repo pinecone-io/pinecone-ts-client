@@ -1,6 +1,10 @@
 import type { IndexModelData, ReadCapacityResponse } from './listIndexes';
 import type { IndexDeploymentRequest, PodDeployment } from './createIndex';
-import { RESERVED_VECTOR_FIELD_NAMES } from './legacyConstants';
+import {
+  RESERVED_DENSE_VECTOR_FIELD,
+  RESERVED_SPARSE_VECTOR_FIELD,
+  RESERVED_VECTOR_FIELD_NAMES,
+} from './legacyConstants';
 
 /** Why a legacy property cannot be obtained from an index response. */
 export type DeriveFailureReason =
@@ -152,11 +156,20 @@ export interface LegacyIndexEmbed {
 }
 /** Non-enumerable compatibility properties on an SDK index response. */
 export interface LegacyIndexProperties {
-  /** @deprecated Read the dimension on the relevant schema field. */
+  /**
+   * @deprecated Read the dimension on the relevant schema field. Undefined
+   * when a vector field has a type this SDK version does not recognize.
+   */
   readonly dimension?: number;
-  /** @deprecated Read the metric on the relevant schema field. */
+  /**
+   * @deprecated Read the metric on the relevant schema field. Undefined at
+   * runtime when a vector field has a type this SDK version does not recognize.
+   */
   readonly metric: string;
-  /** @deprecated Inspect the types of the schema fields. */
+  /**
+   * @deprecated Inspect the types of the schema fields. Undefined at runtime
+   * when a vector field has a type this SDK version does not recognize.
+   */
   readonly vectorType: 'dense' | 'sparse';
   /** @deprecated Read deployment and readCapacity. */
   readonly spec: LegacyIndexSpec;
@@ -186,6 +199,43 @@ const dense = (model: IndexModelData) => [
 ];
 const semantic = (model: IndexModelData) =>
   typed(model).filter((field) => field.type === 'semantic_text');
+// IndexSchemaField.type is an open string: the API may report types this SDK
+// does not know. Each getter ignores an unknown field that cannot affect its
+// answer, so a new type on one field does not blank values read from others.
+const KNOWN_FIELD_TYPES: ReadonlySet<string> = new Set([
+  'boolean',
+  'dense_vector',
+  'float',
+  'integer',
+  'semantic_text',
+  'sparse_vector',
+  'string',
+  'string_list',
+]);
+const unknown = (model: IndexModelData) =>
+  typed(model).filter((field) => !KNOWN_FIELD_TYPES.has(field.type));
+type UnknownField = ReturnType<typeof unknown>[number];
+const has = (field: UnknownField, key: string) =>
+  key in field && (field as Record<string, unknown>)[key] != null;
+// Could supply the dense dimension and metric. _sparse_values never does: the
+// API co-reports it on classic dense indexes, whose values come from _values.
+const isUnknownDense = (field: UnknownField) =>
+  field.name !== RESERVED_SPARSE_VECTOR_FIELD &&
+  (field.name === RESERVED_DENSE_VECTOR_FIELD ||
+    ['dimension', 'metric', 'embed', 'model'].some((key) => has(field, key)));
+// Only vector evidence counts: a new non-vector type (a date, say) must not
+// blank values the known vector fields still answer. A sparse_vector field
+// reports only its type and description, so the type name is evidence too.
+const VECTOR_TYPE_NAME = /vector|sparse|dense|embed/i;
+const isUnknownVector = (field: UnknownField) =>
+  isUnknownDense(field) ||
+  RESERVED_VECTOR_FIELD_NAMES.has(field.name) ||
+  has(field, 'sparseEmbed') ||
+  VECTOR_TYPE_NAME.test(field.type);
+const unknownDense = (model: IndexModelData) =>
+  unknown(model).some(isUnknownDense);
+const unknownVector = (model: IndexModelData) =>
+  unknown(model).some(isUnknownVector);
 const value = <T>(result: T): Derived<T> => ({
   outcome: 'value',
   value: result,
@@ -194,7 +244,14 @@ const absent = { outcome: 'absent', because: 'inapplicable-in-8x' } as const;
 
 /** Partition vector fields by reserved names; semantic and metadata fields do not affect it. */
 export function classifyIndexShape(model: IndexModelData): IndexShape {
-  const fields = vectors(model);
+  // The names decide the API, so an unknown type counts by its name.
+  const fields = [
+    ...vectors(model),
+    ...unknown(model).filter(
+      (field) =>
+        RESERVED_VECTOR_FIELD_NAMES.has(field.name) || isUnknownDense(field),
+    ),
+  ];
   if (fields.length === 0)
     return entries(model).length === 0 && !model.status.ready
       ? 'indeterminate'
@@ -248,12 +305,15 @@ const unavailable = (model: IndexModelData, property: string) => {
 
 /** Derive the dimension without throwing or mutating the response. */
 export function deriveDimension(model: IndexModelData): Derived<number> {
+  // Reading an unknown vector type as a known one would report a wrong value.
+  if (unknownDense(model)) return absent;
   const bad = unavailable(model, 'dimension');
   if (bad) return bad;
   const fields = dense(model);
   if (fields.length === 1) return value(fields[0].dimension);
   if (fields.length > 1) return failure(model, 'dimension', 'ambiguous');
-  if (classifyIndexShape(model) === 'vectors-api') return absent;
+  if (classifyIndexShape(model) === 'vectors-api' || unknownVector(model))
+    return absent;
   const models = semantic(model);
   if (models.length === 1 && models[0].dimension !== undefined)
     return models[0].dimension === null ? absent : value(models[0].dimension);
@@ -265,11 +325,13 @@ export function deriveDimension(model: IndexModelData): Derived<number> {
 }
 /** Derive the metric without inventing defaults for document indexes. */
 export function deriveMetric(model: IndexModelData): Derived<string> {
+  if (unknownDense(model)) return absent;
   const bad = unavailable(model, 'metric');
   if (bad) return bad;
   const fields = dense(model);
   if (fields.length === 1) return value(fields[0].metric);
   if (fields.length > 1) return failure(model, 'metric', 'ambiguous');
+  if (unknownVector(model)) return absent;
   // v8 sparse indexes required dotproduct; it is a compatibility constant.
   if (classifyIndexShape(model) === 'vectors-api') return value('dotproduct');
   const models = semantic(model);
@@ -289,11 +351,15 @@ export function deriveMetric(model: IndexModelData): Derived<string> {
 export function deriveVectorType(
   model: IndexModelData,
 ): Derived<'dense' | 'sparse'> {
+  if (unknownDense(model)) return absent;
   const bad = unavailable(model, 'vectorType');
   if (bad) return bad;
   const fields = [...vectors(model), ...embedded(model)];
-  if (classifyIndexShape(model) === 'vectors-api')
-    return value(dense(model).length ? 'dense' : 'sparse');
+  // A classic index reporting _values is dense whatever _sparse_values says.
+  if (classifyIndexShape(model) === 'vectors-api' && dense(model).length)
+    return value('dense');
+  if (unknownVector(model)) return absent;
+  if (classifyIndexShape(model) === 'vectors-api') return value('sparse');
   if (fields.length === 1)
     return value(fields[0].type === 'sparse_vector' ? 'sparse' : 'dense');
   return failure(

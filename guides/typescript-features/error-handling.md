@@ -54,7 +54,7 @@ Each HTTP error has a numeric `status` property holding the response's HTTP stat
 
 ### Request Errors
 
-- **`PineconeConnectionError`** - The request never got a response (network failure or outage)
+- **`PineconeConnectionError`** - The request never got a complete response (network failure, a connection dropped while the response body was being read, or an outage)
 - **`PineconeRequestError`** - General request failure
 - **`PineconeMaxRetriesExceededError`** - A 5xx response or transient failure persisted through every retry
 

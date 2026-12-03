@@ -101,3 +101,71 @@ export const handleApiError = async (
     return new PineconeResponseParsingError(message, err);
   }
 };
+
+/**
+ * Wraps a generated API client so every operation reports failures through
+ * {@link handleApiError}. The middleware only sees the response head; JSON
+ * decoding and body reads happen after it, so without this a malformed
+ * success body escaped as a bare SyntaxError and a socket drop mid-body as
+ * TypeError('terminated').
+ *
+ * Messages name the request URL rather than the generated method: users call
+ * `index.query`, not `queryVectors`, so the generated name misleads.
+ * @internal
+ */
+export const withApiErrorHandling = <T extends object>(api: T): T =>
+  new Proxy(api, {
+    get(target, property, receiver) {
+      const member = Reflect.get(target, property, receiver);
+      if (typeof member !== 'function' || typeof property !== 'string') {
+        return member;
+      }
+      return (...args: unknown[]) => {
+        let url: string | undefined;
+        // A per-call clone keeps the captured URL correct under concurrent calls.
+        const withPre = (target as Partial<WithPreMiddleware>)
+          .withPreMiddleware;
+        const callee =
+          typeof withPre === 'function'
+            ? withPre.call(target, async (context) => {
+                url = context.url;
+              })
+            : target;
+        // Applied to the unwrapped clone so generated methods calling their
+        // own *Raw variant are converted once, not twice.
+        const result = (Reflect.get(callee, property) as typeof member).apply(
+          callee,
+          args,
+        );
+        if (!(result instanceof Promise)) {
+          return result;
+        }
+        return result.catch(async (e: unknown) => {
+          // No URL means the pre-middleware never ran, so no request was sent:
+          // the error came from building it (e.g. a BigInt or circular body),
+          // and blaming the response would send users to debug the server.
+          if (
+            url === undefined &&
+            typeof withPre === 'function' &&
+            isErrorLike(e) &&
+            !isTransportError(e) &&
+            !(e instanceof BasePineconeError) &&
+            e.name !== 'ResponseError' &&
+            e.name !== 'RequiredError'
+          ) {
+            throw new PineconeArgumentError(
+              `The SDK could not build the request: ${e.message}`,
+              e,
+            );
+          }
+          throw await handleApiError(e, undefined, url);
+        });
+      };
+    },
+  });
+
+interface WithPreMiddleware {
+  withPreMiddleware(
+    ...pre: Array<(context: { url: string }) => Promise<void>>
+  ): object;
+}

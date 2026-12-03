@@ -16,6 +16,7 @@ import {
 import { IndexHostSingleton } from '../indexHostSingleton';
 import { createMiddlewareArray } from '../../utils/middleware';
 import { PineconeArgumentError } from '../../errors';
+import { withApiErrorHandling } from '../../errors/handling';
 
 export class VectorOperationsProvider {
   private config: PineconeConfiguration;
@@ -92,6 +93,6 @@ export class VectorOperationsProvider {
     };
 
     const indexConfiguration = new Configuration(indexConfigurationParameters);
-    return new VectorOperationsApi(indexConfiguration);
+    return withApiErrorHandling(new VectorOperationsApi(indexConfiguration));
   }
 }

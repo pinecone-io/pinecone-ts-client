@@ -198,6 +198,13 @@ code and when persisting responses:
 | `spec`       | `deployment` — `{ deploymentType: 'managed' \| 'byoc' \| 'pod', ... }`                                                                                                                            |
 | `embed`      | The `semantic_text` field in `schema.fields`, if the index has one                                                                                                                                |
 
+The API can report schema field types that this SDK version does not
+recognize. When such a field could be the source of `dimension`, `metric`, or
+`vectorType`, that property reads `undefined` instead of a guessed value; read
+the field in `schema.fields` directly. Values that come from fields with known
+types still read normally: for example, a dense index reports its `_values`
+dimension even if its `_sparse_values` field has a new type.
+
 ```typescript
 import { Pinecone } from '@pinecone-database/pinecone';
 const pc = new Pinecone();

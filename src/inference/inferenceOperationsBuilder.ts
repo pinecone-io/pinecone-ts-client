@@ -13,6 +13,7 @@ import {
   queryParamsStringify,
 } from '../utils';
 import { createMiddlewareArray } from '../utils/middleware';
+import { withApiErrorHandling } from '../errors/handling';
 
 export const inferenceOperationsBuilder = (
   config: PineconeConfiguration,
@@ -34,5 +35,5 @@ export const inferenceOperationsBuilder = (
     middleware: createMiddlewareArray(headers),
   };
 
-  return new InferenceApi(new Configuration(apiConfig));
+  return withApiErrorHandling(new InferenceApi(new Configuration(apiConfig)));
 };

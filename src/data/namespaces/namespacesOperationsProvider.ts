@@ -16,6 +16,7 @@ import {
 import { IndexHostSingleton } from '../indexHostSingleton';
 import { createMiddlewareArray } from '../../utils/middleware';
 import { PineconeArgumentError } from '../../errors';
+import { withApiErrorHandling } from '../../errors/handling';
 
 export class NamespaceOperationsProvider {
   private readonly config: PineconeConfiguration;
@@ -79,6 +80,6 @@ export class NamespaceOperationsProvider {
     };
 
     const indexConfiguration = new Configuration(indexConfigurationParameters);
-    return new NamespaceOperationsApi(indexConfiguration);
+    return withApiErrorHandling(new NamespaceOperationsApi(indexConfiguration));
   }
 }

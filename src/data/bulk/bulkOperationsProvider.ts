@@ -16,6 +16,7 @@ import {
 import { IndexHostSingleton } from '../indexHostSingleton';
 import { createMiddlewareArray } from '../../utils/middleware';
 import { PineconeArgumentError } from '../../errors';
+import { withApiErrorHandling } from '../../errors/handling';
 
 export class BulkOperationsProvider {
   private readonly config: PineconeConfiguration;
@@ -79,6 +80,6 @@ export class BulkOperationsProvider {
     };
 
     const indexConfiguration = new Configuration(indexConfigurationParameters);
-    return new BulkOperationsApi(indexConfiguration);
+    return withApiErrorHandling(new BulkOperationsApi(indexConfiguration));
   }
 }

@@ -10,6 +10,7 @@ import {
 import type { Derived } from '../legacyAccessors';
 import { fixtures, capacity } from './fixtures/indexModels';
 import { RESERVED_VECTOR_FIELD_NAMES } from '../legacyConstants';
+import { decorateIndexModel } from '../decorateIndexModel';
 
 const value = (value: unknown) => ({ outcome: 'value', value });
 const absent = { outcome: 'absent', because: 'inapplicable-in-8x' };
@@ -39,6 +40,8 @@ const novel = [
   managed,
   absent,
 ];
+// An unrecognized vector type must never read as dense, sparse or dotproduct.
+const unknownVector = [absent, absent, absent, managed, absent];
 const expectations = {
   classicDense: classic,
   classicSparse: [
@@ -221,6 +224,35 @@ const expectations = {
     managed,
     absent,
   ],
+  unknownReservedDense: unknownVector,
+  unknownNamedVector: unknownVector,
+  unknownNamedVectorPlusDense: unknownVector,
+  unknownMetadataType: classic,
+  // Unknown types on fields that cannot supply a value leave it readable.
+  unknownReservedSparseOnDense: [
+    value(4),
+    value('cosine'),
+    value('dense'),
+    managed,
+    absent,
+  ],
+  unknownReservedSparse: unknownVector,
+  unknownNamedSparse: unknownVector,
+  unknownSparsePlusDense: [
+    value(4),
+    value('dotproduct'),
+    absent,
+    managed,
+    absent,
+  ],
+  unknownEmbedText: unknownVector,
+  unknownMetadataTypeOnNamed: [
+    value(768),
+    value('dotproduct'),
+    value('dense'),
+    managed,
+    absent,
+  ],
 };
 
 function outcome(result: Derived<unknown>) {
@@ -268,6 +300,60 @@ describe('pure legacy index derivations', () => {
     expect(classifyIndexShape(fixtures.reservedWithSemantic)).toBe(
       'vectors-api',
     );
+  });
+  test('field names, not unrecognized types, decide which API serves the index', () => {
+    expect(classifyIndexShape(fixtures.unknownReservedDense)).toBe(
+      'vectors-api',
+    );
+    expect(classifyIndexShape(fixtures.unknownReservedSparseOnDense)).toBe(
+      'vectors-api',
+    );
+    expect(classifyIndexShape(fixtures.unknownNamedVector)).toBe(
+      'documents-api',
+    );
+    expect(classifyIndexShape(fixtures.unknownEmbedText)).toBe('documents-api');
+    expect(classifyIndexShape(fixtures.unknownMetadataType)).toBe(
+      'vectors-api',
+    );
+  });
+  test('legacy getters read undefined, without throwing, for an unrecognized vector field type', () => {
+    for (const fixture of [
+      fixtures.unknownReservedDense,
+      fixtures.unknownNamedVector,
+      fixtures.unknownReservedSparse,
+      fixtures.unknownNamedSparse,
+      fixtures.unknownEmbedText,
+    ]) {
+      const index = decorateIndexModel(structuredClone(fixture));
+      expect(index.dimension).toBeUndefined();
+      expect(index.metric).toBeUndefined();
+      expect(index.vectorType).toBeUndefined();
+      expect(index.schema.fields).toEqual(fixture.schema.fields);
+    }
+  });
+  test('an unknown non-vector field without settings does not blank known vector values', () => {
+    for (const fixture of [
+      fixtures.classicSparse,
+      fixtures.namedDense,
+      fixtures.integratedReportedDimension,
+    ]) {
+      const withDate = structuredClone(fixture);
+      withDate.schema.fields = {
+        ...withDate.schema.fields,
+        published_at: { type: 'date' } as never,
+      };
+      for (const derive of [
+        pureAccessors.deriveDimension,
+        pureAccessors.deriveMetric,
+        pureAccessors.deriveVectorType,
+      ] as const) {
+        const base = derive(fixture);
+        const read = derive(withDate);
+        expect(read.outcome).toEqual(base.outcome);
+        if (base.outcome === 'value') expect(read).toEqual(base);
+      }
+      expect(pureAccessors.deriveMetric(withDate).outcome).toBe('value');
+    }
   });
   test('the pure module exposes only synchronous derivations and formatting', () => {
     expect(Object.keys(pureAccessors).sort()).toEqual([

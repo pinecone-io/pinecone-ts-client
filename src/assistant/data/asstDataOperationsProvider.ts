@@ -14,6 +14,7 @@ import {
   normalizeUrl,
 } from '../../utils';
 import { createMiddlewareArray } from '../../utils/middleware';
+import { withApiErrorHandling } from '../../errors/handling';
 import { AssistantHostSingleton } from '../assistantHostSingleton';
 
 export class AsstDataOperationsProvider {
@@ -83,6 +84,8 @@ export class AsstDataOperationsProvider {
       middleware: createMiddlewareArray(headers),
     };
 
-    return new ManageAssistantsDataApi(new DataConfiguration(apiConfig));
+    return withApiErrorHandling(
+      new ManageAssistantsDataApi(new DataConfiguration(apiConfig)),
+    );
   }
 }
