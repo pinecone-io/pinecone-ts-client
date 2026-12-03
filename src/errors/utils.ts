@@ -7,8 +7,12 @@ const asText = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value);
 
 /** @internal */
-export const extractMessage = async (error: ResponseError): Promise<string> => {
-  let message = await error.response.text();
+export const extractMessage = async (error: ResponseError): Promise<string> =>
+  messageFromBody(await error.response.text());
+
+/** @internal */
+export const messageFromBody = (body: string): string => {
+  let message = body;
 
   // Error response is sometimes the raw message, sometimes it's JSON
   // so we will try to parse out the actual message text, but

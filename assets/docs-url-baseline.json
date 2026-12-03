@@ -228,6 +228,7 @@
     "documents/typescript-features_async-patterns.html#sequential-operations-with-dependencies",
     "documents/typescript-features_async-patterns.html#timeout-handling",
     "documents/typescript-features_error-handling.html",
+    "documents/typescript-features_error-handling.html#api-error-code-reason-and-details",
     "documents/typescript-features_error-handling.html#best-practices",
     "documents/typescript-features_error-handling.html#built-in-retry-configuration",
     "documents/typescript-features_error-handling.html#catching-specific-error-types",

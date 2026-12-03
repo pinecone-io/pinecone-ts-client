@@ -36,6 +36,8 @@ exports[`public package contract pins the runtime barrel exports 1`] = `
 exports[`public package contract pins the runtime barrel exports 2`] = `
 [
   "BasePineconeError",
+  "ErrorReason",
+  "PineconeApiError",
   "PineconeArgumentError",
   "PineconeAuthorizationError",
   "PineconeBadRequestError",

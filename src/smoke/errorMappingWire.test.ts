@@ -107,6 +107,47 @@ describe('5xx error mapping on the wire', () => {
   });
 });
 
+describe('5xx code, reason and details with and without retries', () => {
+  const body = JSON.stringify({
+    error: {
+      code: 'UNAVAILABLE',
+      reason: 'FUTURE_INTERNAL_REASON',
+      message: 'srv: try again',
+      details: { request_id: 'r1' },
+    },
+    status: 503,
+  });
+
+  test.each([
+    ['describe', (pc: Pinecone) => pc.indexes.describe('x')],
+    [
+      'query',
+      (pc: Pinecone) =>
+        pc.index({ host: DATA_HOST }).query({ topK: 1, vector: [1] }),
+    ],
+  ])(
+    '%s: maxRetries 0 and exhausted retries read the same fields',
+    async (_, call) => {
+      const once = await call(
+        client(respond(503, body, 'application/json'), 0),
+      ).catch((e) => e);
+      const retried = await call(
+        client(respond(503, body, 'application/json'), 1),
+      ).catch((e) => e);
+
+      expect(once).toBeInstanceOf(PineconeUnavailableError);
+      expect(retried).toBeInstanceOf(PineconeMaxRetriesExceededError);
+      expect(retried.cause).toBeInstanceOf(PineconeUnavailableError);
+      for (const error of [once, retried, retried.cause]) {
+        expect(error.status).toBe(503);
+        expect(error.code).toBe('UNAVAILABLE');
+        expect(error.reason).toBe('FUTURE_INTERNAL_REASON');
+        expect(error.details).toEqual({ request_id: 'r1' });
+      }
+    },
+  );
+});
+
 describe('4xx error messages on the wire', () => {
   const create = {
     name: 'x',

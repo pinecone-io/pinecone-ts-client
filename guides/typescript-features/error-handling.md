@@ -26,13 +26,15 @@ The SDK includes the following error classes, all reachable as `Errors.<ClassNam
 
 ### HTTP Errors
 
+Every HTTP error the classes below name extends **`PineconeApiError`**, which carries the HTTP status and the API's error code, reason, and details. See [API error code, reason, and details](#api-error-code-reason-and-details). A 5xx that persists through the client's retries raises `PineconeMaxRetriesExceededError` instead, which is not a `PineconeApiError` but repeats the last response's `status`, `code`, `reason`, and `details`; see [Retry strategies](#retry-strategies).
+
 - **`PineconeBadRequestError`** (400, 403) - Invalid request parameters or insufficient quota
 - **`PineconeAuthorizationError`** (401) - Invalid or missing API key
 - **`PineconePaymentRequiredError`** (402) - Billing problem, such as quota exhaustion or a declined card
 - **`PineconeNotFoundError`** (404) - Resource not found
 - **`PineconeMethodNotAllowedError`** (405) - HTTP method not supported for this endpoint
 - **`PineconeConflictError`** (409) - Resource already exists
-- **`PineconeFailedPreconditionError`** (412) - A precondition the request depended on no longer holds
+- **`PineconeFailedPreconditionError`** (412, or 400 with code `FAILED_PRECONDITION`) - A precondition the request depended on no longer holds, such as deleting a namespace that an alias points at
 - **`PineconePayloadTooLargeError`** (413) - Request exceeded a size limit, such as the 96-document limit for integrated embedding
 - **`PineconeUnprocessableEntityError`** (422) - Request was well-formed but semantically invalid
 - **`PineconeInternalServerError`** (500) - Pinecone server error
@@ -128,6 +130,54 @@ async function examineErrorProperties() {
 examineErrorProperties();
 ```
 
+## API error code, reason, and details
+
+An error built from an API response is a `PineconeApiError`. It carries the HTTP status and the `error` object from the response body as flat properties:
+
+| Property  | Type                                   | Description                                                                                                                          |
+| --------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`  | `number`                               | The response's HTTP status, such as `400` or `429`. Use it to tell apart statuses that share a class, such as 400 and 403.           |
+| `code`    | `string \| undefined`                  | The API's error code, such as `INVALID_ARGUMENT` or `NOT_FOUND`. This is not the HTTP status.                                        |
+| `reason`  | `string \| undefined`                  | The exact cause, such as `FIELD_VALUE_OUT_OF_RANGE`, when the API names one. Sent on API version 2026-10 and later, for some errors. |
+| `details` | `Record<string, unknown> \| undefined` | Machine-readable facts that go with `reason`, such as the field path and the allowed range.                                          |
+
+`details` is kept only when the response sends a JSON object; any other shape reads `undefined`.
+
+Vector, namespace, and bulk import operations answer with a `google.rpc.Status` body (a numeric gRPC `code`, a `message`, and a `details` list) instead of an `error` object. For those, `code` is the gRPC code's name, such as `ALREADY_EXISTS` for 6 or `FAILED_PRECONDITION` for 9, and `reason` and `details` are the `reason` and `metadata` of the list's first `google.rpc.ErrorInfo` entry. For example, `createNamespace` with a name an alias already holds raises `PineconeConflictError` with `reason` `NAME_IN_USE_BY_ALIAS`, and `deleteNamespace` on a namespace an alias points at raises `PineconeFailedPreconditionError` with `status` 400 and `reason` `NAMESPACE_TARGETED_BY_ALIAS`.
+
+Each of `code`, `reason`, and `details` is `undefined` when the response doesn't carry it. A `reason` that `Errors.ErrorReason` doesn't list still arrives as a plain string, because the API can add reasons at any time, so treat an unknown reason as if there were none and act on `code`.
+
+```typescript
+import { Pinecone, Errors } from '@pinecone-database/pinecone';
+
+async function describeOrExplain(name: string) {
+  const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
+
+  try {
+    return await pc.indexes.describe(name);
+  } catch (error) {
+    if (
+      error instanceof Errors.PineconeApiError &&
+      error.reason === Errors.ErrorReason.RESOURCE_INCOMPATIBLE_WITH_API_VERSION
+    ) {
+      console.error(
+        `Index ${name} needs a newer SDK. Minimum API version:`,
+        error.details?.minimum_api_version,
+      );
+    } else if (error instanceof Errors.PineconeApiError) {
+      console.error(error.code, error.reason, error.details);
+    }
+    throw error;
+  }
+}
+```
+
+`String(error)` and Node's `console.error(error)` include whichever of `code`, `reason`, and `details` are set, and `JSON.stringify(error)` also includes `status`. For example:
+
+```
+PineconeBadRequestError: ... (code: INVALID_ARGUMENT, reason: FIELD_VALUE_OUT_OF_RANGE, details: {"field_path":"schema.fields.embedding.dimension","minimum":1,"actual_value":0})
+```
+
 ## Retry strategies
 
 Implement retry logic for transient failures. A client with the default `maxRetries` already retries 5xx responses, then raises `Errors.PineconeMaxRetriesExceededError` with the last response's error as its `cause`. A client with `maxRetries: 0` raises the 5xx status class directly. Check for both:
@@ -216,7 +266,7 @@ await index.upsert({
 The client retries 5xx responses. Which error you get when a 5xx persists depends on `maxRetries`:
 
 - With `maxRetries: 0` nothing is retried, so the response raises its status class: `Errors.PineconeInternalServerError` for 500, `Errors.PineconeUnavailableError` for 503, and `Errors.PineconeUnmappedHttpError` for other 5xx statuses. The message carries the status, the request URL and the server's message.
-- When retries run out, the client raises `Errors.PineconeMaxRetriesExceededError`. Its message names the last status and the server's message, its `status` property holds that status, and its `cause` holds the status class error for that last response.
+- When retries run out, the client raises `Errors.PineconeMaxRetriesExceededError`. Its message names the last status and the server's message, its `status` property holds that status, and its `cause` holds the status class error for that last response. Its `code`, `reason`, and `details` repeat the cause's, so a handler reads them the same way whatever `maxRetries` is.
 
 ```typescript
 import { Pinecone, Errors } from '@pinecone-database/pinecone';

@@ -1,0 +1,58 @@
+/**
+ * Reasons the 2026-10 API documents for {@link PineconeApiError.reason}.
+ *
+ * `reason` stays a `string`, because the API can add reasons at any time.
+ * Treat a reason that isn't listed here as if `reason` were `undefined`, and
+ * act on `code` instead.
+ *
+ * @example
+ * ```typescript
+ * import { Errors, Pinecone } from '@pinecone-database/pinecone';
+ *
+ * const pc = new Pinecone();
+ * try {
+ *   await pc.indexes.describe('movie-recommendations');
+ * } catch (error) {
+ *   if (
+ *     error instanceof Errors.PineconeApiError &&
+ *     error.reason === Errors.ErrorReason.RESOURCE_INCOMPATIBLE_WITH_API_VERSION
+ *   ) {
+ *     console.error('Upgrade the SDK to manage this index:', error.details);
+ *   }
+ *   throw error;
+ * }
+ * ```
+ */
+export const ErrorReason = {
+  /**
+   * With code `FAILED_PRECONDITION` and status 412: the call names an index,
+   * collection, backup, or restore job that uses features this SDK's API
+   * version can't represent. Retrying with the same API version fails.
+   * `details` can carry `api_version`, `minimum_api_version`, and
+   * `preview_api_version`.
+   */
+  RESOURCE_INCOMPATIBLE_WITH_API_VERSION:
+    'RESOURCE_INCOMPATIBLE_WITH_API_VERSION',
+  /**
+   * With code `INVALID_ARGUMENT`: a documents request sent more documents than
+   * the operation takes. `details` carries `limit_documents` and
+   * `actual_documents`.
+   */
+  TOO_MANY_DOCUMENTS: 'TOO_MANY_DOCUMENTS',
+  /**
+   * With code `RESOURCE_EXHAUSTED`: a per-second or per-minute limit was hit.
+   * The same request can succeed after backing off.
+   */
+  RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
+  /**
+   * With code `RESOURCE_EXHAUSTED`: a limit for the current month was hit.
+   * Retrying fails until the limit resets or the plan changes.
+   */
+  MONTHLY_LIMIT_EXCEEDED: 'MONTHLY_LIMIT_EXCEEDED',
+} as const;
+
+/**
+ * A reason listed in {@link ErrorReason}. {@link PineconeApiError.reason} also
+ * accepts any other string, so a reason the API adds later still type-checks.
+ */
+export type ErrorReason = (typeof ErrorReason)[keyof typeof ErrorReason];

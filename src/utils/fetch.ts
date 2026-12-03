@@ -1,11 +1,12 @@
 import type { PineconeConfiguration } from '../data';
 import {
-  extractMessage,
   mapHttpStatusError,
   PineconeConfigurationError,
   PineconeMaxRetriesExceededError,
 } from '../errors';
-import { ResponseError } from '../pinecone-generated-ts-fetch/db_control';
+import type { FailedRequestInfo } from '../errors';
+import { apiErrorFieldsFromBody } from '../errors/api';
+import { messageFromBody } from '../errors/utils';
 
 /**
  * Configuration for retry behavior in createRetryingFetch()
@@ -180,16 +181,15 @@ const maxRetriesExceededFromResponse = async (
   input: RequestInfo | URL,
 ): Promise<PineconeMaxRetriesExceededError> => {
   const url = response.url || requestUrl(input);
-  let message: string | undefined;
+  const lastFailure: FailedRequestInfo = { status: response.status, url };
   try {
-    message = await extractMessage(
-      new ResponseError(response, 'Response returned an error'),
-    );
+    const body = await response.text();
+    lastFailure.message = messageFromBody(body);
+    Object.assign(lastFailure, apiErrorFieldsFromBody(body));
   } catch {
     // An unreadable body must not hide the status: report it without the
     // server's message.
   }
-  const lastFailure = { status: response.status, url, message };
   return new PineconeMaxRetriesExceededError(
     maxRetries,
     lastFailure,

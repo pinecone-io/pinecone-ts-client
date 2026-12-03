@@ -1,7 +1,9 @@
 import { BasePineconeError } from './base';
+import { PineconeApiError, withApiErrorFields } from './api';
+import type { ApiErrorFields } from './api';
 
 /** Details of an unsuccessful HTTP request, used to construct API errors. */
-export type FailedRequestInfo = {
+export type FailedRequestInfo = ApiErrorFields & {
   /** HTTP response status code. */
   status: number;
   /** URL of the failed request. */
@@ -12,6 +14,14 @@ export type FailedRequestInfo = {
   message?: string;
 };
 
+// Server text is followed by the SDK's own sentences, so end it with a
+// period when it doesn't already close with punctuation.
+const asSentence = (text: string | undefined): string | undefined => {
+  if (!text) return text;
+  const trimmed = text.trimEnd();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
+
 const CONFIG_HELP = `You can find the configuration values for your project in the Pinecone developer console at https://app.pinecone.io`;
 
 const BILLING_HELP = `You can review your plan and billing details in the Pinecone developer console at https://app.pinecone.io/organizations/-/settings/billing`;
@@ -20,10 +30,7 @@ const BILLING_HELP = `You can review your plan and billing details in the Pineco
  * Pinecone rejected the request with status 400 or 403.
  * Read the error message to identify invalid input or a restriction on the operation.
  */
-export class PineconeBadRequestError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeBadRequestError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, status, message } = failedRequest;
     const intro = url
@@ -41,13 +48,10 @@ export class PineconeBadRequestError extends BasePineconeError {
  *
  * @see {@link PineconeConfiguration} and {@link AdminClientConfiguration}.
  */
-export class PineconeAuthorizationError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeAuthorizationError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo, messageOverride?: string) {
     const { url, message } = failedRequest;
-    const serverText = message ? ` ${message}` : '';
+    const serverText = message ? ` ${asSentence(message)}` : '';
     if (messageOverride) {
       // Allows callers whose credentials are not an Api-Key (e.g. the Admin API's service-account
       // OAuth flow) to supply accurate wording instead of the default Api-Key message.
@@ -74,19 +78,28 @@ export class PineconeAuthorizationError extends BasePineconeError {
  * Catch this error to surface the billing issue to the user rather than
  * treating it as a generic unmapped error.
  */
-export class PineconePaymentRequiredError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconePaymentRequiredError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
       super(
-        `A call to ${url} returned HTTP status 402 (Payment Required). ${message ? message : ''} ${BILLING_HELP}`.trim(),
+        [
+          `A call to ${url} returned HTTP status 402 (Payment Required).`,
+          asSentence(message),
+          BILLING_HELP,
+        ]
+          .filter(Boolean)
+          .join(' '),
       );
     } else {
       super(
-        `The request could not be completed due to a billing problem with your account. ${message ? message : ''} ${BILLING_HELP}`.trim(),
+        [
+          'The request could not be completed due to a billing problem with your account.',
+          asSentence(message),
+          BILLING_HELP,
+        ]
+          .filter(Boolean)
+          .join(' '),
       );
     }
     this.status = failedRequest.status;
@@ -98,10 +111,7 @@ export class PineconePaymentRequiredError extends BasePineconeError {
  * This error is thrown when interacting with a resource such as an index or collection
  * that cannot be found.
  */
-export class PineconeNotFoundError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeNotFoundError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -123,10 +133,7 @@ export class PineconeNotFoundError extends BasePineconeError {
  * This error is thrown when attempting to create a resource such as an index or
  * collection with a name that is already in use.
  * */
-export class PineconeConflictError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeConflictError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -150,16 +157,19 @@ export class PineconeConflictError extends BasePineconeError {
  * such as an expected resource state or a conditional header - no longer
  * holds. For example, retrying a delete against a namespace that a prior
  * request already deleted.
+ *
+ * It is also thrown for a status 400 whose `code` is `FAILED_PRECONDITION`,
+ * which is how vector and namespace operations report one, such as deleting
+ * a namespace that an alias points at. `status` then reads 400.
  */
-export class PineconeFailedPreconditionError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeFailedPreconditionError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
-    const { url, message } = failedRequest;
+    const { url, status, message } = failedRequest;
     if (url) {
+      const statusText =
+        status === 412 ? '412 (Precondition Failed)' : `${status}`;
       super(
-        `A call to ${url} returned HTTP status 412 (Precondition Failed). ${message ? message : ''}`.trim(),
+        `A call to ${url} returned HTTP status ${statusText}. ${message ? message : ''}`.trim(),
       );
     } else {
       super(
@@ -179,10 +189,7 @@ export class PineconeFailedPreconditionError extends BasePineconeError {
  *
  * Split the request into smaller batches and send them separately.
  */
-export class PineconePayloadTooLargeError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconePayloadTooLargeError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -208,10 +215,7 @@ export class PineconePayloadTooLargeError extends BasePineconeError {
  * the endpoint, such as creating an index with a field configuration that is
  * not permitted.
  */
-export class PineconeUnprocessableEntityError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeUnprocessableEntityError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -235,10 +239,7 @@ export class PineconeUnprocessableEntityError extends BasePineconeError {
  *
  * @see [Pinecone's status page](https://status.pinecone.io/)
  */
-export class PineconeInternalServerError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeInternalServerError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, body, status, message } = failedRequest;
     const intro = url
@@ -248,7 +249,7 @@ export class PineconeInternalServerError extends BasePineconeError {
     const statusMessage = status ? `Status Code: ${status}.` : '';
     const bodyMessage = body ? `Body: ${body}` : '';
     super(
-      [intro, statusMessage, message, help, bodyMessage]
+      [intro, statusMessage, asSentence(message), help, bodyMessage]
         .filter(Boolean)
         .join(' '),
     );
@@ -264,11 +265,22 @@ export class PineconeInternalServerError extends BasePineconeError {
  *
  * When the last attempt received an HTTP response, the message names its
  * status and the server's message, and `cause` holds the error that status maps
- * to (for example a {@link PineconeUnavailableError} for a 503).
+ * to (for example a {@link PineconeUnavailableError} for a 503). `code`,
+ * `reason`, and `details` repeat that error's, so a handler reads them the
+ * same way whether or not the client retried.
  */
 export class PineconeMaxRetriesExceededError extends BasePineconeError {
   /** HTTP status code of the final attempt's response, when it received one. */
   readonly status?: number;
+
+  /** The final attempt's {@link PineconeApiError.code}, when its response carried one. */
+  declare code?: string;
+
+  /** The final attempt's {@link PineconeApiError.reason}, when its response carried one. */
+  declare reason?: ApiErrorFields['reason'];
+
+  /** The final attempt's {@link PineconeApiError.details}, when its response carried them. */
+  declare details?: Record<string, unknown>;
 
   /**
    * @param retries - The number of retries made after the initial attempt.
@@ -282,7 +294,7 @@ export class PineconeMaxRetriesExceededError extends BasePineconeError {
       const target = lastFailure.url ? ` to ${lastFailure.url}` : '';
       last = `The last attempt${target} returned HTTP status ${lastFailure.status}.`;
       if (lastFailure.message) {
-        last += ` ${lastFailure.message}`;
+        last += ` ${asSentence(lastFailure.message)}`;
       }
     }
     const help =
@@ -290,6 +302,11 @@ export class PineconeMaxRetriesExceededError extends BasePineconeError {
       ' error reflects a problem with this client, please file a bug report in the github issue tracker at https://github.com/pinecone-io/pinecone-ts-client';
     super([intro, last, help].filter(Boolean).join(' '), cause);
     this.status = lastFailure?.status;
+    if (cause instanceof PineconeApiError) {
+      if (cause.code !== undefined) this.code = cause.code;
+      if (cause.reason !== undefined) this.reason = cause.reason;
+      if (cause.details !== undefined) this.details = cause.details;
+    }
     this.name = 'PineconeMaxRetriesExceededError';
   }
 }
@@ -300,10 +317,7 @@ export class PineconeMaxRetriesExceededError extends BasePineconeError {
  *
  * @see [Pinecone service status](https://status.pinecone.io/)
  */
-export class PineconeUnavailableError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeUnavailableError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, body, status, message } = failedRequest;
     const intro = url
@@ -313,7 +327,7 @@ export class PineconeUnavailableError extends BasePineconeError {
     const help = `To see overall service health and learn whether this seems like a large-scale problem or one specific to your request, please go to https://status.pinecone.io/ to view our status page. If you believe the error reflects a problem with this client, please file a bug report in the github issue tracker at https://github.com/pinecone-io/pinecone-ts-client`;
     const bodyMessage = body ? `Body: ${body}` : '';
     super(
-      [intro, statusMessage, message, help, bodyMessage]
+      [intro, statusMessage, asSentence(message), help, bodyMessage]
         .filter(Boolean)
         .join(' '),
     );
@@ -326,10 +340,7 @@ export class PineconeUnavailableError extends BasePineconeError {
  * Pinecone returned status 501 (Not Implemented).
  * Read the response message to identify the unsupported operation.
  */
-export class PineconeNotImplementedError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeNotImplementedError extends PineconeApiError {
   constructor(requestInfo: FailedRequestInfo) {
     const { url, message } = requestInfo;
     if (url) {
@@ -349,10 +360,7 @@ export class PineconeNotImplementedError extends BasePineconeError {
  * used in the request. This typically indicates the operation is not available
  * for the targeted resource.
  */
-export class PineconeMethodNotAllowedError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeMethodNotAllowedError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, message } = failedRequest;
     if (url) {
@@ -412,10 +420,7 @@ export class PineconeIndexTerminatedError extends BasePineconeError {
  * This catch-all exception is thrown when a request error that is not
  * specifically mapped to another exception is thrown.
  */
-export class PineconeUnmappedHttpError extends BasePineconeError {
-  /** HTTP status code of the response that caused this error. */
-  readonly status: number;
-
+export class PineconeUnmappedHttpError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, status, body, message } = failedRequest;
     const intro = url
@@ -424,7 +429,7 @@ export class PineconeUnmappedHttpError extends BasePineconeError {
     const statusMsg = status ? `Status: ${status}. ` : '';
     const bodyMsg = body ? `Body: ${body}` : '';
 
-    super([intro, message, statusMsg, bodyMsg].join(' ').trim());
+    super([intro, asSentence(message), statusMsg, bodyMsg].join(' ').trim());
     this.status = failedRequest.status;
     this.name = 'PineconeUnmappedHttpError';
   }
@@ -433,7 +438,21 @@ export class PineconeUnmappedHttpError extends BasePineconeError {
 /** @internal */
 export const mapHttpStatusError = (
   failedRequestInfo: FailedRequestInfo,
-): BasePineconeError => {
+): PineconeApiError =>
+  withApiErrorFields(errorForStatus(failedRequestInfo), failedRequestInfo);
+
+const errorForStatus = (
+  failedRequestInfo: FailedRequestInfo,
+): PineconeApiError => {
+  // The data plane sends gRPC FAILED_PRECONDITION, such as deleting a
+  // namespace an alias points at, as HTTP 400. Raise the class its code
+  // names; `status` still reports 400.
+  if (
+    failedRequestInfo.status === 400 &&
+    failedRequestInfo.code === 'FAILED_PRECONDITION'
+  ) {
+    return new PineconeFailedPreconditionError(failedRequestInfo);
+  }
   switch (failedRequestInfo.status) {
     case 400:
       return new PineconeBadRequestError(failedRequestInfo);

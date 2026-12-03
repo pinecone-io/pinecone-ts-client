@@ -1,4 +1,5 @@
-import { extractMessage } from './utils';
+import { messageFromBody } from './utils';
+import { apiErrorFieldsFromBody } from './api';
 import { mapHttpStatusError } from './http';
 import { PineconeConnectionError } from './request';
 import { BasePineconeError } from './base';
@@ -15,7 +16,8 @@ export const handleApiError = async (
 ): Promise<Error> => {
   if (e instanceof Error && e.name === 'ResponseError') {
     const responseError = e as ResponseError;
-    const rawMessage = await extractMessage(responseError);
+    const body = await responseError.response.text();
+    const rawMessage = messageFromBody(body);
     const statusCode = responseError.response.status;
     const message = customMessage
       ? await customMessage(statusCode, rawMessage)
@@ -25,6 +27,7 @@ export const handleApiError = async (
       status: responseError.response.status,
       url: responseError.response.url || url,
       message: message,
+      ...apiErrorFieldsFromBody(body),
     });
   } else if (e instanceof BasePineconeError) {
     // Already a Pinecone error (e.g., converted by middleware), return as-is

@@ -11,6 +11,7 @@ import {
   PineconePayloadTooLargeError,
   PineconeUnprocessableEntityError,
   PineconeInternalServerError,
+  PineconeMaxRetriesExceededError,
   PineconeNotImplementedError,
   PineconeUnavailableError,
   PineconeUnmappedHttpError,
@@ -309,8 +310,66 @@ describe('mapHttpStatusError', () => {
       message: 'API key is disabled for project p1',
     });
     expect(err.message).toContain(
-      `The API key you provided was rejected while calling ${url}. API key is disabled for project p1 Please check your configuration values`,
+      `The API key you provided was rejected while calling ${url}. API key is disabled for project p1. Please check your configuration values`,
     );
+  });
+
+  test.each([500, 503])(
+    '%i ends the server message before the status-page help',
+    (status) => {
+      const err = mapHttpStatusError({ status, url, message: 'shard 3 down' });
+      expect(err.message).toContain(
+        'shard 3 down. To see overall service health',
+      );
+    },
+  );
+
+  test.each([url, undefined])(
+    '402 ends the server message before the billing help (url %s)',
+    (requestUrl) => {
+      const err = mapHttpStatusError({
+        status: 402,
+        url: requestUrl,
+        message: 'Card declined',
+      });
+      expect(err.message).toContain('Card declined. You can review your plan');
+      expect(err.message).not.toContain('  ');
+    },
+  );
+
+  test('402 without server text has no doubled space', () => {
+    const err = mapHttpStatusError({ status: 402, url });
+    expect(err.message).toBe(
+      `A call to ${url} returned HTTP status 402 (Payment Required). You can review your plan and billing details in the Pinecone developer console at https://app.pinecone.io/organizations/-/settings/billing`,
+    );
+  });
+
+  test('an unmapped status ends the server message before the status', () => {
+    const err = mapHttpStatusError({
+      status: 418,
+      url,
+      message: 'short and stout',
+    });
+    expect(err.message).toContain('short and stout. Status: 418.');
+  });
+
+  test('server text that already ends a sentence gets no extra period', () => {
+    const err = mapHttpStatusError({
+      status: 401,
+      url,
+      message: 'Key revoked!',
+    });
+    expect(err.message).toContain('Key revoked! Please check');
+    expect(err.message).not.toContain('Key revoked!.');
+  });
+
+  test('exhausted retries end the server message before the advice', () => {
+    const err = new PineconeMaxRetriesExceededError(3, {
+      status: 503,
+      url,
+      message: 'shard 3 down',
+    });
+    expect(err.message).toContain('shard 3 down. Increase the maxRetries');
   });
 
   test('401 with a message override keeps the override', () => {
