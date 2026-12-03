@@ -9,8 +9,7 @@ import { cleanupResources } from './test-helpers';
  */
 
 export const teardown = async () => {
-  const apiKey = process.env.PINECONE_API_KEY;
-  if (!apiKey) {
+  if (!process.env.PINECONE_API_KEY) {
     throw new Error('PINECONE_API_KEY environment variable not set');
   }
 
@@ -31,7 +30,7 @@ export const teardown = async () => {
     );
   }
 
-  const pc = new Pinecone({ apiKey });
+  const pc = new Pinecone();
 
   console.error('🧹 Cleaning up integration test resources...');
 

@@ -99,8 +99,7 @@ export const getTestContext = async (): Promise<IntegrationFixtures> => {
     throw new Error('FIXTURES_JSON missing legacyVectors.dense/sparse.name');
   }
 
-  const apiKey = process.env.PINECONE_API_KEY;
-  if (!apiKey) {
+  if (!process.env.PINECONE_API_KEY) {
     throw new Error('PINECONE_API_KEY environment variable not set');
   }
 
@@ -117,7 +116,7 @@ export const getTestContext = async (): Promise<IntegrationFixtures> => {
   }
 
   // Create Pinecone client
-  const client = new Pinecone({ apiKey });
+  const client = new Pinecone();
 
   return {
     client,

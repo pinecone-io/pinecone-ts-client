@@ -30,12 +30,11 @@ import { createLegacyVectorIndex } from './legacyVectorFixtures';
  */
 
 export const setup = async () => {
-  const apiKey = process.env.PINECONE_API_KEY;
-  if (!apiKey) {
+  if (!process.env.PINECONE_API_KEY) {
     throw new Error('PINECONE_API_KEY environment variable not set');
   }
 
-  const pc = new Pinecone({ apiKey });
+  const pc = new Pinecone();
 
   console.error('🎛️ Setting up integration test resources...');
 
