@@ -35,7 +35,7 @@ export type PineconeConfiguration = {
    * `Api-Key` and `User-Agent`. `Content-Type` is the exception, since the request body is
    * already encoded by the time these headers are applied.
    *
-   * Request and response models are generated from the 2026-07 schemas, so scope a pinned
+   * Request and response models are generated from the 2026-10 schemas, so scope a pinned
    * client to the calls that need the older version rather than using it as a general
    * downgrade.
    *

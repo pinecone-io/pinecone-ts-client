@@ -10,6 +10,7 @@ import {
   translateLegacyConfigureOptions,
 } from '../legacyTranslation';
 import {
+  CreateIndexRequest,
   CreateIndexRequestFromJSON,
   CreateIndexRequestToJSON,
   ManageIndexesApi,
@@ -163,7 +164,7 @@ describe('legacy index translation', () => {
           },
           tags: { team: 'search' },
         };
-        const wire = CreateIndexRequestToJSON(translated);
+        const wire = CreateIndexRequestToJSON(translated as CreateIndexRequest);
         expect(JSON.stringify(wire)).toBe(
           JSON.stringify(CreateIndexRequestToJSON(native)),
         );
@@ -448,7 +449,7 @@ describe('legacy wrapper wiring', () => {
         schema: legacyVectorSchema({ dimension: 8 }),
         deployment: specToDeployment(spec),
       },
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   test('configure sends only translated scaling without a describe request', async () => {
@@ -458,7 +459,7 @@ describe('legacy wrapper wiring', () => {
     expect(request).toHaveBeenCalledWith({
       indexName: 'index',
       configureIndexRequest: { deployment: { replicas: 2, podType: 'p1.x2' } },
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 });

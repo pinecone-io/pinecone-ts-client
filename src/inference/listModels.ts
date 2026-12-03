@@ -1,8 +1,18 @@
 import {
   ModelInfoList,
+  ModelInfoSupportedParameter,
   InferenceApi,
   X_PINECONE_API_VERSION,
 } from '../pinecone-generated-ts-fetch/inference';
+
+/** One allowed value of a model parameter. */
+export type ModelInfoSupportedParameterAllowedValuesInner = NonNullable<
+  ModelInfoSupportedParameter['allowedValues']
+>[number];
+
+/** The default value of a model parameter. */
+export type ModelInfoSupportedParameterDefault =
+  ModelInfoSupportedParameter['_default'];
 
 /**
  * The options for listing models.

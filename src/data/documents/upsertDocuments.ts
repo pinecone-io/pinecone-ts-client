@@ -1,7 +1,7 @@
 import type {
   DocumentOperationsApi,
   UpsertDocumentsRequest,
-  UpsertDocumentsResponse,
+  UpsertDocumentsResult as UpsertDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
@@ -10,7 +10,7 @@ import { handleApiError } from '../../errors/handling';
 export type {
   DocumentRecord,
   UpsertDocumentsRequest as UpsertDocumentsOptions,
-  UpsertDocumentsResponse,
+  UpsertDocumentsResult as UpsertDocumentsResponse,
   DocumentWriteUsage,
 } from '../../pinecone-generated-ts-fetch/db_data';
 

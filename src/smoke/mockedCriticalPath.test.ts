@@ -147,7 +147,7 @@ const expectVersionHeaders = (hits: RouteHit[]) => {
   expect(controlHits.length).toBeGreaterThan(0);
   expect(dataHits.length).toBeGreaterThan(0);
   for (const hit of [...controlHits, ...dataHits]) {
-    expect(hit.headers.get('X-Pinecone-Api-Version')).toBe('2026-07');
+    expect(hit.headers.get('X-Pinecone-Api-Version')).toBe('2026-10');
   }
 };
 

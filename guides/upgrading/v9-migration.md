@@ -265,6 +265,7 @@ Do not apply this change to every counter: `BackupModel` counts remain numbers.
 import type { NamespaceDescription } from '@pinecone-database/pinecone';
 
 const namespace: NamespaceDescription = {
+  name: 'example-namespace',
   recordCount: '9007199254740993',
   sizeBytes: '18014398509481986',
 };
@@ -485,6 +486,28 @@ const indexModel = await pc.indexes.configure('my-schema-index', {
 
 Only the fields present in `options` are updated; omit a field to leave it
 unchanged.
+
+For Dedicated read capacity, a `readCapacity` patch whose `manual` block holds
+only `shards` changes the shard count and keeps the index's current scaling
+mode, with or without `scaling: 'Manual'`. A `manual` block without `scaling`
+is sent as Manual scaling. To switch an index to Manual scaling, give
+`manual.replicas`:
+
+```typescript
+import { Pinecone } from '@pinecone-database/pinecone';
+const pc = new Pinecone();
+
+await pc.indexes.configure('dedicated-index', {
+  readCapacity: {
+    mode: 'Dedicated',
+    dedicated: {
+      nodeType: 't1',
+      scaling: 'Manual',
+      manual: { shards: 3, replicas: 2 },
+    },
+  },
+});
+```
 
 ## Vectors and documents
 

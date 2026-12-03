@@ -1,4 +1,5 @@
 import type { IndexModelData, ReadCapacityResponse } from './listIndexes';
+import type { IndexDeploymentRequest, PodDeployment } from './createIndex';
 import { RESERVED_VECTOR_FIELD_NAMES } from './legacyConstants';
 
 /** Why a legacy property cannot be obtained from an index response. */
@@ -303,7 +304,7 @@ export function deriveVectorType(
 export function deriveSpec(
   model: IndexModelData,
 ): Derived<DerivedLegacyIndexSpec> {
-  const deployment = model.deployment;
+  const deployment = model.deployment as IndexDeploymentRequest | PodDeployment;
   // Legacy spec.schema means MetadataSchema, not the searchable-field schema.
   // Never populate that similarly named field from model.schema.
   if (deployment.deploymentType === 'managed')

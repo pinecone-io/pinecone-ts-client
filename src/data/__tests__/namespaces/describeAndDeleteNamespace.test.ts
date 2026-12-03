@@ -21,7 +21,7 @@ describe.each([
     expect(operation).toHaveBeenCalledTimes(1);
     expect(operation).toHaveBeenCalledWith({
       namespace,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 

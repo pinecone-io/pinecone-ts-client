@@ -2,16 +2,16 @@ import {
   DocumentOperationsApi,
   ResponseError,
   type UpsertDocumentsRequest,
-  type UpsertDocumentsResponse,
-  type SearchDocumentsResponse,
+  type UpsertDocumentsResult as UpsertDocumentsResponse,
+  type SearchDocumentsResult as SearchDocumentsResponse,
   type FetchDocumentsRequest,
-  type FetchDocumentsResponse,
+  type FetchDocumentsResult as FetchDocumentsResponse,
   type ListDocumentsRequest,
-  type ListDocumentsResponse,
+  type ListDocumentsResult as ListDocumentsResponse,
   type UpdateDocumentsRequest,
-  type UpdateDocumentsResponse,
+  type UpdateDocumentsResult as UpdateDocumentsResponse,
   type DeleteDocumentsRequest,
-  type DeleteDocumentsResponse,
+  type DeleteDocumentsResult as DeleteDocumentsResponse,
 } from '../../../pinecone-generated-ts-fetch/db_data';
 import {
   PineconeBadRequestError,
@@ -147,7 +147,7 @@ for (const {
           [`${operation}Request`]: scoreByOverride
             ? { ...options, scoreBy: [] }
             : options,
-          xPineconeApiVersion: '2026-07',
+          xPineconeApiVersion: '2026-10',
         },
         ...(scoreByOverride ? [expect.any(Function)] : []),
       );
@@ -221,7 +221,7 @@ describe('document selector request variants', () => {
         ids: ['book-1', 'book-2'],
         includeFields: ['*'],
       },
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 
@@ -239,7 +239,7 @@ describe('document selector request variants', () => {
     expect(mockOperation).toHaveBeenCalledWith({
       namespace,
       updateDocumentsRequest: { documents },
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 
@@ -260,7 +260,7 @@ describe('document selector request variants', () => {
       expect(mockOperation).toHaveBeenCalledWith({
         namespace,
         deleteDocumentsRequest: options,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
     },
   );
@@ -291,7 +291,7 @@ describe('document selector request variants', () => {
     expect(mockOperation).toHaveBeenCalledWith({
       namespace,
       listDocumentsRequest: {},
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 });

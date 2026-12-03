@@ -1,7 +1,7 @@
 import type {
   DocumentOperationsApi,
   DeleteDocumentsRequest,
-  DeleteDocumentsResponse,
+  DeleteDocumentsResult as DeleteDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
@@ -10,7 +10,7 @@ import { assertNonEmptyArray } from './documentValidation';
 
 export type {
   DeleteDocumentsRequest as DeleteDocumentsOptions,
-  DeleteDocumentsResponse,
+  DeleteDocumentsResult as DeleteDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 
 export const deleteDocuments = async (

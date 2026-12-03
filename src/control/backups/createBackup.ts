@@ -40,11 +40,11 @@ export async function createBackup(
     );
   }
   try {
-    return await api.createBackup({
+    return (await api.createBackup({
       indexName,
       createBackupRequest: options,
       xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    })) as BackupModel;
   } catch (e) {
     throw await handleApiError(
       e,

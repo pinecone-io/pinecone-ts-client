@@ -150,6 +150,60 @@ export function normalizeReadCapacity(
   return { ...clone(input), mode } as ReadCapacity;
 }
 
+/**
+ * Move `dedicated.manual.shards` to `dedicated.shards`, where 2026-10 expects
+ * it. The generated serializer writes only `replicas` under `manual`, so an
+ * unmoved shard count would be dropped from the request. A `dedicated.shards`
+ * that is already set wins. Returns a copy.
+ *
+ * @internal
+ */
+export function hoistManualShards<T>(
+  value: ReadCapacity | T | undefined,
+): T | undefined {
+  if (!isObject(value) || !isObject(value.dedicated)) return value as T;
+  const { manual, ...dedicated } = value.dedicated;
+  if (!isObject(manual) || !('shards' in manual)) return value as T;
+  const { shards, ...rest } = manual;
+  return {
+    ...value,
+    dedicated: {
+      ...dedicated,
+      shards: dedicated.shards ?? shards,
+      manual: rest,
+    },
+  } as T;
+}
+
+/**
+ * {@link hoistManualShards} for a configure request, translating patches
+ * written for 2026-07, where Manual was the only scaling mode. 2026-10 rejects
+ * a `manual` block without `scaling` and a `manual` block without `replicas`.
+ * A `manual` holding only `shards`, with `scaling` absent or `'Manual'`, is a
+ * shard resize: it is sent as `dedicated.shards` alone, which keeps the
+ * index's current scaling. Any other `manual` without `scaling` gets
+ * `scaling: 'Manual'`. Any other `scaling` is sent as given.
+ *
+ * @internal
+ */
+export function hoistManualShardsForPatch<T>(
+  value: ReadCapacity | T | undefined,
+): T | undefined {
+  const hoisted = hoistManualShards<T>(value);
+  if (!isObject(hoisted) || !isObject(hoisted.dedicated)) return hoisted;
+  const { manual, scaling, ...dedicated } = hoisted.dedicated;
+  if (!isObject(manual)) return hoisted;
+  const resizeOnly =
+    hoisted !== value && !Object.values(manual).some((v) => v !== undefined);
+  if (resizeOnly && (scaling === undefined || scaling === 'Manual'))
+    return { ...hoisted, dedicated } as T;
+  if (scaling !== undefined) return hoisted;
+  return {
+    ...hoisted,
+    dedicated: { ...dedicated, scaling: 'Manual', manual },
+  } as T;
+}
+
 /** Lift and copy read capacity from the legacy deployment spec. */
 export function specToReadCapacity(spec: unknown): ReadCapacity | undefined {
   return normalizeReadCapacity(specPart(spec).inner.readCapacity);

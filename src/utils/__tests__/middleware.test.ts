@@ -123,7 +123,7 @@ describe('shared request middleware', () => {
         apiKey: 'test-key',
         fetchApi: jest.fn().mockResolvedValue(response),
       });
-      const result = api.listIndexes({ xPineconeApiVersion: '2026-07' });
+      const result = api.listIndexes({ xPineconeApiVersion: '2026-10' });
       await expect(result).rejects.toBeInstanceOf(PineconeBadRequestError);
       await expect(result).rejects.toHaveProperty('message', 'Invalid schema');
       // The runtime gives each post hook a fresh clone. Debug logging must not
@@ -140,16 +140,22 @@ describe('shared request middleware', () => {
     process.env.PINECONE_DEBUG = '1';
     const api = indexOperationsBuilder({
       apiKey: 'test-secret-api-key',
-      fetchApi: jest.fn().mockResolvedValue(new Response('{"indexes":[]}')),
+      fetchApi: jest
+        .fn()
+        .mockResolvedValue(
+          new Response('{"indexes":[],"incompatible_indexes":[]}'),
+        ),
     });
     await expect(
-      api.listIndexes({ xPineconeApiVersion: '2026-07' }),
-    ).resolves.toEqual({ indexes: [] });
+      api.listIndexes({ xPineconeApiVersion: '2026-10' }),
+    ).resolves.toEqual({ indexes: [], incompatibleIndexes: [] });
     const logs = debug.mock.calls.flat().join('\n');
     expect(logs).toContain('GET https://api.pinecone.io/indexes');
     expect(logs).toContain('***REDACTED***');
     expect(logs).not.toContain('test-secret-api-key');
-    expect(logs).toContain('<<< Body: {"indexes":[]}');
+    expect(logs).toContain(
+      '<<< Body: {"indexes":[],"incompatible_indexes":[]}',
+    );
   });
 
   test('logs a request body and the opt-in curl command in middleware order', async () => {

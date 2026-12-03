@@ -69,13 +69,13 @@ export async function listIndexBackups(
     );
   }
   try {
-    return await api.listIndexBackups({
+    return (await api.listIndexBackups({
       indexName,
       limit: options.limit,
       paginationToken: options.paginationToken,
       includeDeleted: options.includeDeleted,
       xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    })) as BackupList;
   } catch (e) {
     throw await handleApiError(
       e,

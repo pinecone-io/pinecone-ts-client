@@ -47,7 +47,7 @@ test.each([
         const method = init?.method ?? 'GET';
         requests.push({ method, path });
         expect(new Headers(init?.headers).get('X-Pinecone-Api-Version')).toBe(
-          '2026-07',
+          '2026-10',
         );
         if (method === 'POST' && path === '/indexes') {
           expect(JSON.parse(String(init?.body))).toEqual({
@@ -72,7 +72,7 @@ test.each([
         return new Response(
           JSON.stringify(
             path === '/indexes' && method === 'GET'
-              ? { indexes: [response] }
+              ? { indexes: [response], incompatible_indexes: [] }
               : response,
           ),
           {

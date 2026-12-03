@@ -139,7 +139,7 @@ const expectWire = (mock: jest.Mock, operation: Operation) => {
     expect(init.method).toBe('POST');
     expect(new Headers(init.headers).get('x-tenant')).toBe('customer');
     expect(new Headers(init.headers).get('X-Pinecone-Api-Version')).toBe(
-      '2026-07',
+      '2026-10',
     );
     expect(JSON.parse(init.body)).toEqual(operation.body);
   }

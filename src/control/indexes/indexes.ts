@@ -273,6 +273,12 @@ export class Indexes {
    *
    * Omitted fields remain unchanged.
    *
+   * For Dedicated read capacity, a `manual` block that holds only `shards`
+   * changes the shard count and keeps the index's current scaling mode, with
+   * or without `scaling: 'Manual'`. A `manual` block without `scaling` is sent
+   * as Manual scaling. To switch an index to Manual scaling, give
+   * `manual.replicas`.
+   *
    * @param name - The index name, such as `product-catalog`.
    * @param options - The settings to change; provide at least one field.
    * @returns The updated index configuration and status.

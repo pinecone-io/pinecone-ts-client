@@ -276,9 +276,16 @@ import type { SparseValues } from './SparseValues';
 # other property (type, dimension, metric, model, fullTextSearch) at deserialization
 # time. Rewrite the file to express the union properly and dispatch on the presence
 # of `type` at runtime.
+#
+# From 2026-10 the spec declares IndexSchemaField as one flat object, the
+# generator emits it correctly, and the two member models no longer exist, so
+# the rewrite applies only when they were generated.
 fix_index_schema_field_legacy() {
-	local file="${destination}/db_control/models/IndexSchemaField.ts"
+	local models_dir="${destination}/db_control/models"
+	local file="${models_dir}/IndexSchemaField.ts"
 	[ -f "$file" ] || return 0
+	[ -f "${models_dir}/TypedIndexSchemaField.ts" ] || return 0
+	[ -f "${models_dir}/LegacyMetadataField.ts" ] || return 0
 	cat > "$file" << TYPESCRIPT
 /* tslint:disable */
 /* eslint-disable */
@@ -344,6 +351,17 @@ export function IndexSchemaFieldToJSON(value?: IndexSchemaField | null): any {
 TYPESCRIPT
 }
 
+# The flat (2026-10+) IndexSchemaField decoder assigns `type: undefined` when the
+# wire field omits it. Legacy metadata fields have no type and are recognized by
+# `'type' in field`, so the key is set only when the wire field carries it.
+fix_index_schema_field_absent_type() {
+	local file="${destination}/db_control/models/IndexSchemaField.ts"
+	[ -f "$file" ] || return 0
+	sedi \
+		-e "s/'type': !exists(json, 'type') ? undefined : json\['type'\],/...(exists(json, 'type') ? { 'type': json['type'] } : {}),/" \
+		"$file"
+}
+
 update_apis_repo
 verify_spec_version $version
 
@@ -357,4 +375,5 @@ done
 
 clean_oas_underscore_manipulation
 fix_index_schema_field_legacy
+fix_index_schema_field_absent_type
 fix_scalar_union_models

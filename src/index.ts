@@ -16,6 +16,10 @@ export type {
   RerankOptions,
   ListModelsOptions,
   EmbedOptions,
+  DenseEmbedding,
+  SparseEmbedding,
+  ModelInfoSupportedParameterAllowedValuesInner,
+  ModelInfoSupportedParameterDefault,
 } from './inference';
 export type {
   RerankResult,
@@ -24,13 +28,9 @@ export type {
   EmbeddingsList,
   EmbeddingsListUsage,
   Embedding,
-  DenseEmbedding,
-  SparseEmbedding,
   ModelInfo,
   ModelInfoList,
   ModelInfoSupportedParameter,
-  ModelInfoSupportedParameterAllowedValuesInner,
-  ModelInfoSupportedParameterDefault,
 } from './pinecone-generated-ts-fetch/inference';
 export type {
   HTTPHeaders,
@@ -45,7 +45,7 @@ export type {
   NamespaceDescription,
   MetadataSchema as CreateNamespaceRequestSchema,
   MetadataSchemaFieldsValue as CreateNamespaceRequestSchemaFieldsValue,
-  NamespaceDescriptionIndexedFields,
+  NamespaceIndexedFields as NamespaceDescriptionIndexedFields,
   SearchMatchTerms,
   SearchRecordsResponse,
   SearchRecordsResponseResult,

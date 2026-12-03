@@ -2,8 +2,12 @@ import type {
   ManageIndexesApi,
   CreateIndexFromBackupResponse,
   RestoreDeploymentRequest,
+  ReadCapacity as RequestReadCapacity,
 } from '../../pinecone-generated-ts-fetch/db_control';
-import { normalizeReadCapacity } from '../indexes/legacyTranslation';
+import {
+  normalizeReadCapacity,
+  hoistManualShards,
+} from '../indexes/legacyTranslation';
 import type { CreateIndexReadCapacity } from '../indexes/legacyTypes';
 import type { ReadCapacity, DeletionProtection } from '../types';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
@@ -85,7 +89,9 @@ export const createIndexFromBackup = async (
       `\`deployment.deploymentType\` must be 'managed' or 'byoc' to create an index from a backup; received ${JSON.stringify(options.deployment.deploymentType)}.`,
     );
   }
-  const readCapacity = normalizeReadCapacity(options.readCapacity);
+  const readCapacity = hoistManualShards<RequestReadCapacity>(
+    normalizeReadCapacity(options.readCapacity),
+  );
   try {
     return await api.createIndexFromBackupOperation({
       backupId,

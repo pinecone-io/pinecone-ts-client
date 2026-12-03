@@ -42,6 +42,7 @@ const created: IndexModel = {
   },
   deletionProtection: 'enabled',
   status: { ready: false, state: 'Initializing' },
+  tags: null,
 };
 
 describe('createIndex', () => {
@@ -71,7 +72,7 @@ describe('createIndex', () => {
     expect(create).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledWith({
       createIndexRequest: options,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(input).toEqual(original);
     expect(describeIndex).not.toHaveBeenCalled();
@@ -98,15 +99,15 @@ describe('createIndex', () => {
     expect(describeIndex).toHaveBeenCalledTimes(2);
     expect(describeIndex).toHaveBeenNthCalledWith(1, {
       indexName: 'test-index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(describeIndex).toHaveBeenNthCalledWith(2, {
       indexName: 'test-index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(create).toHaveBeenCalledWith({
       createIndexRequest: options,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(jest.getTimerCount()).toBe(0);
   });
@@ -243,7 +244,7 @@ describe('createIndex', () => {
     await createIndex(api, minimal);
     expect(create).toHaveBeenCalledWith({
       createIndexRequest: minimal,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 });

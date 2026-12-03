@@ -49,6 +49,7 @@ const created: IndexModel = {
   },
   deletionProtection: 'enabled',
   status: { ready: false, state: 'Initializing' },
+  tags: null,
 };
 
 describe('createIndexForModel', () => {
@@ -78,7 +79,7 @@ describe('createIndexForModel', () => {
     expect(create).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledWith({
       createIndexForModelRequest: options,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(input).toEqual(original);
     expect(describeIndex).not.toHaveBeenCalled();
@@ -105,15 +106,15 @@ describe('createIndexForModel', () => {
     expect(describeIndex).toHaveBeenCalledTimes(2);
     expect(describeIndex).toHaveBeenNthCalledWith(1, {
       indexName: 'test-index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(describeIndex).toHaveBeenNthCalledWith(2, {
       indexName: 'test-index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(create).toHaveBeenCalledWith({
       createIndexForModelRequest: options,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(jest.getTimerCount()).toBe(0);
   });
@@ -294,7 +295,7 @@ describe('createIndexForModel', () => {
     ).resolves.toBe(ready);
     expect(describeIndex).toHaveBeenCalledWith({
       indexName: 'returned-index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   it.each([undefined, ''])(
@@ -312,7 +313,7 @@ describe('createIndexForModel', () => {
       ).resolves.toBe(ready);
       expect(describeIndex).toHaveBeenCalledWith({
         indexName: options.name,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
     },
   );
@@ -323,7 +324,7 @@ describe('createIndexForModel', () => {
       await expect(createIndexForModel(api, input)).resolves.toBe(created);
       expect(create).toHaveBeenCalledWith({
         createIndexForModelRequest: input,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
     },
   );

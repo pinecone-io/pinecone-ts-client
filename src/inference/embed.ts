@@ -1,9 +1,31 @@
 import {
+  Embedding,
   EmbeddingsList,
   X_PINECONE_API_VERSION,
   EmbedRequestInputsInner,
   InferenceApi,
 } from '../pinecone-generated-ts-fetch/inference';
+
+/**
+ * A dense embedding: an {@link Embedding} whose `vectorType` is `dense`.
+ */
+export interface DenseEmbedding extends Pick<Embedding, 'vectorType'> {
+  /** The dense embedding values. */
+  values: Array<number>;
+}
+
+/**
+ * A sparse embedding: an {@link Embedding} whose `vectorType` is `sparse`.
+ */
+export interface SparseEmbedding extends Pick<
+  Embedding,
+  'vectorType' | 'sparseTokens'
+> {
+  /** The sparse embedding values. */
+  sparseValues: Array<number>;
+  /** The sparse embedding indices. */
+  sparseIndices: Array<number>;
+}
 
 /**
  * Options for generating embeddings.

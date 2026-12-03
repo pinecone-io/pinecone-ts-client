@@ -34,6 +34,7 @@ const model = (name: string, privateHost?: string): IndexModel =>
     },
     schema: { fields: {} },
     deletionProtection: 'disabled',
+    tags: null,
   });
 
 describe('Indexes facade and host cache', () => {
@@ -67,6 +68,7 @@ describe('Indexes facade and host cache', () => {
   test('list caches every host, using private hosts where available', async () => {
     const response = {
       indexes: [model('one'), model('two', 'private.example')],
+      incompatibleIndexes: [],
     };
     jest.mocked(listIndexes).mockResolvedValue(response);
     await expect(indexes.list()).resolves.toBe(response);
@@ -80,7 +82,10 @@ describe('Indexes facade and host cache', () => {
     expect(describeIndex).not.toHaveBeenCalled();
   });
 
-  test.each([{}, { indexes: [] }])(
+  test.each([
+    { incompatibleIndexes: [] },
+    { indexes: [], incompatibleIndexes: [] },
+  ])(
     'returns an empty list %p without touching existing cache',
     async (response) => {
       IndexHostSingleton._set(config, 'existing', 'existing.example');

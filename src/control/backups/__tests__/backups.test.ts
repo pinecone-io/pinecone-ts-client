@@ -13,6 +13,7 @@ import { Backups } from '../backups';
 import type { BackupModel } from '../describeBackup';
 import type { BackupList } from '../listIndexBackups';
 import type { CreateIndexFromBackupResourceOptions } from '../createIndexFromBackup';
+import { hoistManualShards } from '../../indexes/legacyTranslation';
 
 jest.mock('../../indexOperationsBuilder');
 
@@ -25,8 +26,13 @@ const backup: BackupModel = {
   region: 'us-east-1',
   name: 'weekly',
   sourceIndexDeletedAt: new Date('2026-07-01T00:00:00Z'),
+  createdAt: new Date('2026-07-01T00:00:00Z'),
 };
-const page: BackupList = { data: [backup], pagination: { next: 'next-page' } };
+const page: BackupList = {
+  data: [backup],
+  pagination: { next: 'next-page' },
+  incompatibleData: [],
+};
 const restore: CreateIndexFromBackupResponse = {
   restoreJobId: 'job-123',
   indexId: 'restored-id',
@@ -73,7 +79,7 @@ describe('Backups operation contracts through the public facade', () => {
     expect(api.createBackup).toHaveBeenCalledWith({
       indexName: 'source-index',
       createBackupRequest: options ?? {},
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 
@@ -82,7 +88,7 @@ describe('Backups operation contracts through the public facade', () => {
     expect(api.describeBackup).toHaveBeenCalledTimes(1);
     expect(api.describeBackup).toHaveBeenCalledWith({
       backupId: 'backup-123',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 
@@ -91,7 +97,7 @@ describe('Backups operation contracts through the public facade', () => {
     expect(api.deleteBackup).toHaveBeenCalledTimes(1);
     expect(api.deleteBackup).toHaveBeenCalledWith({
       backupId: 'backup-123',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 
@@ -110,7 +116,7 @@ describe('Backups operation contracts through the public facade', () => {
       expect(api.listIndexBackups).toHaveBeenCalledWith({
         indexName: 'source-index',
         ...options,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
       expect(api.listProjectBackups).not.toHaveBeenCalled();
       // Structural typing permits an options variable with extra fields. The project operation must select only supported fields.
@@ -122,7 +128,7 @@ describe('Backups operation contracts through the public facade', () => {
       expect(api.listProjectBackups).toHaveBeenCalledWith({
         limit: 7,
         paginationToken: 'previous-page',
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
     },
   );
@@ -136,13 +142,13 @@ describe('Backups operation contracts through the public facade', () => {
       limit: undefined,
       paginationToken: undefined,
       includeDeleted: undefined,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(api.listProjectBackups).toHaveBeenCalledTimes(1);
     expect(api.listProjectBackups).toHaveBeenCalledWith({
       limit: undefined,
       paginationToken: undefined,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 
@@ -197,10 +203,10 @@ describe('Backups operation contracts through the public facade', () => {
         name: options.name,
         tags: options.tags,
         deletionProtection: options.deletionProtection,
-        readCapacity: options.readCapacity,
+        readCapacity: hoistManualShards(options.readCapacity),
         deployment: options.deployment,
       },
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 

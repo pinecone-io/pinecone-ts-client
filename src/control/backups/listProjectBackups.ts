@@ -24,11 +24,11 @@ export async function listProjectBackups(
   options: ListProjectBackupsOptions = {},
 ): Promise<BackupList> {
   try {
-    return await api.listProjectBackups({
+    return (await api.listProjectBackups({
       limit: options.limit,
       paginationToken: options.paginationToken,
       xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    })) as BackupList;
   } catch (e) {
     throw await handleApiError(
       e,

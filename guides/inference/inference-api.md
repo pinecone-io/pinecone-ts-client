@@ -269,7 +269,7 @@ const queryEmbedding = await pc.inference.embed({
 });
 
 const queryVector = queryEmbedding.data[0];
-if (queryVector.vectorType !== 'dense') {
+if (queryVector.vectorType !== 'dense' || !queryVector.values) {
   throw new Error(
     `Expected a dense embedding, received '${queryVector.vectorType}'`,
   );

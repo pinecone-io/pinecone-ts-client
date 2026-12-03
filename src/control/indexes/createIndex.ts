@@ -4,7 +4,9 @@ import type {
   CreateEmbedConfig,
   CreateIndexRequest,
   CreateSparseEmbedConfig,
+  ReadCapacity as RequestReadCapacity,
   DenseVectorField,
+  IndexDeployment,
   SparseVectorField,
   StringField,
   StringFieldFullTextSearch,
@@ -13,7 +15,10 @@ import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_con
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { pollUntilIndexIsReady } from '../../utils';
-import { translateLegacyCreateOptions } from './legacyTranslation';
+import {
+  hoistManualShards,
+  translateLegacyCreateOptions,
+} from './legacyTranslation';
 import type { LegacyCreateIndexOptions } from './legacyTypes';
 import type { IndexModel } from './listIndexes';
 import type { ReadCapacity, DeletionProtection, IndexMetric } from '../types';
@@ -24,19 +29,31 @@ export type {
   IndexDeployment,
   ManagedDeployment,
   ByocDeployment,
-  PodDeployment,
-  BooleanField,
   DenseVectorField,
-  FloatField,
-  SemanticTextField,
   SparseVectorField,
   StringField,
-  StringListField,
   StringFieldFullTextSearch,
   StringFieldFullTextSearchNgram,
   CreateEmbedConfig,
   CreateSparseEmbedConfig,
 } from '../../pinecone-generated-ts-fetch/db_control';
+
+export type {
+  BooleanField,
+  FloatField,
+  SemanticTextField,
+  StringListField,
+} from './listIndexes';
+
+/** The deployment of a pod-based index. */
+export type PodDeployment = Pick<IndexDeployment, 'replicas' | 'shards'> & {
+  /** Identifies this as a pod deployment. */
+  deploymentType: 'pod';
+  /** The environment where the index is hosted. */
+  environment: string;
+  /** The pod type and size. */
+  podType: string;
+};
 
 // Re-export read capacity types, shared with `configureIndex`,
 // `createIndexForModel`, and `createIndexFromBackup`.
@@ -266,7 +283,12 @@ export async function createIndex(
 
   try {
     const result = await api.createIndex({
-      createIndexRequest: createRequest,
+      createIndexRequest: {
+        ...createRequest,
+        readCapacity: hoistManualShards<RequestReadCapacity>(
+          createRequest.readCapacity,
+        ),
+      },
       xPineconeApiVersion: X_PINECONE_API_VERSION,
     });
     if (waitUntilReady) {

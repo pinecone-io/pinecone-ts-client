@@ -6,7 +6,8 @@ const dedicated = {
   dedicated: {
     node_type: 'b1',
     scaling: 'Manual',
-    manual: { replicas: 1, shards: 2 },
+    shards: 2,
+    manual: { replicas: 1 },
   },
 };
 const flat = { nodeType: 'b1', manual: { replicas: 1, shards: 2 } };

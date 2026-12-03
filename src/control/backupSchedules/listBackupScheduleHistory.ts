@@ -60,12 +60,12 @@ export async function listBackupScheduleHistory(
     );
   }
   try {
-    return await api.listBackupScheduleHistory({
+    return (await api.listBackupScheduleHistory({
       scheduleId,
       limit: options.limit,
       paginationToken: options.paginationToken,
       xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    })) as BackupScheduleHistoryList;
   } catch (e) {
     throw await handleApiError(
       e,

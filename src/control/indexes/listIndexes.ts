@@ -6,18 +6,14 @@ import type {
   IndexModel as GeneratedIndexModel,
   IndexModelStatus as GeneratedIndexModelStatus,
   IndexSchema as GeneratedIndexSchema,
+  IndexSchemaField as GeneratedIndexSchemaField,
   ReadCapacityStatus as GeneratedReadCapacityStatus,
-  ReadCapacityDedicatedSpecResponse as GeneratedReadCapacityDedicatedSpecResponse,
-  ReadCapacityOnDemandSpecResponse as GeneratedReadCapacityOnDemandSpecResponse,
-  BooleanField,
+  ReadCapacityResponse as GeneratedReadCapacityResponse,
+  ReadCapacityDedicatedConfigResponse,
+  ResponseFullTextSearchConfig,
+  ResponseNgramConfig,
   DenseVectorField,
-  FloatField,
-  IntegerField,
-  LegacyMetadataField,
-  ResponseStringField,
-  SemanticTextField,
   SparseVectorField,
-  StringListField,
 } from '../../pinecone-generated-ts-fetch/db_control';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
 import { handleApiError } from '../../errors/handling';
@@ -29,11 +25,6 @@ import type {
 } from '../types';
 
 export type {
-  LegacyMetadataField,
-  IntegerField,
-  ResponseStringField,
-  ResponseStringFieldFullTextSearch,
-  ResponseStringFieldFullTextSearchNgram,
   ResponseEmbedConfig,
   ResponseSparseEmbedConfig,
   ReadCapacityDedicatedConfig,
@@ -67,9 +58,11 @@ export interface ReadCapacityStatus extends Omit<
  * The dedicated read capacity of an index, with its current state.
  */
 export interface ReadCapacityDedicatedSpecResponse extends Omit<
-  GeneratedReadCapacityDedicatedSpecResponse,
-  'status'
+  GeneratedReadCapacityResponse,
+  'status' | 'dedicated'
 > {
+  /** The dedicated read node configuration. */
+  dedicated: ReadCapacityDedicatedConfigResponse;
   /** The current state of the read capacity configuration. */
   status: ReadCapacityStatus;
 }
@@ -78,12 +71,91 @@ export interface ReadCapacityDedicatedSpecResponse extends Omit<
  * The on-demand read capacity of an index, with its current state.
  */
 export interface ReadCapacityOnDemandSpecResponse extends Omit<
-  GeneratedReadCapacityOnDemandSpecResponse,
-  'status'
+  GeneratedReadCapacityResponse,
+  'status' | 'dedicated'
 > {
   /** The current state of the read capacity configuration. */
   status: ReadCapacityStatus;
 }
+
+/** A `boolean` metadata field in the schema of an existing index. */
+export type BooleanField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'boolean';
+};
+
+/** A `float` metadata field in the schema of an existing index. */
+export type FloatField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'float';
+};
+
+/** A `string_list` metadata field in the schema of an existing index. */
+export type StringListField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'string_list';
+};
+
+/**
+ * The embedded text field of an integrated index created with
+ * `createForModel`.
+ */
+export type SemanticTextField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'dimension' | 'metric' | 'writeParameters' | 'readParameters'
+> & {
+  /** Field kind. */
+  type: 'semantic_text';
+  /** The hosted embedding model that embeds the field's text. */
+  model: string;
+};
+
+/**
+ * A metadata field from an index created before typed schema fields were
+ * introduced. It carries no `type`.
+ */
+export interface LegacyMetadataField {
+  /** Whether this field is indexed for metadata filtering. */
+  filterable: boolean;
+}
+
+/** An `integer` metadata field in the schema of an existing index. */
+export type IntegerField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'integer';
+};
+
+/** The full-text search settings of a `string` field in an existing index. */
+export type ResponseStringFieldFullTextSearch = ResponseFullTextSearchConfig;
+
+/** The n-gram settings of a `string` field's full-text search. */
+export type ResponseStringFieldFullTextSearchNgram = ResponseNgramConfig;
+
+/** A `string` field in the schema of an existing index. */
+export type ResponseStringField = Pick<
+  GeneratedIndexSchemaField,
+  | 'description'
+  | 'fullTextSearch'
+  | 'storeText'
+  | 'embed'
+  | 'sparseEmbed'
+  | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'string';
+};
 
 /**
  * The read capacity of an index. Check `mode` to reach the dedicated

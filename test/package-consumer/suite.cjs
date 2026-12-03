@@ -53,7 +53,7 @@ exports.consumerTests = ({ Pinecone, Errors, ChatStream }, mode) => {
         requests.push(`${req.method} ${req.url}`);
         if (req.method === 'GET' && req.url === '/indexes') {
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ indexes: [] }));
+          res.end(JSON.stringify({ indexes: [], incompatible_indexes: [] }));
           return;
         }
         const bytes = [];
@@ -115,7 +115,10 @@ exports.consumerTests = ({ Pinecone, Errors, ChatStream }, mode) => {
       await t.test('public exports and native fetch request', async () => {
         assert.equal(typeof Errors.PineconeBadRequestError, 'function');
         assert.ok(new Errors.PineconeBadRequestError('test') instanceof Error);
-        assert.deepEqual(await pc.indexes.list(), { indexes: [] });
+        assert.deepEqual(await pc.indexes.list(), {
+          indexes: [],
+          incompatibleIndexes: [],
+        });
       });
 
       const path = join(directory, 'upload with spaces.txt');

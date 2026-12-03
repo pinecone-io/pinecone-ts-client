@@ -88,6 +88,7 @@ describe('legacy accessors on every index response path', () => {
         structuredClone(fixtures.fullTextOnly),
         structuredClone(fixtures.namedDense),
       ],
+      incompatibleIndexes: [],
     });
     const indexes = (await listIndexes(api)).indexes!;
     expect(indexes[0].dimension).toBe(1536);

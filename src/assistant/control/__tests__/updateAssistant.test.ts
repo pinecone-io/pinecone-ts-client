@@ -1,7 +1,7 @@
 import {
   ManageAssistantsApi,
   UpdateAssistantOperationRequest,
-  UpdateAssistantResponse,
+  UpdateAssistantResult as UpdateAssistantResponse,
   X_PINECONE_API_VERSION,
 } from '../../../pinecone-generated-ts-fetch/assistant_control';
 import { updateAssistant } from '../updateAssistant';

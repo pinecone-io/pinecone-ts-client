@@ -7,7 +7,7 @@ const managed = {
 } as const;
 export const capacity = {
   mode: 'OnDemand',
-  status: { state: 'Ready' },
+  status: { state: 'Ready', currentReplicas: null, currentShards: null },
 } as const;
 const dense = (dimension = 1536, metric = 'cosine') =>
   ({ type: 'dense_vector', dimension, metric }) as const;
@@ -16,7 +16,13 @@ const classic = { _values: dense(), _sparse_values: sparse };
 const embedText = {
   type: 'string',
   fullTextSearch: { language: 'en', stemming: false, stopWords: false },
-  embed: { model: 'llama-text-embed-v2', dimension: 1024, metric: 'cosine' },
+  embed: {
+    model: 'llama-text-embed-v2',
+    dimension: 1024,
+    metric: 'cosine',
+    writeParameters: {},
+    readParameters: {},
+  },
 } as const;
 const fields = (
   fields: IndexSchema['fields'],
@@ -29,6 +35,7 @@ const fields = (
   deletionProtection: 'disabled',
   readCapacity: capacity,
   schema: { fields },
+  tags: null,
   ...extra,
 });
 export const fixtures = {
@@ -156,13 +163,21 @@ export const fixtures = {
   stringEmbedWithSparseEmbed: fields({
     body: {
       ...embedText,
-      sparseEmbed: { model: 'pinecone-sparse-english-v0' },
+      sparseEmbed: {
+        model: 'pinecone-sparse-english-v0',
+        writeParameters: {},
+        readParameters: {},
+      },
     },
   }),
   stringSparseEmbedOnly: fields({
     body: {
       type: 'string',
-      sparseEmbed: { model: 'pinecone-sparse-english-v0' },
+      sparseEmbed: {
+        model: 'pinecone-sparse-english-v0',
+        writeParameters: {},
+        readParameters: {},
+      },
     },
   }),
   stringEmbedPlusDense: fields({ body: embedText, image_vec: dense(512) }),

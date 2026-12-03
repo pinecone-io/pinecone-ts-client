@@ -5,7 +5,7 @@ import { describeOperation } from '../describeOperation';
 import { listOperations } from '../listOperations';
 import {
   ListFilesRequest,
-  ListFilesResponse,
+  ListFilesResult as ListFilesResponse,
   DescribeFileRequest,
   AssistantFileModel,
   DeleteFileRequest,

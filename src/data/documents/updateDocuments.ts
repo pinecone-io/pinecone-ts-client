@@ -1,7 +1,7 @@
 import type {
   DocumentOperationsApi,
   UpdateDocumentsRequest,
-  UpdateDocumentsResponse,
+  UpdateDocumentsResult as UpdateDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
@@ -10,7 +10,7 @@ import { assertNonEmptyArray } from './documentValidation';
 
 export type {
   UpdateDocumentsRequest as UpdateDocumentsOptions,
-  UpdateDocumentsResponse,
+  UpdateDocumentsResult as UpdateDocumentsResponse,
   UpdateDocumentRecord,
 } from '../../pinecone-generated-ts-fetch/db_data';
 

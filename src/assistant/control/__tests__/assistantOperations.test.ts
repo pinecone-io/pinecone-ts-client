@@ -4,7 +4,7 @@ import {
   GetAssistantRequest,
   DeleteAssistantRequest,
   ListAssistantsRequest,
-  ListAssistantsResponse,
+  ListAssistantsResult as ListAssistantsResponse,
   X_PINECONE_API_VERSION,
 } from '../../../pinecone-generated-ts-fetch/assistant_control';
 import { describeAssistant } from '../describeAssistant';

@@ -1,4 +1,5 @@
 import type { IndexModel, IndexModelData, IndexList } from './listIndexes';
+import type { IndexModel as GeneratedIndexModel } from '../../pinecone-generated-ts-fetch/db_control';
 import type { Derived } from './legacyAccessors';
 import {
   deriveDimension,
@@ -16,7 +17,10 @@ function read<T>(result: Derived<T>): T | undefined {
   return result.outcome === 'value' ? result.value : undefined;
 }
 /** Install lazy, non-enumerable legacy accessors on a plain API response. */
-export function decorateIndexModel(model: IndexModelData): IndexModel {
+export function decorateIndexModel(
+  response: IndexModelData | GeneratedIndexModel,
+): IndexModel {
+  const model = response as IndexModelData;
   const getters = {
     dimension: () => read(deriveDimension(model)),
     metric: () => read(deriveMetric(model)),
@@ -47,7 +51,7 @@ export function decorateIndexModel(model: IndexModelData): IndexModel {
 }
 /** Decorate every index independently without changing the list envelope. */
 export function decorateIndexList(list: {
-  indexes?: IndexModelData[];
+  indexes?: Array<IndexModelData | GeneratedIndexModel>;
 }): IndexList {
   list.indexes?.forEach(decorateIndexModel);
   return list as IndexList;

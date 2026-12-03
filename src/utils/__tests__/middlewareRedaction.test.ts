@@ -40,21 +40,28 @@ describe('ordinary debug credential redaction', () => {
     expect(logs).toContain('***REDACTED***');
     expect(logs).toContain('redaction-test');
     expect(logs).toContain('GET https://api.pinecone.io/indexes');
-    expect(logs).toContain('<<< Body: {"indexes":[]}');
+    expect(logs).toContain(
+      '<<< Body: {"indexes":[],"incompatible_indexes":[]}',
+    );
   }
 
   test('redacts configured credentials through the public client without changing the request', async () => {
     const additionalHeaders = Object.freeze({ ...requestHeaders });
     const fetchApi = jest
       .fn()
-      .mockResolvedValue(new Response('{"indexes":[]}'));
+      .mockResolvedValue(
+        new Response('{"indexes":[],"incompatible_indexes":[]}'),
+      );
     const client = new Pinecone({
       apiKey: credentials['Api-Key'],
       additionalHeaders,
       fetchApi,
     });
 
-    await expect(client.listIndexes()).resolves.toEqual({ indexes: [] });
+    await expect(client.listIndexes()).resolves.toEqual({
+      indexes: [],
+      incompatibleIndexes: [],
+    });
 
     expect(fetchApi).toHaveBeenCalledTimes(1);
     expect(fetchApi.mock.calls[0][1].headers).toEqual(
@@ -76,15 +83,17 @@ describe('ordinary debug credential redaction', () => {
       new Headers(headers).forEach((value, name) => (before[name] = value));
       const fetchApi = jest
         .fn()
-        .mockResolvedValue(new Response('{"indexes":[]}'));
+        .mockResolvedValue(
+          new Response('{"indexes":[],"incompatible_indexes":[]}'),
+        );
       const api = indexOperationsBuilder({
         apiKey: credentials['Api-Key'],
         fetchApi,
       });
 
       await expect(
-        api.listIndexes({ xPineconeApiVersion: '2026-07' }, { headers }),
-      ).resolves.toEqual({ indexes: [] });
+        api.listIndexes({ xPineconeApiVersion: '2026-10' }, { headers }),
+      ).resolves.toEqual({ indexes: [], incompatibleIndexes: [] });
 
       expect(fetchApi).toHaveBeenCalledTimes(1);
       const outgoing = fetchApi.mock.calls[0][1].headers;
@@ -99,17 +108,19 @@ describe('ordinary debug credential redaction', () => {
   test('accepts absent headers through request overrides', async () => {
     const fetchApi = jest
       .fn()
-      .mockResolvedValue(new Response('{"indexes":[]}'));
+      .mockResolvedValue(
+        new Response('{"indexes":[],"incompatible_indexes":[]}'),
+      );
     const api = indexOperationsBuilder({
       apiKey: credentials['Api-Key'],
       fetchApi,
     });
     await expect(
       api.listIndexes(
-        { xPineconeApiVersion: '2026-07' },
+        { xPineconeApiVersion: '2026-10' },
         { headers: undefined },
       ),
-    ).resolves.toEqual({ indexes: [] });
+    ).resolves.toEqual({ indexes: [], incompatibleIndexes: [] });
     expect(fetchApi.mock.calls[0][1].headers).toBeUndefined();
     expect(debug.mock.calls.flat().join('\n')).toContain('>>> Headers: {}');
   });
@@ -139,13 +150,18 @@ describe('curl debug credential redaction', () => {
   async function listWithDebug() {
     const fetchApi = jest
       .fn()
-      .mockResolvedValue(new Response('{"indexes":[]}'));
+      .mockResolvedValue(
+        new Response('{"indexes":[],"incompatible_indexes":[]}'),
+      );
     const client = new Pinecone({
       apiKey: credentials['Api-Key'],
       additionalHeaders: { ...requestHeaders },
       fetchApi,
     });
-    await expect(client.listIndexes()).resolves.toEqual({ indexes: [] });
+    await expect(client.listIndexes()).resolves.toEqual({
+      indexes: [],
+      incompatibleIndexes: [],
+    });
     expect(fetchApi.mock.calls[0][1].headers).toEqual(
       expect.objectContaining({ 'Api-Key': credentials['Api-Key'] }),
     );

@@ -236,7 +236,7 @@ describe('deprecated flat control-plane methods', () => {
       .mockResolvedValue(undefined as never);
     const list = jest
       .spyOn(client.restoreJobs, 'list')
-      .mockResolvedValue({ data: [] });
+      .mockResolvedValue({ data: [], incompatibleData: [] });
     client.createBackup({ indexName: 'index' });
     client.listRestoreJobs();
     expect(create).toHaveBeenCalledWith('index', {});
@@ -273,7 +273,7 @@ describe('deprecated flat control-plane methods', () => {
   test('listBackups supports an index name without pagination', () => {
     const listByIndex = jest
       .spyOn(client.backups, 'listByIndex')
-      .mockResolvedValue({});
+      .mockResolvedValue({ incompatibleData: [] });
     client.listBackups({ indexName: 'index' });
     expect(listByIndex.mock.calls).toStrictEqual([
       ['index', { includeDeleted: undefined }],
@@ -283,7 +283,9 @@ describe('deprecated flat control-plane methods', () => {
   test.each([undefined, {}, { indexName: '' }, { includeDeleted: true }])(
     'listBackups lists the project for %j',
     (options) => {
-      const list = jest.spyOn(client.backups, 'list').mockResolvedValue({});
+      const list = jest
+        .spyOn(client.backups, 'list')
+        .mockResolvedValue({ incompatibleData: [] });
       const listByIndex = jest.spyOn(client.backups, 'listByIndex');
       client.listBackups(options);
       expect(list.mock.calls).toStrictEqual([[{}]]);
@@ -297,7 +299,7 @@ describe('deprecated flat control-plane methods', () => {
       ...pagination,
       includeDeleted: true,
     });
-    const promise = Promise.resolve({ data: [] });
+    const promise = Promise.resolve({ data: [], incompatibleData: [] });
     const listByIndex = jest
       .spyOn(client.backups, 'listByIndex')
       .mockReturnValue(promise);

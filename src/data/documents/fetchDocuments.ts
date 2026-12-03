@@ -1,7 +1,7 @@
 import type {
   DocumentOperationsApi,
   FetchDocumentsRequest,
-  FetchDocumentsResponse,
+  FetchDocumentsResult as FetchDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
@@ -11,7 +11,7 @@ import { assertNonEmptyArray } from './documentValidation';
 export type {
   FetchDocumentsRequest as FetchDocumentsOptions,
   FetchedDocumentRecord as FetchedDocument,
-  FetchDocumentsResponse,
+  FetchDocumentsResult as FetchDocumentsResponse,
   DocumentFetchUsage,
 } from '../../pinecone-generated-ts-fetch/db_data';
 

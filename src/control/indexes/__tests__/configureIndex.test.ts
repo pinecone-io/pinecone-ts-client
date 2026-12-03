@@ -1,4 +1,5 @@
 import type { IndexModelData as IndexModel } from '../listIndexes';
+import { hoistManualShardsForPatch } from '../legacyTranslation';
 import {
   configureIndex,
   ConfigureIndexResourceOptions,
@@ -93,6 +94,7 @@ describe('configureIndex', () => {
         },
         schema: { fields: {} },
         deletionProtection: 'disabled',
+        tags: null,
       };
       request.mockResolvedValue(response);
       await expect(configureIndex(api, 'index', options)).resolves.toBe(
@@ -101,8 +103,11 @@ describe('configureIndex', () => {
       expect(request).toHaveBeenCalledTimes(1);
       expect(request).toHaveBeenCalledWith({
         indexName: 'index',
-        configureIndexRequest: options,
-        xPineconeApiVersion: '2026-07',
+        configureIndexRequest: {
+          ...options,
+          readCapacity: hoistManualShardsForPatch(options.readCapacity),
+        },
+        xPineconeApiVersion: '2026-10',
       });
     },
   );

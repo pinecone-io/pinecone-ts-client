@@ -15,6 +15,7 @@ test('legacy accessors preserve JSON and strict equality in this runtime', () =>
     status: { ready: true, state: 'Ready' },
     schema: { fields: { title: { type: 'string' } } },
     deletionProtection: 'disabled',
+    tags: null,
   };
   const decorated = decorateIndexModel({ ...plain });
   expect(() => decorated.dimension).toThrow();

@@ -93,6 +93,13 @@ describe('codegen fixups survive regeneration', () => {
     });
   });
 
+  test('an untyped legacy IndexSchemaField has no type key', () => {
+    const field = IndexSchemaFieldFromJSON({ filterable: true });
+
+    expect('type' in field).toBe(false);
+    expect(field).toMatchObject({ filterable: true });
+  });
+
   // Fails if codegen/strip-validation-only-composition.mjs stops applying:
   // `fullTextSearch` degrades to `object` and its keys pass through unconverted.
   test('a string field serializes its full-text search settings', () => {

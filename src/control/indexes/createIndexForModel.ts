@@ -3,13 +3,14 @@ import type {
   ManageIndexesApi,
   CreateIndexForModelRequest,
   CreateIndexForModelRequestEmbed,
+  ReadCapacity as RequestReadCapacity,
 } from '../../pinecone-generated-ts-fetch/db_control';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { pollUntilIndexIsReady } from '../../utils';
 
-import { normalizeReadCapacity } from './legacyTranslation';
+import { normalizeReadCapacity, hoistManualShards } from './legacyTranslation';
 import type { CreateIndexReadCapacity } from './legacyTypes';
 import type { IndexModel } from './listIndexes';
 import type { ReadCapacity, DeletionProtection, IndexMetric } from '../types';
@@ -161,7 +162,9 @@ export async function createIndexForModel(
     options;
   const createRequest = {
     ...rest,
-    readCapacity: normalizeReadCapacity(readCapacity),
+    readCapacity: hoistManualShards<RequestReadCapacity>(
+      normalizeReadCapacity(readCapacity),
+    ),
   };
 
   try {

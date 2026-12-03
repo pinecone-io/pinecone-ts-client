@@ -19,7 +19,7 @@ describe('deleteIndex', () => {
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith({
       indexName: 'index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   test('maps response errors with operation context', async () => {

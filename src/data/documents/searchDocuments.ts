@@ -1,7 +1,7 @@
 import type {
   DocumentOperationsApi,
   SearchDocumentsRequest,
-  SearchDocumentsResponse,
+  SearchDocumentsResult as SearchDocumentsResponse,
   SparseValues,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import {
@@ -13,7 +13,7 @@ import { handleApiError } from '../../errors/handling';
 
 export type {
   DocumentSearchMatch,
-  SearchDocumentsResponse,
+  SearchDocumentsResult as SearchDocumentsResponse,
   DocumentSearchUsage,
   SparseValues,
 } from '../../pinecone-generated-ts-fetch/db_data';
