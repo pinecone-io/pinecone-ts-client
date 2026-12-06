@@ -96,7 +96,7 @@ export class Inference {
   /**
    * Lists hosted models and their supported capabilities.
    *
-   * @param options - Optional model and vector type filters; omit to list all models.
+   * @param options - Optional model type, vector type, and modality filters; omit to list all models.
    * @returns Model descriptions and supported parameters in `models`.
    *
    * @example

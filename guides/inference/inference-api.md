@@ -34,6 +34,13 @@ console.log(models);
 //   ]
 // }
 
+// Narrow the list with the type, vectorType, and modality filters
+const imageModels = await pc.inference.listModels({
+  type: 'embed',
+  modality: 'image',
+});
+console.log(imageModels.models.map((m) => m.model));
+
 const model = await pc.inference.getModel('multilingual-e5-large');
 console.log(model);
 ```

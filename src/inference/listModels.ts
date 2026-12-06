@@ -32,6 +32,11 @@ export interface ListModelsOptions {
    * Filter embedding models by vector type ('dense' or 'sparse'). Only relevant when type is 'embed'.
    */
   vectorType?: string;
+  /**
+   * Filter models by a kind of input they accept, such as 'text', 'image', or 'pdf'.
+   * More values may be added, so any string is accepted.
+   */
+  modality?: string;
 }
 
 export const listModels = (infApi: InferenceApi) => {
