@@ -16,6 +16,7 @@ exports[`public package contract pins the runtime barrel exports 1`] = `
   "Indexes",
   "Inference",
   "InvitesResource",
+  "Namespaces",
   "OrganizationsResource",
   "Pinecone",
   "PineconeIndexPropertyError",

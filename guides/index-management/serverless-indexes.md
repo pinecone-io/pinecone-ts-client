@@ -258,7 +258,7 @@ import { Pinecone } from '@pinecone-database/pinecone';
 
 const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
 const index = pc.index({ name: 'index-for-dense-vectors' });
-await index.createNamespace({
+await index.namespaces.create({
   name: 'filtered-records',
   schema: {
     fields: {

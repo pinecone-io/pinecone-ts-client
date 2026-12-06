@@ -78,7 +78,7 @@ async function parallelOperations() {
   const [stats, description, namespaces] = await Promise.all([
     index.describeIndexStats(),
     pc.indexes.describe('my-index'),
-    index.listNamespaces(),
+    index.namespaces.list(),
   ]);
 
   console.log({ stats, description, namespaces });

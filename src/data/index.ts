@@ -63,19 +63,19 @@ import type {
   UpdateDocumentsOptions,
   UpdateDocumentsResponse,
 } from './documents/updateDocuments';
-import { createNamespace } from './namespaces/createNamespace';
 import type { CreateNamespaceOptions } from './namespaces/createNamespace';
-import {
-  listNamespaces,
-  ListNamespacesOptions,
-} from './namespaces/listNamespaces';
-import { describeNamespace } from './namespaces/describeNamespace';
-import { deleteNamespace } from './namespaces/deleteNamespace';
+import type { ListNamespacesOptions } from './namespaces/listNamespaces';
+import { Namespaces } from './namespaces/namespaces';
 import { IndexOptions } from '../types';
-import type { HTTPHeaders } from '../pinecone-generated-ts-fetch/db_data';
+import type {
+  HTTPHeaders,
+  ListNamespacesResponse,
+  NamespaceDescription,
+} from '../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../errors';
 
 export { Documents } from './documents/documents';
+export { Namespaces } from './namespaces/namespaces';
 
 export type {
   OperationUsage,
@@ -223,14 +223,21 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
   private _describeImportCommand: DescribeImportCommand;
   /** @hidden */
   private _cancelImportCommand: CancelImportCommand;
-  /** @hidden */
-  private _createNamespaceCommand: ReturnType<typeof createNamespace>;
-  /** @hidden */
-  private _listNamespacesCommand: ReturnType<typeof listNamespaces>;
-  /** @hidden */
-  private _describeNamespaceCommand: ReturnType<typeof describeNamespace>;
-  /** @hidden */
-  private _deleteNamespaceCommand: ReturnType<typeof deleteNamespace>;
+  /**
+   * Namespace operations for the whole index: create, list, describe, and delete namespaces.
+   *
+   * Supported for serverless indexes.
+   *
+   * @example
+   * ```typescript
+   * import { Pinecone } from '@pinecone-database/pinecone';
+   * const pc = new Pinecone();
+   * const index = pc.index({ name: 'product-catalog' });
+   * const page = await index.namespaces.list({ prefix: 'products-' });
+   * console.log(page.namespaces);
+   * ```
+   */
+  public namespaces: Namespaces;
 
   /** @internal */
   private config: PineconeConfiguration;
@@ -344,10 +351,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
       this.target.indexHostUrl,
       this.additionalHeaders,
     );
-    this._createNamespaceCommand = createNamespace(namespaceApiProvider);
-    this._listNamespacesCommand = listNamespaces(namespaceApiProvider);
-    this._describeNamespaceCommand = describeNamespace(namespaceApiProvider);
-    this._deleteNamespaceCommand = deleteNamespace(namespaceApiProvider);
+    this.namespaces = new Namespaces(namespaceApiProvider);
 
     // document operations
     const documentApiProvider = new DocumentOperationsProvider(
@@ -799,14 +803,18 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * const pc = new Pinecone();
    * const index = pc.index({ name: 'product-catalog', namespace: 'products-en' });
    *
-   * const namespace = await index.createNamespace({ name: 'products-fr' });
+   * const namespace = await index.namespaces.create({ name: 'products-fr' });
    * console.log(namespace.name);
    * ```
    *
    * @see {@link Index.namespace} to target a namespace with a client.
+   *
+   * @deprecated Use {@link Namespaces.create} through `index.namespaces.create()`.
    */
-  async createNamespace(options: CreateNamespaceOptions) {
-    return await this._createNamespaceCommand(options);
+  createNamespace(
+    options: CreateNamespaceOptions,
+  ): Promise<NamespaceDescription> {
+    return this.namespaces.create(options);
   }
 
   /**
@@ -825,14 +833,18 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * const pc = new Pinecone();
    * const index = pc.index({ name: 'product-catalog', namespace: 'products-en' });
    *
-   * const page = await index.listNamespaces({ prefix: 'products-' });
+   * const page = await index.namespaces.list({ prefix: 'products-' });
    * console.log(page.namespaces);
    * ```
    *
-   * @see {@link Index.describeNamespace} for one namespace.
+   * @see {@link Namespaces.describe} for one namespace.
+   *
+   * @deprecated Use {@link Namespaces.list} through `index.namespaces.list()`.
    */
-  async listNamespaces(options?: ListNamespacesOptions) {
-    return await this._listNamespacesCommand(options);
+  listNamespaces(
+    options?: ListNamespacesOptions,
+  ): Promise<ListNamespacesResponse> {
+    return this.namespaces.list(options);
   }
 
   /**
@@ -849,14 +861,16 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * const pc = new Pinecone();
    * const index = pc.index({ name: 'product-catalog', namespace: 'products-en' });
    *
-   * const details = await index.describeNamespace('products-en');
+   * const details = await index.namespaces.describe('products-en');
    * console.log(details.recordCount);
    * ```
    *
-   * @see {@link Index.listNamespaces} to discover namespace names.
+   * @see {@link Namespaces.list} to discover namespace names.
+   *
+   * @deprecated Use {@link Namespaces.describe} through `index.namespaces.describe()`.
    */
-  async describeNamespace(namespace: string) {
-    return await this._describeNamespaceCommand(namespace);
+  describeNamespace(namespace: string): Promise<NamespaceDescription> {
+    return this.namespaces.describe(namespace);
   }
 
   /**
@@ -873,13 +887,15 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * const pc = new Pinecone();
    * const index = pc.index({ name: 'product-catalog', namespace: 'products-en' });
    *
-   * await index.deleteNamespace('retired-products');
+   * await index.namespaces.delete('retired-products');
    * ```
    *
    * @see {@link Index.deleteMany} to remove selected records.
+   *
+   * @deprecated Use {@link Namespaces.delete} through `index.namespaces.delete()`.
    */
-  async deleteNamespace(namespace: string) {
-    return await this._deleteNamespaceCommand(namespace);
+  deleteNamespace(namespace: string): Promise<void> {
+    return this.namespaces.delete(namespace);
   }
 
   /**
@@ -902,7 +918,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * console.log(result.records);
    * ```
    *
-   * @see {@link Index.createNamespace} to create a namespace explicitly.
+   * @see {@link Namespaces.create} to create a namespace explicitly.
    */
   namespace(namespace: string): Index<T> {
     return new Index<T>(

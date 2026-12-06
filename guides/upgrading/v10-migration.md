@@ -3,6 +3,44 @@
 This guide covers changes in v10.x that can require code changes when upgrading
 from v9.x. v10 targets the 2026-10 API version.
 
+## Namespace operations moved to `index.namespaces`
+
+Creating, listing, describing, and deleting namespaces now lives on the
+`index.namespaces` resource. The flat `Index` methods are deprecated and still
+work: each one calls the matching `index.namespaces` method with the same
+arguments and returns its result, so requests and responses are unchanged.
+
+| Deprecated, still works          | Replacement                        |
+| -------------------------------- | ---------------------------------- |
+| `index.createNamespace(options)` | `index.namespaces.create(options)` |
+| `index.listNamespaces(options?)` | `index.namespaces.list(options?)`  |
+| `index.describeNamespace(name)`  | `index.namespaces.describe(name)`  |
+| `index.deleteNamespace(name)`    | `index.namespaces.delete(name)`    |
+
+```typescript
+import { Pinecone } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone();
+const index = pc.index({ name: 'my-index' });
+
+// v9: await index.createNamespace({ name: 'tenant-a' });
+await index.namespaces.create({ name: 'tenant-a' });
+
+// v9: const page = await index.listNamespaces({ prefix: 'tenant-' });
+const page = await index.namespaces.list({ prefix: 'tenant-' });
+console.log(page.namespaces);
+
+// v9: const details = await index.describeNamespace('tenant-a');
+const details = await index.namespaces.describe('tenant-a');
+console.log(details.recordCount);
+
+// v9: await index.deleteNamespace('tenant-a');
+await index.namespaces.delete('tenant-a');
+```
+
+`index.namespace('tenant-a')`, which returns a client scoped to one namespace,
+is unchanged.
+
 ## Legacy `spec.*.readCapacity` can be `undefined`
 
 The 2026-10 index response makes `read_capacity` optional. The deprecated

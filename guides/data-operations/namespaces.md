@@ -52,7 +52,7 @@ const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
 const indexModel = await pc.indexes.describe('test-index');
 const index = pc.index({ host: indexModel.host });
 
-const namespaces = await index.listNamespaces();
+const namespaces = await index.namespaces.list();
 console.log(namespaces);
 // {
 //   namespaces: [{ name: 'ns1', recordCount: '1000' }]
@@ -71,7 +71,7 @@ const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
 const indexModel = await pc.indexes.describe('test-index');
 const index = pc.index({ host: indexModel.host });
 
-const namespace = await index.describeNamespace('ns1');
+const namespace = await index.namespaces.describe('ns1');
 console.log(namespace);
 // {
 //   recordCount: '1000',
@@ -91,7 +91,7 @@ const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
 const indexModel = await pc.indexes.describe('test-index');
 const index = pc.index({ host: indexModel.host });
 
-await index.deleteNamespace('ns1');
+await index.namespaces.delete('ns1');
 ```
 
 > **Warning:** Deleting a namespace is a permanent operation and will delete all documents or vectors within that namespace.

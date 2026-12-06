@@ -40,7 +40,7 @@ describe('namespaces operations', () => {
       await index.namespace(namespace).upsertDocuments({ documents });
     }
     await assertWithRetries(
-      () => index.listNamespaces({ prefix: namespacePrefix }),
+      () => index.namespaces.list({ prefix: namespacePrefix }),
       expectNamespaces,
     );
   });
@@ -51,7 +51,7 @@ describe('namespaces operations', () => {
       [namespaceOne, namespaceTwo, namespaceThree, namespaceToDelete].map(
         async (namespace) => {
           try {
-            await index.deleteNamespace(namespace);
+            await index.namespaces.delete(namespace);
           } catch (error) {
             if (!(error instanceof PineconeNotFoundError)) throw error;
           }
@@ -70,7 +70,7 @@ describe('namespaces operations', () => {
   });
 
   test('create namespace', async () => {
-    const response = await index.createNamespace({
+    const response = await index.namespaces.create({
       name: namespaceThree,
       schema: { fields: { test: { filterable: true } } },
     });
@@ -79,20 +79,20 @@ describe('namespaces operations', () => {
   });
 
   test('list namespaces', async () => {
-    expectNamespaces(await index.listNamespaces({ prefix: namespacePrefix }));
+    expectNamespaces(await index.namespaces.list({ prefix: namespacePrefix }));
   });
 
   test('describe namespace', async () => {
     for (const name of [namespaceOne, namespaceTwo]) {
-      const response = await index.describeNamespace(name);
+      const response = await index.namespaces.describe(name);
       expect(response.name).toEqual(name);
     }
   });
 
   test('delete namespace removes it while retaining neighboring namespaces', async () => {
-    await index.createNamespace({ name: namespaceToDelete });
+    await index.namespaces.create({ name: namespaceToDelete });
     await assertWithRetries(
-      () => index.listNamespaces({ prefix: namespacePrefix }),
+      () => index.namespaces.list({ prefix: namespacePrefix }),
       (response) => {
         expect(response.namespaces).toEqual(
           expect.arrayContaining([
@@ -101,9 +101,9 @@ describe('namespaces operations', () => {
         );
       },
     );
-    await index.deleteNamespace(namespaceToDelete);
+    await index.namespaces.delete(namespaceToDelete);
     await assertWithRetries(
-      () => index.listNamespaces({ prefix: namespacePrefix }),
+      () => index.namespaces.list({ prefix: namespacePrefix }),
       (response) => {
         expectNamespaces(response);
         expect(response.namespaces).not.toEqual(
