@@ -255,6 +255,20 @@ describe('mapHttpStatusError', () => {
     expect(err).toBeInstanceOf(PineconeUnmappedHttpError);
   });
 
+  test('an unmapped status message is spelled correctly and single-spaced', () => {
+    const err = mapHttpStatusError({
+      status: 429,
+      url,
+      message: 'Too many requests',
+      body: '{"error":"Too many requests"}',
+    });
+    expect(err.message).toContain('An unexpected error occurred');
+    expect(err.message).not.toMatch(/ {2}/);
+    expect(mapHttpStatusError({ status: 429, url }).message).not.toMatch(
+      / {2}/,
+    );
+  });
+
   test.each([
     400, 401, 402, 403, 404, 405, 409, 412, 413, 422, 500, 501, 503, 418,
   ])('%i keeps the server message, with and without a url', (status) => {

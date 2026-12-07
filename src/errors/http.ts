@@ -425,12 +425,16 @@ export class PineconeUnmappedHttpError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
     const { url, status, body, message } = failedRequest;
     const intro = url
-      ? `An unexpected error occured while calling the ${url} endpoint. `
+      ? `An unexpected error occurred while calling the ${url} endpoint.`
       : '';
-    const statusMsg = status ? `Status: ${status}. ` : '';
+    const statusMsg = status ? `Status: ${status}.` : '';
     const bodyMsg = body ? `Body: ${body}` : '';
 
-    super([intro, asSentence(message), statusMsg, bodyMsg].join(' ').trim());
+    super(
+      [intro, asSentence(message), statusMsg, bodyMsg]
+        .filter(Boolean)
+        .join(' '),
+    );
     this.status = failedRequest.status;
     this.name = 'PineconeUnmappedHttpError';
   }
