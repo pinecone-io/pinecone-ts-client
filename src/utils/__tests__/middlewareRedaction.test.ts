@@ -1,5 +1,7 @@
 import { Pinecone } from '../../pinecone';
 import { indexOperationsBuilder } from '../../control/indexOperationsBuilder';
+import { AdminClient } from '../../admin';
+import { OAUTH_TOKEN_URL } from '../../admin/tokenProvider';
 
 const credentials = {
   'Api-Key': 'standard-key-placeholder',
@@ -185,5 +187,30 @@ describe('curl debug credential redaction', () => {
     }
     expect(logs).toContain('***REDACTED***');
     expect(logs).toContain('-H "Api-Key: $PINECONE_API_KEY"');
+  });
+
+  test('references $PINECONE_API_KEY for bearer-authenticated requests', async () => {
+    const token = 'minted-token-placeholder';
+    const fetchApi = jest.fn(async (input: RequestInfo | URL) =>
+      String(input) === OAUTH_TOKEN_URL
+        ? new Response(JSON.stringify({ access_token: token }))
+        : new Response('{"data":[]}'),
+    );
+    const admin = new AdminClient({
+      clientId: 'client-id-placeholder',
+      clientSecret: 'client-secret-placeholder',
+      fetchApi,
+    });
+
+    await admin.projects.list();
+
+    const logs = debug.mock.calls.flat().join('\n');
+    expect(logs).toContain(
+      'curl -X GET https://api.pinecone.io/admin/projects',
+    );
+    expect(logs).toContain('-H "Authorization: Bearer $PINECONE_API_KEY"');
+    expect(logs).not.toContain('Api-Key');
+    expect(logs).not.toContain(token);
+    expect(logs).not.toContain('client-secret-placeholder');
   });
 });

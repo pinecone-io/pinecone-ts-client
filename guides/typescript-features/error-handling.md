@@ -410,8 +410,11 @@ process.env.PINECONE_DEBUG_CURL = 'true';
 
 The printed commands never contain your API key. They reference the shell
 variable instead (`-H "Api-Key: $PINECONE_API_KEY"`), so a pasted command runs
-in any shell where `PINECONE_API_KEY` is exported. Request bodies are printed
-as-is.
+in any shell where `PINECONE_API_KEY` is exported.
+
+`AdminClient` requests authenticate with a bearer token, so their commands reference
+`-H "Authorization: Bearer $PINECONE_API_KEY"`. Export an access token as
+`PINECONE_API_KEY` before running one. Request bodies are printed as-is.
 
 ## Best practices
 
