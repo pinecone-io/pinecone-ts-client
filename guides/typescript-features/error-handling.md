@@ -28,13 +28,13 @@ The SDK includes the following error classes, all reachable as `Errors.<ClassNam
 
 Every HTTP error the classes below name extends **`PineconeApiError`**, which carries the HTTP status and the API's error code, reason, and details. See [API error code, reason, and details](#api-error-code-reason-and-details). A 5xx that persists through the client's retries raises `PineconeMaxRetriesExceededError` instead, which is not a `PineconeApiError` but repeats the last response's `status`, `code`, `reason`, and `details`; see [Retry strategies](#retry-strategies).
 
-- **`PineconeBadRequestError`** (400, 403) - Invalid request parameters or insufficient quota
+- **`PineconeBadRequestError`** (400, 403) - Invalid request parameters or insufficient quota. A 400 whose `code` is `FAILED_PRECONDITION`, such as deleting a namespace that an alias points at, also raises this class
 - **`PineconeAuthorizationError`** (401) - Invalid or missing API key
 - **`PineconePaymentRequiredError`** (402) - Billing problem, such as quota exhaustion or a declined card
 - **`PineconeNotFoundError`** (404) - Resource not found
 - **`PineconeMethodNotAllowedError`** (405) - HTTP method not supported for this endpoint
 - **`PineconeConflictError`** (409) - Resource already exists
-- **`PineconeFailedPreconditionError`** (412, or 400 with code `FAILED_PRECONDITION`) - A precondition the request depended on no longer holds, such as deleting a namespace that an alias points at
+- **`PineconeFailedPreconditionError`** (412) - A precondition the request depended on no longer holds
 - **`PineconePayloadTooLargeError`** (413) - Request exceeded a size limit, such as the 96-document limit for integrated embedding
 - **`PineconeUnprocessableEntityError`** (422) - Request was well-formed but semantically invalid
 - **`PineconeInternalServerError`** (500) - Pinecone server error
@@ -145,7 +145,7 @@ An error built from an API response is a `PineconeApiError`. It carries the HTTP
 
 `details` is kept only when the response sends a JSON object; any other shape reads `undefined`.
 
-Vector, namespace, and bulk import operations answer with a `google.rpc.Status` body (a numeric gRPC `code`, a `message`, and a `details` list) instead of an `error` object. For those, `code` is the gRPC code's name, such as `ALREADY_EXISTS` for 6 or `FAILED_PRECONDITION` for 9, and `reason` and `details` are the `reason` and `metadata` of the list's first `google.rpc.ErrorInfo` entry. For example, `index.namespaces.create` with a name an alias already holds raises `PineconeConflictError` with `reason` `NAME_IN_USE_BY_ALIAS`, and `index.namespaces.delete` on a namespace an alias points at raises `PineconeFailedPreconditionError` with `status` 400 and `reason` `NAMESPACE_TARGETED_BY_ALIAS`.
+Vector, namespace, and bulk import operations answer with a `google.rpc.Status` body (a numeric gRPC `code`, a `message`, and a `details` list) instead of an `error` object. For those, `code` is the gRPC code's name, such as `ALREADY_EXISTS` for 6 or `FAILED_PRECONDITION` for 9, and `reason` and `details` are the `reason` and `metadata` of the list's first `google.rpc.ErrorInfo` entry. For example, `index.namespaces.create` with a name an alias already holds raises `PineconeConflictError` with `reason` `NAME_IN_USE_BY_ALIAS`, and `index.namespaces.delete` on a namespace an alias points at raises `PineconeBadRequestError` with `status` 400, `code` `FAILED_PRECONDITION`, and `reason` `NAMESPACE_TARGETED_BY_ALIAS`. The class follows the HTTP status, not `code`.
 
 Each of `code`, `reason`, and `details` is `undefined` when the response doesn't carry it. A `reason` that `Errors.ErrorReason` doesn't list still arrives as a plain string, because the API can add reasons at any time, so treat an unknown reason as if there were none and act on `code`.
 

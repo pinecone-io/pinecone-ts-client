@@ -158,9 +158,10 @@ export class PineconeConflictError extends PineconeApiError {
  * holds. For example, retrying a delete against a namespace that a prior
  * request already deleted.
  *
- * It is also thrown for a status 400 whose `code` is `FAILED_PRECONDITION`,
- * which is how vector and namespace operations report one, such as deleting
- * a namespace that an alias points at. `status` then reads 400.
+ * Vector and namespace operations report a failed precondition, such as
+ * deleting a namespace that an alias points at, as status 400 with `code`
+ * `FAILED_PRECONDITION`. That raises {@link PineconeBadRequestError}, as every
+ * 400 does, so read `code` and `reason` to tell it apart.
  */
 export class PineconeFailedPreconditionError extends PineconeApiError {
   constructor(failedRequest: FailedRequestInfo) {
@@ -444,15 +445,9 @@ export const mapHttpStatusError = (
 const errorForStatus = (
   failedRequestInfo: FailedRequestInfo,
 ): PineconeApiError => {
-  // The data plane sends gRPC FAILED_PRECONDITION, such as deleting a
-  // namespace an alias points at, as HTTP 400. Raise the class its code
-  // names; `status` still reports 400.
-  if (
-    failedRequestInfo.status === 400 &&
-    failedRequestInfo.code === 'FAILED_PRECONDITION'
-  ) {
-    return new PineconeFailedPreconditionError(failedRequestInfo);
-  }
+  // A 400 stays PineconeBadRequestError even when its code is
+  // FAILED_PRECONDITION, so 9.x `instanceof PineconeBadRequestError` checks
+  // still match; the class doesn't follow `code`.
   switch (failedRequestInfo.status) {
     case 400:
       return new PineconeBadRequestError(failedRequestInfo);

@@ -235,7 +235,8 @@ describe('namespace alias errors', () => {
     const error = await caught(() =>
       index.namespaces.delete('products-2026-10'),
     );
-    expect(error).toBeInstanceOf(Errors.PineconeFailedPreconditionError);
+    expect(error).toBeInstanceOf(Errors.PineconeBadRequestError);
+    expect(error).not.toBeInstanceOf(Errors.PineconeFailedPreconditionError);
     const apiError = error as Errors.PineconeApiError;
     expect(apiError.code).toBe('FAILED_PRECONDITION');
     expect(apiError.reason).toBe('NAMESPACE_TARGETED_BY_ALIAS');
@@ -262,7 +263,8 @@ describe('namespace alias errors', () => {
       ],
     });
     const error = await caught(() => index.namespaces.describe('products'));
-    expect(error).toBeInstanceOf(Errors.PineconeFailedPreconditionError);
+    expect(error).toBeInstanceOf(Errors.PineconeBadRequestError);
+    expect(error).not.toBeInstanceOf(Errors.PineconeFailedPreconditionError);
     const apiError = error as Errors.PineconeApiError;
     expect(apiError.status).toBe(400);
     expect(apiError.code).toBe('FAILED_PRECONDITION');
@@ -290,7 +292,8 @@ describe('namespace alias errors', () => {
     const error = await caught(() =>
       index.namespace('products').deleteOne({ id: 'trail-shoe-42' }),
     );
-    expect(error).toBeInstanceOf(Errors.PineconeFailedPreconditionError);
+    expect(error).toBeInstanceOf(Errors.PineconeBadRequestError);
+    expect(error).not.toBeInstanceOf(Errors.PineconeFailedPreconditionError);
     const apiError = error as Errors.PineconeApiError;
     expect(apiError.code).toBe('FAILED_PRECONDITION');
     expect(apiError.reason).toBe('WRITE_TO_ALIAS');

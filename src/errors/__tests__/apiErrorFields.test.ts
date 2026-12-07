@@ -311,10 +311,11 @@ describe('google.rpc.Status bodies', () => {
     expect(err.message).toContain('is a namespace alias');
   });
 
-  test('400 FAILED_PRECONDITION raises the failed-precondition class with status 400', async () => {
+  test('400 FAILED_PRECONDITION stays a bad request, with its code, reason and details', async () => {
     const err = await mapped(400, RPC_NAMESPACE_TARGETED_BY_ALIAS);
-    expect(err).toBeInstanceOf(PineconeFailedPreconditionError);
-    expect(err).not.toBeInstanceOf(PineconeBadRequestError);
+    expect(err).toBeInstanceOf(PineconeBadRequestError);
+    expect(err).not.toBeInstanceOf(PineconeFailedPreconditionError);
+    expect(err.name).toBe('PineconeBadRequestError');
     expect(err.status).toBe(400);
     expect(err.code).toBe('FAILED_PRECONDITION');
     expect(err.reason).toBe('NAMESPACE_TARGETED_BY_ALIAS');
@@ -326,6 +327,26 @@ describe('google.rpc.Status bodies', () => {
     expect(err.message).toContain('returned HTTP status 400.');
     expect(err.message).not.toContain('412');
     expect(err.message).toContain('Repoint or delete those aliases first.');
+  });
+
+  test('a control-plane 400 with code FAILED_PRECONDITION stays a bad request', async () => {
+    const err = await mapped(400, {
+      error: {
+        code: 'FAILED_PRECONDITION',
+        reason: 'SOME_PRECONDITION',
+        message: 'not now',
+      },
+    });
+    expect(err).toBeInstanceOf(PineconeBadRequestError);
+    expect(err).not.toBeInstanceOf(PineconeFailedPreconditionError);
+    expect(err.code).toBe('FAILED_PRECONDITION');
+    expect(err.reason).toBe('SOME_PRECONDITION');
+  });
+
+  test('a 412 still raises PineconeFailedPreconditionError', async () => {
+    const err = await mapped(412, { code: 9, message: 'm', details: [] });
+    expect(err).toBeInstanceOf(PineconeFailedPreconditionError);
+    expect(err).not.toBeInstanceOf(PineconeBadRequestError);
   });
 
   test('a 400 with any other code stays a bad request', async () => {

@@ -129,7 +129,7 @@ describe('API error fields over the wire', () => {
       });
     });
 
-    test('deleteNamespace on an aliased namespace raises PineconeFailedPreconditionError with status 400', async () => {
+    test('deleteNamespace on an aliased namespace raises PineconeBadRequestError with code FAILED_PRECONDITION', async () => {
       const fetchApi = failingFetch(400, {
         code: 9,
         message:
@@ -154,7 +154,8 @@ describe('API error fields over the wire', () => {
           .deleteNamespace('movies-v2'),
       );
 
-      expect(error).toBeInstanceOf(Errors.PineconeFailedPreconditionError);
+      expect(error).toBeInstanceOf(Errors.PineconeBadRequestError);
+      expect(error).not.toBeInstanceOf(Errors.PineconeFailedPreconditionError);
       const apiError = error as Errors.PineconeApiError;
       expect(apiError.status).toBe(400);
       expect(apiError.code).toBe('FAILED_PRECONDITION');

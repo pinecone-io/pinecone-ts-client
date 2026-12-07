@@ -910,7 +910,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    *
    * @param namespace - The namespace name, such as `retired-products`.
    * @returns Resolves when the deletion request succeeds.
-   * @throws {@link Errors.PineconeFailedPreconditionError} with `reason`
+   * @throws {@link Errors.PineconeBadRequestError} with `code` `FAILED_PRECONDITION` and `reason`
    * `NAMESPACE_TARGETED_BY_ALIAS` when a namespace alias points at the namespace. Update or delete
    * the alias first with {@link NamespaceAliases}.
    *
