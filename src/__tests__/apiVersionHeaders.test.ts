@@ -78,6 +78,12 @@ describe('API version pins', () => {
       '2026-10',
     ],
     [
+      'namespace aliases',
+      () =>
+        new NamespaceOperationsProvider(config, 'index', host).provideAliases(),
+      '2026-10',
+    ],
+    [
       'bulk',
       () => new BulkOperationsProvider(config, 'index', host).provide(),
       '2026-10',

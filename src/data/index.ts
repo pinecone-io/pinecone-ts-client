@@ -66,6 +66,7 @@ import type {
 import type { CreateNamespaceOptions } from './namespaces/createNamespace';
 import type { ListNamespacesOptions } from './namespaces/listNamespaces';
 import { Namespaces } from './namespaces/namespaces';
+import { NamespaceAliases } from './namespaces/namespaceAliases';
 import { IndexOptions } from '../types';
 import type {
   HTTPHeaders,
@@ -76,6 +77,7 @@ import { PineconeArgumentError } from '../errors';
 
 export { Documents } from './documents/documents';
 export { Namespaces } from './namespaces/namespaces';
+export { NamespaceAliases } from './namespaces/namespaceAliases';
 
 export type {
   OperationUsage,
@@ -121,6 +123,9 @@ export type {
 } from './vectors/searchRecords';
 export type { CreateNamespaceOptions } from './namespaces/createNamespace';
 export type { ListNamespacesOptions } from './namespaces/listNamespaces';
+export type { CreateNamespaceAliasOptions } from './namespaces/createNamespaceAlias';
+export type { UpdateNamespaceAliasOptions } from './namespaces/updateNamespaceAlias';
+export type { ListNamespaceAliasesOptions } from './namespaces/listNamespaceAliases';
 export type { StartImportOptions } from './bulk/startImport';
 export type {
   DocumentRecord,
@@ -211,6 +216,21 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * ```
    */
   public documents: Documents;
+  /**
+   * Namespace alias operations for this index: create, describe, update, delete, and list aliases.
+   *
+   * Aliases belong to the whole index, so this client's namespace does not scope them.
+   *
+   * @example
+   * ```typescript
+   * import { Pinecone } from '@pinecone-database/pinecone';
+   * const pc = new Pinecone();
+   * const index = pc.index({ name: 'product-catalog' });
+   * const alias = await index.namespaceAliases.describe('products');
+   * console.log(alias.targetNamespace);
+   * ```
+   */
+  public namespaceAliases: NamespaceAliases;
 
   private _upsertRecordsCommand: UpsertRecordsCommand<T>;
   /** @hidden */
@@ -352,6 +372,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
       this.additionalHeaders,
     );
     this.namespaces = new Namespaces(namespaceApiProvider);
+    this.namespaceAliases = new NamespaceAliases(namespaceApiProvider);
 
     // document operations
     const documentApiProvider = new DocumentOperationsProvider(
@@ -880,6 +901,9 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    *
    * @param namespace - The namespace name, such as `retired-products`.
    * @returns Resolves when the deletion request succeeds.
+   * @throws {@link Errors.PineconeFailedPreconditionError} with `reason`
+   * `NAMESPACE_TARGETED_BY_ALIAS` when a namespace alias points at the namespace. Update or delete
+   * the alias first with {@link NamespaceAliases}.
    *
    * @example
    * ```typescript

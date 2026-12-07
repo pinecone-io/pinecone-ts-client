@@ -94,3 +94,48 @@ A `readCapacity` that has a `dedicated` block but no `mode`, possible from
 JavaScript or through a type cast, also used to be sent as
 `{ mode: 'OnDemand' }` with the `dedicated` block dropped. It is now sent as
 `mode: 'Dedicated'` with the block intact.
+
+## New: namespace aliases
+
+v10 adds namespace aliases: a second name that resolves to an existing
+namespace. Reads through an alias are served from its target namespace, so you
+can load new data into a fresh namespace and switch every reader to it with one
+call instead of changing the namespace name in each reader. No existing code
+needs to change.
+
+The alias operations live on a resource, `index.namespaceAliases`, rather than
+as methods on `Index`: `create`, `describe`, `update`, `delete`, and `list`.
+`list` returns one page; pass `pagination.next` as `paginationToken` for the
+next one.
+
+```typescript
+import { Pinecone } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone();
+const index = pc.index({ name: 'product-catalog' });
+
+// v9: readers named the namespace directly, so switching data meant editing each reader
+const before = await index
+  .namespace('products-2026-10')
+  .query({ vector: [0.1, 0.2, 0.3, 0.4], topK: 10 });
+console.log(before.matches);
+
+// v10: readers name an alias, and one call moves all of them
+await index.namespaceAliases.create({
+  name: 'products',
+  targetNamespace: 'products-2026-10',
+});
+const after = await index
+  .namespace('products')
+  .query({ vector: [0.1, 0.2, 0.3, 0.4], topK: 10 });
+console.log(after.matches);
+
+await index.namespaceAliases.update({
+  name: 'products',
+  targetNamespace: 'products-2026-11',
+});
+```
+
+A namespace that an alias points at cannot be deleted: `index.namespaces.delete` raises
+`PineconeFailedPreconditionError` with `reason` `NAMESPACE_TARGETED_BY_ALIAS`.
+See [Namespaces](../data-operations/namespaces.md#namespace-aliases).

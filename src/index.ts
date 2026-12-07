@@ -1,6 +1,6 @@
 // Class, function exports
 export { Pinecone } from './pinecone';
-export { Index, Documents, Namespaces } from './data';
+export { Index, Documents, Namespaces, NamespaceAliases } from './data';
 export { Indexes } from './control/indexes';
 export { Collections } from './control/collections';
 export { Backups } from './control/backups';
@@ -41,7 +41,9 @@ export type {
   ListResponse,
   ListItem,
   ListNamespacesResponse,
+  ListNamespaceAliasesResult as ListNamespaceAliasesResponse,
   Pagination,
+  NamespaceAliasDescription,
   NamespaceDescription,
   MetadataSchema as CreateNamespaceRequestSchema,
   MetadataSchemaFieldsValue as CreateNamespaceRequestSchemaFieldsValue,
@@ -266,6 +268,7 @@ export type {
 export type { IndexOptions, AssistantOptions } from './types';
 export type {
   CreateNamespaceOptions,
+  CreateNamespaceAliasOptions,
   DeleteAllOptions,
   DeleteManyOptions,
   DeleteOneOptions,
@@ -279,9 +282,11 @@ export type {
   IntegratedRecord,
   ListOptions,
   ListNamespacesOptions,
+  ListNamespaceAliasesOptions,
   OperationUsage,
   PineconeConfiguration,
   PineconeRecord,
+  UpdateNamespaceAliasOptions,
   UpdateOptions,
   UpsertOptions,
   UpsertRecordsOptions,

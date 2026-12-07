@@ -132,6 +132,9 @@ export class Namespaces {
    *
    * @param namespace - The namespace name, such as `retired-products`.
    * @returns Resolves when the deletion request succeeds.
+   * @throws {@link Errors.PineconeFailedPreconditionError} with `reason`
+   * `NAMESPACE_TARGETED_BY_ALIAS` when a namespace alias points at the namespace. Update or delete
+   * the alias first with {@link NamespaceAliases}.
    *
    * @example
    * ```typescript
