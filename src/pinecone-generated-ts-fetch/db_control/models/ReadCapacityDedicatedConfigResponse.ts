@@ -86,7 +86,7 @@ export function ReadCapacityDedicatedConfigResponseFromJSONTyped(json: any, igno
     return {
         
         'nodeType': json['node_type'],
-        'shards': !exists(json, 'shards') ? undefined : json['shards'],
+        'shards': json['shards'] ?? json['manual']?.['shards'],
         'scaling': json['scaling'],
         'manual': !exists(json, 'manual') ? undefined : ScalingConfigManualResponseFromJSON(json['manual']),
         'auto': !exists(json, 'auto') ? undefined : ScalingConfigAutoResponseFromJSON(json['auto']),

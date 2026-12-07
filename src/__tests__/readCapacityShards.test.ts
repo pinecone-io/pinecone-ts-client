@@ -289,3 +289,44 @@ describe('hoistManualShards', () => {
     expect(hoistManualShards(input)).toBe(input);
   });
 });
+
+describe('a Dedicated shard count reported only as manual.shards', () => {
+  // API 2026-07 puts the shard count in `manual`; 2026-10 hoists it.
+  const describeWith = async (dedicatedWire: Record<string, unknown>) => {
+    const fetchApi = jest.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...indexResponse,
+          read_capacity: { mode: 'Dedicated', dedicated: dedicatedWire },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+    const pc = new Pinecone({ apiKey: 'placeholder', fetchApi });
+    return pc.indexes.describe('shards');
+  };
+
+  test('reads as dedicated.shards and manual.shards', async () => {
+    const index = await describeWith({
+      node_type: 'b1',
+      scaling: 'Manual',
+      manual: { replicas: 1, shards: 2 },
+    });
+    const capacity = index.readCapacity;
+    if (capacity?.mode !== 'Dedicated') throw new Error('expected Dedicated');
+    expect(capacity.dedicated.shards).toBe(2);
+    expect(capacity.dedicated.manual?.shards).toBe(2);
+  });
+
+  test('dedicated.shards wins when the response has both', async () => {
+    const index = await describeWith({
+      node_type: 'b1',
+      scaling: 'Manual',
+      shards: 3,
+      manual: { replicas: 1, shards: 2 },
+    });
+    const capacity = index.readCapacity;
+    if (capacity?.mode !== 'Dedicated') throw new Error('expected Dedicated');
+    expect(capacity.dedicated.shards).toBe(3);
+  });
+});

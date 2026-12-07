@@ -366,6 +366,18 @@ fix_absent_optional_keys() {
 	done
 }
 
+# API 2026-07 reports a Dedicated index's shard count as `manual.shards`;
+# 2026-10 moved it to `dedicated.shards`. Callers who pin 2026-07 through a
+# header still get the 2026-10 decoder, so read the old place when the new one
+# is absent.
+fix_dedicated_shards_fallback() {
+	local file="${destination}/db_control/models/ReadCapacityDedicatedConfigResponse.ts"
+	[ -f "$file" ] || return 0
+	sedi \
+		-e "s/^\( *\)'shards': !exists(json, 'shards') ? undefined : json\['shards'\],\$/\1'shards': json['shards'] ?? json['manual']?.['shards'],/" \
+		"$file"
+}
+
 update_apis_repo
 verify_spec_version $version
 
@@ -381,6 +393,7 @@ clean_oas_underscore_manipulation
 fix_index_schema_field_legacy
 fix_absent_optional_keys
 fix_scalar_union_models
+fix_dedicated_shards_fallback
 
 # Unknown union variants pass through instead of throwing, and absent
 # `incompatible_*`/`models` arrays decode to []. See the script's header.
