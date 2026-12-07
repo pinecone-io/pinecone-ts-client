@@ -193,3 +193,9 @@ Read `modalities` instead.
 `startImport({ errorMode })` no longer refuses a mode other than `continue` or
 `abort`; any non-empty string is sent for the server to judge. `continue` and
 `abort` are still matched without regard to case.
+
+## Legacy configure accepts any pod type
+
+The legacy `configure({ podType })` no longer refuses a pod type outside its
+old list; any non-empty string is sent for the server to judge, as
+`deployment.podType` already was.

@@ -288,9 +288,11 @@ export function legacyPodScaling(args: {
     deployment.replicas = args.podReplicas;
   }
   if (args.podType !== undefined) {
-    if (!ValidPodTypes.includes(args.podType as (typeof ValidPodTypes)[number]))
+    // Any non-empty pod type is sent for the server to judge, as
+    // `deployment.podType` already is, so a pod type added later works.
+    if (typeof args.podType !== 'string' || args.podType === '')
       fail(
-        `Invalid pod type: ${args.podType}. Valid values are: ${ValidPodTypes.join(', ')}.`,
+        `\`podType\` must be a non-empty string, such as ${ValidPodTypes[0]}.`,
       );
     deployment.podType = args.podType;
   }

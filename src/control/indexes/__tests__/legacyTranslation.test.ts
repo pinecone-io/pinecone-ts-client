@@ -126,10 +126,16 @@ describe('legacy index translation', () => {
       { replicas: 4, podType: 'p1.x2' },
     ],
     [{ podReplicas: undefined, podType: undefined }, {}],
+    [{ podType: 'p3.x1' }, { podType: 'p3.x1' }],
   ])('emits only supplied pod scaling fields %p', (input, expected) => {
     const result = legacyPodScaling(input);
     expect(result).toEqual(expected);
     expect(JSON.parse(JSON.stringify(result))).toStrictEqual(result);
+  });
+  test.each(['', 7])('refuses podType %j before sending', (podType) => {
+    expect(() => legacyPodScaling({ podType: podType as never })).toThrow(
+      PineconeArgumentError,
+    );
   });
   test('translates the old flat configure read capacity', () => {
     expect(
