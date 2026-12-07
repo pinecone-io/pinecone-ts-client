@@ -114,17 +114,65 @@ describe('StartImportCommand', () => {
     );
   });
 
-  test('should throw PineconeArgumentError for invalid errorMode', async () => {
-    const { startCmd } = setupResponse({ id: '1' }, false);
+  test('sends an errorMode the SDK does not list as written', async () => {
+    const { startCmd, fakeStartImport } = setupResponse({ id: '1' }, true);
 
     const uri = 's3://my-bucket/my-file.csv';
-    const errorMode = 'invalid';
 
-    // @ts-expect-error - invalid errorMode
-    await expect(startCmd.run({ uri, errorMode })).rejects.toThrow(
-      PineconeArgumentError,
+    await startCmd.run({ uri, errorMode: 'skipFile' as never });
+
+    expect(fakeStartImport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startImportRequest: {
+          uri,
+          errorMode: { onError: 'skipFile' },
+        },
+      }),
     );
   });
+
+  test('matches a known errorMode without regard to case', async () => {
+    const { startCmd, fakeStartImport } = setupResponse({ id: '1' }, true);
+
+    const uri = 's3://my-bucket/my-file.csv';
+
+    await startCmd.run({ uri, errorMode: 'ABORT' as never });
+
+    expect(fakeStartImport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startImportRequest: { uri, errorMode: { onError: 'abort' } },
+      }),
+    );
+  });
+
+  test.each(['', null])(
+    'uses "continue" when errorMode is %j',
+    async (errorMode) => {
+      const { startCmd, fakeStartImport } = setupResponse({ id: '1' }, true);
+      const uri = 's3://my-bucket/my-file.csv';
+
+      await startCmd.run({ uri, errorMode: errorMode as never });
+
+      expect(fakeStartImport).toHaveBeenCalledWith(
+        expect.objectContaining({
+          startImportRequest: { uri, errorMode: { onError: 'continue' } },
+        }),
+      );
+    },
+  );
+
+  test.each([5, true, {}])(
+    'throws PineconeArgumentError for errorMode %j',
+    async (errorMode) => {
+      const { startCmd } = setupResponse({ id: '1' }, false);
+      await expect(
+        startCmd.run({
+          uri: 's3://my-bucket/my-file.csv',
+          errorMode: errorMode as never,
+        }),
+      ).rejects.toThrow(PineconeArgumentError);
+    },
+  );
 
   test('should use "continue" as default when errorMode is undefined', async () => {
     const { startCmd, fakeStartImport } = setupResponse({ id: '1' }, true);

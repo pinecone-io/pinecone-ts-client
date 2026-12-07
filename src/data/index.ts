@@ -728,7 +728,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * mode (defaults to `continue`).
    * @returns The import ID in `id`; use it to check progress.
    * @throws {@link Errors.PineconeArgumentError} when `uri` is missing or `errorMode` is
-   * unsupported.
+   * a non-string value.
    *
    * @example
    * ```typescript

@@ -187,3 +187,9 @@ See [Namespaces](../data-operations/namespaces.md#namespace-aliases).
 and `undefined` when there are several and none is `text`. It used to read the
 first entry, which for a multimodal model depended on the server's order.
 Read `modalities` instead.
+
+## Bulk import accepts any error mode
+
+`startImport({ errorMode })` no longer refuses a mode other than `continue` or
+`abort`; any non-empty string is sent for the server to judge. `continue` and
+`abort` are still matched without regard to case.
