@@ -147,6 +147,16 @@ describe('withIncompatibleResources', () => {
       );
     });
 
+    test.each([
+      ['indexes', 'their names are in'],
+      ['collections', 'their names are in'],
+      ['backups', 'their backup IDs are in'],
+      ['restore jobs', 'their restore job IDs are in'],
+      ['backup schedules', 'their schedule IDs are in'],
+    ] as const)('says what identifies %s', (kind, phrase) => {
+      expect(incompatibleWarningMessage(kind, 'f')).toContain(phrase);
+    });
+
     test('names the resource, the field, upgrading, and how to silence it', () => {
       const message = incompatibleWarningMessage(
         'indexes',

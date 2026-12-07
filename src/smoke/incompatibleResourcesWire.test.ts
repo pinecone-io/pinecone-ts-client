@@ -125,6 +125,16 @@ describe('incompatible resources through the public client', () => {
       'restore jobs',
       'backup schedules',
     ]);
+    const identified = warn.mock.calls.map(
+      ([message]) => String(message).match(/their ([a-zA-Z ]+) are in/)?.[1],
+    );
+    expect(identified).toEqual([
+      'names',
+      'names',
+      'backup IDs',
+      'restore job IDs',
+      'schedule IDs',
+    ]);
   });
 
   test('unknown extra fields on an entry are tolerated, not kept', async () => {

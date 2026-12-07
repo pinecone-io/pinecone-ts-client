@@ -33,14 +33,23 @@ const warningSuppressed = (): boolean => {
   }
 };
 
+// Backups, restore jobs and schedules have no name; their entries carry an ID.
+const IDENTIFIERS: Record<IncompatibleResourceKind, string> = {
+  indexes: 'names',
+  collections: 'names',
+  backups: 'backup IDs',
+  'restore jobs': 'restore job IDs',
+  'backup schedules': 'schedule IDs',
+};
+
 /** @internal */
 export const incompatibleWarningMessage = (
   kind: IncompatibleResourceKind,
   field: string,
 ): string =>
   `Pinecone: this project has ${kind} that API version ${X_PINECONE_API_VERSION} ` +
-  `cannot represent. They are not included in list results; their names are in ` +
-  `the \`${field}\` field of the result. Upgrade @pinecone-database/pinecone to ` +
+  `cannot represent. They are not included in list results; their ${IDENTIFIERS[kind]} ` +
+  `are in the \`${field}\` field of the result. Upgrade @pinecone-database/pinecone to ` +
   `work with them. Set ${SUPPRESS_INCOMPATIBLE_WARNING_ENV}=1 to silence this warning.`;
 
 const warnOnce = (kind: IncompatibleResourceKind, field: string): void => {
