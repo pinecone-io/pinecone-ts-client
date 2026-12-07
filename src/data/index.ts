@@ -413,7 +413,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @param options - Provide either `ids`, such as `['trail-shoe-42']`, or `filter`, and optionally
    * a namespace override.
    * @returns Resolves when the delete request succeeds.
-   * @throws {@link Errors.PineconeArgumentError} when the record selection is missing or invalid.
+   * @throws {@link Errors.PineconeArgumentError} when the record selection is missing or invalid,
+   * or `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -514,8 +515,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @param options - Records with IDs and dense or sparse values, plus an optional namespace
    * override.
    * @returns Resolves when the upsert request succeeds.
-   * @throws {@link Errors.PineconeArgumentError} when records are empty or a record is missing its
-   * ID or vector values.
+   * @throws {@link Errors.PineconeArgumentError} when records are empty, a record is missing its
+   * ID or vector values, or vector values include `NaN`, `±Infinity`, or a missing entry.
    *
    * @example
    * ```typescript
@@ -570,7 +571,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns Records keyed by ID, the namespace, usage information, and `pagination.next` when
    * another page is available. `usage.egressBytes` is the billed size of the response in bytes,
    * when the server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when `filter` is missing.
+   * @throws {@link Errors.PineconeArgumentError} when `filter` is missing or holds a value that
+   * can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -596,7 +598,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns Matches ordered by similarity, the namespace, and usage information when available.
    * `usage.egressBytes` is the billed size of the response in bytes, when the server reports it.
    * @throws {@link Errors.PineconeArgumentError} when query values, filters, or search tuning
-   * options fail validation.
+   * options fail validation, including `NaN`, `±Infinity`, or a missing entry in vector values
+   * and filter values that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -628,7 +631,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * updates by `filter`; don't set it on an update by `id`.
    * @returns For an update by `filter`, the number of matching records in `matchedRecords`.
    * @throws {@link Errors.PineconeArgumentError} when neither or both of `id` and `filter` are
-   * provided.
+   * provided, vector values include `NaN`, `±Infinity`, or a missing entry, or `filter` holds a
+   * value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -697,7 +701,9 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * namespace override.
    * @returns Ranked hits in `result.hits` and usage information. `usage.egressBytes` is the billed
    * size of the response in bytes, when the server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when `query` is missing.
+   * @throws {@link Errors.PineconeArgumentError} when `query` is missing, its vector values
+   * include `NaN`, `±Infinity`, or a missing entry, or its `filter` holds a value that can't be
+   * sent as JSON.
    *
    * @example
    * ```typescript
@@ -973,7 +979,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns The number of documents written in `upsertedCount`. On an index with integrated
    * embedding, `usage.embedTotalTokens` counts the tokens Pinecone embedded for the write;
    * `usage` is omitted when the request embedded nothing.
-   * @throws {@link Errors.PineconeArgumentError} when `documents` is empty or missing.
+   * @throws {@link Errors.PineconeArgumentError} when `documents` is empty or missing, or a
+   * field value can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -1007,8 +1014,9 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * and returned fields.
    * @returns Ranked `matches`, the namespace, and usage information. `usage.egressBytes` is the
    * billed size of the response in bytes, when the server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when `scoreBy` is missing or empty, or `topK` is
-   * missing or less than 1.
+   * @throws {@link Errors.PineconeArgumentError} when `scoreBy` is missing or empty, `topK` is
+   * missing or less than 1, vector values include `NaN`, `±Infinity`, or a missing entry, or
+   * `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -1043,8 +1051,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns Documents keyed by ID in `documents`, the namespace, usage, and a continuation token
    * when available. `usage.egressBytes` is the billed size of the response in bytes, when the
    * server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid, or
-   * pagination is requested without a filter.
+   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid,
+   * pagination is requested without a filter, or `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -1073,7 +1081,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    *
    * @param options - Exactly one of non-empty `ids`, `filter`, or `deleteAll: true`.
    * @returns The number of documents matched by the request in `matchedRecords`.
-   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid.
+   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid, or
+   * `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -1138,7 +1147,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * integrated embedding, `usage.embedTotalTokens` counts the tokens Pinecone embedded for the
    * update; `usage` is omitted when the request embedded nothing.
    * @throws {@link Errors.PineconeArgumentError} when the selection or field changes are missing or
-   * incompatible.
+   * incompatible, or a filter or field value can't be sent as JSON.
    *
    * @example
    * ```typescript

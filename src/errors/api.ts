@@ -25,8 +25,10 @@ export type ApiErrorFields = {
  *
  * `status` is the response's HTTP status. `code`, `reason`, and `details`
  * mirror the `error` object in the response body. Each is `undefined` when the
- * body doesn't carry it: the API sends `reason` and `details` on API version
- * 2026-10 and later, and only for some errors. A `reason` this SDK doesn't
+ * body doesn't carry it, and the API sends `reason` and `details` only for
+ * some errors: control-plane errors carry them at this SDK's API version, while
+ * vector, namespace, and bulk import errors carry them even when an earlier
+ * API version is pinned. A `reason` this SDK doesn't
  * list in {@link ErrorReason} still comes through as a plain string. `details`
  * is kept only when it is a JSON object; any other shape reads `undefined`.
  *
@@ -174,11 +176,11 @@ const errorResponseFields = (
 // `protobufAny` model drops every key but `@type`.
 const rpcStatusFields = (status: Record<string, unknown>): ApiErrorFields => {
   const fields: ApiErrorFields = {};
-  if (typeof status.message === 'string') {
-    const code = rpcStatusCodeName(status.code);
-    if (code !== undefined) {
-      fields.code = code;
-    }
+  // Proto3 JSON omits an empty `message`, so its absence says nothing about
+  // whether the body is a `google.rpc.Status`.
+  const code = rpcStatusCodeName(status.code);
+  if (code !== undefined) {
+    fields.code = code;
   }
   if (!Array.isArray(status.details)) {
     return fields;

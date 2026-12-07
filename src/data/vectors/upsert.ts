@@ -3,6 +3,7 @@ import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_dat
 import type { Vector } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeRecord, RecordMetadata } from './types';
 import { PineconeArgumentError } from '../../errors';
+import { assertFiniteValues } from '../jsonValues';
 
 /**
  * Options for upserting records to the index.
@@ -34,7 +35,7 @@ export class UpsertCommand<T extends RecordMetadata = RecordMetadata> {
         'Must pass in at least 1 record to upsert.',
       );
     }
-    options.records.forEach((record) => {
+    options.records.forEach((record, i) => {
       if (!record.id) {
         throw new PineconeArgumentError(
           'Every record must include an `id` property in order to upsert.',
@@ -45,6 +46,12 @@ export class UpsertCommand<T extends RecordMetadata = RecordMetadata> {
           'Every record must include either `values` or `sparseValues` in order to upsert.',
         );
       }
+      assertFiniteValues(record.values, `records[${i}].values`, 'upsert');
+      assertFiniteValues(
+        record.sparseValues?.values,
+        `records[${i}].sparseValues.values`,
+        'upsert',
+      );
     });
   };
 

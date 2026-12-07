@@ -53,6 +53,42 @@ export const ErrorReason = {
    * Retrying fails until the limit resets or the plan changes.
    */
   MONTHLY_LIMIT_EXCEEDED: 'MONTHLY_LIMIT_EXCEEDED',
+  /**
+   * With code `ALREADY_EXISTS` ({@link PineconeConflictError}): creating a
+   * namespace, or a vector upsert that would create one, uses a name a
+   * namespace alias already holds. Write to the alias's target namespace
+   * instead. `details` carries `alias_name` and `target_namespace`.
+   */
+  NAME_IN_USE_BY_ALIAS: 'NAME_IN_USE_BY_ALIAS',
+  /**
+   * With code `FAILED_PRECONDITION` ({@link PineconeBadRequestError}): deleting a namespace that one or more aliases point at.
+   * Repoint or delete those aliases first. `details` carries `namespace`,
+   * `aliases`, and `alias_count`.
+   */
+  NAMESPACE_TARGETED_BY_ALIAS: 'NAMESPACE_TARGETED_BY_ALIAS',
+  /**
+   * With code `FAILED_PRECONDITION` ({@link PineconeBadRequestError}): describing or deleting a namespace by a name that belongs to an alias.
+   */
+  NAMESPACE_OPERATION_ON_ALIAS: 'NAMESPACE_OPERATION_ON_ALIAS',
+  /**
+   * With code `FAILED_PRECONDITION` ({@link PineconeBadRequestError}): a vector delete or update addresses a namespace alias. Writes must address
+   * a namespace directly.
+   */
+  WRITE_TO_ALIAS: 'WRITE_TO_ALIAS',
+  /**
+   * With code `ALREADY_EXISTS` ({@link PineconeConflictError}):
+   * creating a namespace alias uses a name an alias already holds. `details`
+   * carries `alias_name` and `target_namespace`. If `target_namespace`
+   * matches the requested target, an earlier call already created the alias
+   * and it is live.
+   */
+  ALIAS_ALREADY_EXISTS: 'ALIAS_ALREADY_EXISTS',
+  /**
+   * With code `INVALID_ARGUMENT` ({@link PineconeBadRequestError}): creating a namespace alias with a name the API does not accept
+   * (empty, `__default__`, `.` or `..`, over 512 characters, or containing a
+   * space or one of `/ ? # % & = \ ; +`). Pick a different alias name.
+   */
+  ALIAS_NAME_INVALID: 'ALIAS_NAME_INVALID',
 } as const;
 
 /**

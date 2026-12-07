@@ -136,12 +136,12 @@ examineErrorProperties();
 
 An error built from an API response is a `PineconeApiError`. It carries the HTTP status and the `error` object from the response body as flat properties:
 
-| Property  | Type                                   | Description                                                                                                                          |
-| --------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `status`  | `number`                               | The response's HTTP status, such as `400` or `429`. Use it to tell apart statuses that share a class, such as 400 and 403.           |
-| `code`    | `string \| undefined`                  | The API's error code, such as `INVALID_ARGUMENT` or `NOT_FOUND`. This is not the HTTP status.                                        |
-| `reason`  | `string \| undefined`                  | The exact cause, such as `FIELD_VALUE_OUT_OF_RANGE`, when the API names one. Sent on API version 2026-10 and later, for some errors. |
-| `details` | `Record<string, unknown> \| undefined` | Machine-readable facts that go with `reason`, such as the field path and the allowed range.                                          |
+| Property  | Type                                   | Description                                                                                                                                                                                                                                        |
+| --------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`  | `number`                               | The response's HTTP status, such as `400` or `429`. Use it to tell apart statuses that share a class, such as 400 and 403.                                                                                                                         |
+| `code`    | `string \| undefined`                  | The API's error code, such as `INVALID_ARGUMENT` or `NOT_FOUND`. This is not the HTTP status.                                                                                                                                                      |
+| `reason`  | `string \| undefined`                  | The exact cause, such as `FIELD_VALUE_OUT_OF_RANGE`, when the API names one. Sent for some errors: on control-plane errors at this SDK's API version, and on vector, namespace, and bulk import errors even when an earlier API version is pinned. |
+| `details` | `Record<string, unknown> \| undefined` | Machine-readable facts that go with `reason`, such as the field path and the allowed range.                                                                                                                                                        |
 
 `details` is kept only when the response sends a JSON object; any other shape reads `undefined`.
 

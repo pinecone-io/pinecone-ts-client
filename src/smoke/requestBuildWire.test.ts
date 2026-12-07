@@ -47,12 +47,6 @@ const cases: Array<[string, (s: Setup) => Promise<unknown>, RegExp]> = [
     /circular/i,
   ],
   [
-    'query with a circular filter',
-    ({ index }) =>
-      index.query({ vector: [1], topK: 1, filter: circular() as never }),
-    /circular/i,
-  ],
-  [
     'embed with circular parameters',
     ({ pc }) =>
       pc.inference.embed({
@@ -79,6 +73,18 @@ describe('request construction failures', () => {
       expect(s.fetchApi).not.toHaveBeenCalled();
     },
   );
+});
+
+test('a circular filter is refused by the filter check, naming the path, without calling fetch', async () => {
+  const s = setup();
+  const error = await s.index
+    .query({ vector: [1], topK: 1, filter: circular() as never })
+    .catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(Errors.PineconeArgumentError);
+  expect((error as Error).message).toMatch(
+    /^`filter\.self` is a circular reference in query/,
+  );
+  expect(s.fetchApi).not.toHaveBeenCalled();
 });
 
 describe('transport failures before the URL is captured', () => {

@@ -7,6 +7,7 @@ import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_dat
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { assertNonEmptyArray } from './documentValidation';
+import { assertJsonFields, assertJsonFilter } from '../jsonValues';
 
 export type {
   UpdateDocumentsRequest as UpdateDocumentsOptions,
@@ -51,6 +52,9 @@ export const updateDocuments = async (
       '`setFields` and `removeFields` are only valid together with `filter` in updateDocuments; they cannot be combined with `documents`.',
     );
   }
+  assertJsonFilter(options.filter, 'filter', 'updateDocuments');
+  assertJsonFields(options.documents, 'documents', 'updateDocuments');
+  assertJsonFields(options.setFields, 'setFields', 'updateDocuments');
   try {
     return await api.updateDocuments({
       namespace,

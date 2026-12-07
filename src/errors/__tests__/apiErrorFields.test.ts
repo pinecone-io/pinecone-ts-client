@@ -298,12 +298,23 @@ const RPC_NAMESPACE_TARGETED_BY_ALIAS = {
 };
 
 describe('google.rpc.Status bodies', () => {
+  test('ErrorReason lists the namespace-alias reasons', () => {
+    expect(Errors.ErrorReason).toMatchObject({
+      NAME_IN_USE_BY_ALIAS: 'NAME_IN_USE_BY_ALIAS',
+      NAMESPACE_TARGETED_BY_ALIAS: 'NAMESPACE_TARGETED_BY_ALIAS',
+      NAMESPACE_OPERATION_ON_ALIAS: 'NAMESPACE_OPERATION_ON_ALIAS',
+      WRITE_TO_ALIAS: 'WRITE_TO_ALIAS',
+      ALIAS_ALREADY_EXISTS: 'ALIAS_ALREADY_EXISTS',
+      ALIAS_NAME_INVALID: 'ALIAS_NAME_INVALID',
+    });
+  });
+
   test('409 NAME_IN_USE_BY_ALIAS', async () => {
     const err = await mapped(409, RPC_NAME_IN_USE_BY_ALIAS);
     expect(err).toBeInstanceOf(Errors.PineconeConflictError);
     expect(err.status).toBe(409);
     expect(err.code).toBe('ALREADY_EXISTS');
-    expect(err.reason).toBe('NAME_IN_USE_BY_ALIAS');
+    expect(err.reason).toBe(Errors.ErrorReason.NAME_IN_USE_BY_ALIAS);
     expect(err.details).toEqual({
       alias_name: 'bb-py-err-al2',
       target_namespace: 'bb-py-err-ns2',
@@ -318,7 +329,7 @@ describe('google.rpc.Status bodies', () => {
     expect(err.name).toBe('PineconeBadRequestError');
     expect(err.status).toBe(400);
     expect(err.code).toBe('FAILED_PRECONDITION');
-    expect(err.reason).toBe('NAMESPACE_TARGETED_BY_ALIAS');
+    expect(err.reason).toBe(Errors.ErrorReason.NAMESPACE_TARGETED_BY_ALIAS);
     expect(err.details).toEqual({
       aliases: 'bb-py-err-al2',
       namespace: 'bb-py-err-ns2',
@@ -396,8 +407,35 @@ describe('google.rpc.Status bodies', () => {
     ).toEqual({ code: 'NOT_FOUND' });
   });
 
-  test('a top-level code without a message is not read as rpcStatus', () => {
-    expect(apiErrorFieldsFromBody(JSON.stringify({ code: 5 }))).toEqual({});
+  test('a code is read when the message is absent', () => {
+    expect(apiErrorFieldsFromBody(JSON.stringify({ code: 5 }))).toEqual({
+      code: 'NOT_FOUND',
+    });
+    expect(
+      apiErrorFieldsFromBody(
+        JSON.stringify({
+          code: 3,
+          details: [
+            {
+              '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+              reason: 'FIELD_REQUIRED',
+              metadata: { field: 'x' },
+            },
+          ],
+        }),
+      ),
+    ).toEqual({
+      code: 'INVALID_ARGUMENT',
+      reason: 'FIELD_REQUIRED',
+      details: { field: 'x' },
+    });
+  });
+
+  test('a 400 FAILED_PRECONDITION without a message keeps its code', async () => {
+    const err = await mapped(400, { code: 9 });
+    expect(err).toBeInstanceOf(PineconeBadRequestError);
+    expect(err.status).toBe(400);
+    expect(err.code).toBe('FAILED_PRECONDITION');
   });
 
   test('the first ErrorInfo is used, after entries of other types', () => {

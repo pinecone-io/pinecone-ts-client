@@ -10,6 +10,7 @@ import {
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
+import { assertFiniteValues, assertJsonFilter } from '../jsonValues';
 
 export type {
   DocumentSearchUsage,
@@ -149,6 +150,19 @@ export const searchDocuments = async (
       '`topK` must be a positive integer of at least 1.',
     );
   }
+  assertJsonFilter(options.filter, 'filter', 'searchDocuments');
+  options.scoreBy.forEach((clause, i) => {
+    assertFiniteValues(
+      clause.values,
+      `scoreBy[${i}].values`,
+      'searchDocuments',
+    );
+    assertFiniteValues(
+      clause.sparseValues?.values,
+      `scoreBy[${i}].sparseValues.values`,
+      'searchDocuments',
+    );
+  });
   // The generated serializer throws on unknown `type` values and drops fields
   // that don't belong to the clause's type, so `score_by` is swapped into the
   // body after it runs to let the API validate clauses as sent.

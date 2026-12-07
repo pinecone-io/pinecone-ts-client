@@ -5,6 +5,7 @@ import {
   SearchMatchTerms,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
+import { assertFiniteValues, assertJsonFilter } from '../jsonValues';
 
 /**
  * Options for searching records within a specific namespace.
@@ -133,6 +134,17 @@ export class SearchRecordsCommand {
         'You must pass a `query` object to search.',
       );
     }
+    assertJsonFilter(options.query.filter, 'query.filter', 'searchRecords');
+    assertFiniteValues(
+      options.query.vector?.values,
+      'query.vector.values',
+      'searchRecords',
+    );
+    assertFiniteValues(
+      options.query.vector?.sparseValues,
+      'query.vector.sparseValues',
+      'searchRecords',
+    );
   };
 
   async run(

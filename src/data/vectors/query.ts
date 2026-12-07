@@ -3,6 +3,7 @@ import type { PineconeRecord, RecordMetadata } from './types';
 import { VectorOperationsProvider } from './vectorOperationsProvider';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
+import { assertFiniteValues, assertJsonFilter } from '../jsonValues';
 
 /**
  * Query settings shared by searches using a vector or an existing record ID.
@@ -150,6 +151,7 @@ export class QueryCommand<T extends RecordMetadata = RecordMetadata> {
         );
       }
     }
+    assertJsonFilter(options.filter, 'filter', 'query');
     if ('id' in options) {
       if (!options.id) {
         throw new PineconeArgumentError(
@@ -163,6 +165,7 @@ export class QueryCommand<T extends RecordMetadata = RecordMetadata> {
           'You must enter an array of `RecordValues` in order to query by vector values.',
         );
       }
+      assertFiniteValues(options.vector, 'vector', 'query');
     }
     if ('sparseVector' in options) {
       if (
@@ -174,6 +177,11 @@ export class QueryCommand<T extends RecordMetadata = RecordMetadata> {
             ' sparse vector values.',
         );
       }
+      assertFiniteValues(
+        options.sparseVector?.values,
+        'sparseVector.values',
+        'query',
+      );
     }
     if (options.scanFactor !== undefined) {
       if (options.scanFactor < 0.5 || options.scanFactor > 4) {

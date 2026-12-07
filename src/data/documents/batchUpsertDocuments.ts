@@ -8,6 +8,7 @@ import {
   PineconeBatchUpsertUnsentError,
 } from '../../errors/batch';
 import { upsertDocuments } from './upsertDocuments';
+import { assertJsonFields } from '../jsonValues';
 
 /** Documents sent per request when `batchSize` is omitted. */
 export const DEFAULT_BATCH_UPSERT_BATCH_SIZE = 50;
@@ -215,6 +216,8 @@ export const batchUpsertDocuments = async (
       `\`totalTimeout\` must be a positive number of milliseconds. Received: ${String(totalTimeout)}.`,
     );
   }
+  // Checked up front so a bad value fails the call before any batch lands.
+  assertJsonFields(options.documents, 'documents', 'batchUpsertDocuments');
 
   if (options.documents.length === 0) {
     return emptyResponse();

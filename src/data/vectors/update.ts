@@ -10,6 +10,7 @@ import type {
   RecordMetadata,
 } from './types';
 import { PineconeArgumentError } from '../../errors';
+import { assertFiniteValues, assertJsonFilter } from '../jsonValues';
 
 /**
  * Partial changes for {@link Index.update}. Select one record by `id`, or use a
@@ -89,6 +90,13 @@ export class UpdateCommand<T extends RecordMetadata = RecordMetadata> {
         'You cannot pass both an `id` and a `filter` object to update records. Use either `id` to update a single record, or `filter` to update multiple records.',
       );
     }
+    assertJsonFilter(options?.filter, 'filter', 'update');
+    assertFiniteValues(options?.values, 'values', 'update');
+    assertFiniteValues(
+      options?.sparseValues?.values,
+      'sparseValues.values',
+      'update',
+    );
   };
 
   async run(options: UpdateOptions<T>): Promise<UpdateResponse> {

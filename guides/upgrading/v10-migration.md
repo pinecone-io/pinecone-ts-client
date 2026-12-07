@@ -95,6 +95,62 @@ JavaScript or through a type cast, also used to be sent as
 `{ mode: 'OnDemand' }` with the `dedicated` block dropped. It is now sent as
 `mode: 'Dedicated'` with the block intact.
 
+## Values that cannot be sent as JSON are rejected
+
+Requests are sent with `JSON.stringify`, which changes some JavaScript values
+without saying so:
+
+- It drops an `undefined` property, a function, or a Symbol.
+- It sends an `undefined` array entry, `NaN`, or `±Infinity` as `null`.
+- It sends a `Map`, `Set`, `WeakMap`, `WeakSet`, `RegExp`, `Error`, `Promise`,
+  `ArrayBuffer`, typed array, or `DataView` as `{}` or as an object keyed by
+  index.
+- It can't send a value that contains itself at all.
+
+In a filter, a dropped operand removes its condition.
+`{ $and: [{ genre: { $eq: undefined } }, { year: { $gte: 2020 } }] }` was sent
+as `{ $and: [{ genre: {} }, { year: { $gte: 2020 } }] }`, so
+`index.documents.delete` and `index.deleteMany` removed records whatever their
+`genre`.
+
+These values now throw `PineconeArgumentError`, naming the path to the value,
+before any request is sent:
+
+- Anywhere in a `filter` passed to `index.documents.search`, `fetch`, `update`,
+  or `delete`, or to `index.query`, `deleteMany`, `update`, `fetchByMetadata`,
+  or `searchRecords`, including an `undefined` property.
+- In document fields passed to `index.documents.upsert` or `update`
+  (`documents` and `setFields`).
+  - A property set to `undefined` is still allowed and left out, the same as
+    omitting it.
+  - A `Date` is also refused here. It used to be stored as an ISO string,
+    which range filters can't compare. Convert it yourself, for example with
+    `toISOString()` or `getTime()`.
+- `NaN`, `±Infinity`, an `undefined` entry, or a hole in dense or sparse
+  vector values passed to
+  `index.upsert`, `index.query`, `index.update`, `index.searchRecords`, and
+  dense or sparse search clauses in `index.documents.search`. These used to reach the API as `null`
+  and fail with a misleading dimension-mismatch error.
+
+To leave a filter condition out, build the filter without it:
+
+```typescript
+import { Pinecone } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone();
+const index = pc.index({ name: 'my-index', namespace: 'example-namespace' });
+const genre: string | undefined = undefined;
+
+await index.documents.delete({
+  filter: {
+    $and: [
+      ...(genre === undefined ? [] : [{ genre: { $eq: genre } }]),
+      { year: { $gte: 2020 } },
+    ],
+  },
+});
+```
+
 ## Creates add `scaling: 'Manual'` to a manual block
 
 `pc.indexes.create`, `pc.indexes.createForModel`, and `pc.backups.createIndex`
