@@ -261,6 +261,12 @@ export interface NativeCreateIndexOptions extends Omit<
    * wait for read capacity: with Dedicated capacity, `readCapacity.status.state`
    * can still be `Migrating`, and a read capacity change made then fails with
    * `PineconeConflictError`.
+   *
+   * The wait ends when the server reports `status.ready`. It throws
+   * {@link Errors.PineconeIndexInitializationFailedError} if the index reaches
+   * `InitializationFailed` or `Failed`. A `Disabled` index is returned as the
+   * server reports it: when the server marks it ready, the index comes back
+   * with `status.state` `Disabled`, so check `status.state` before writing.
    */
   waitUntilReady?: boolean;
   /**

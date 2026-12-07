@@ -95,6 +95,14 @@ JavaScript or through a type cast, also used to be sent as
 `{ mode: 'OnDemand' }` with the `dedicated` block dropped. It is now sent as
 `mode: 'Dedicated'` with the block intact.
 
+## Waiting for an index raises on a failed state
+
+`waitUntilReady` checks for `InitializationFailed` and `Failed` before it reads
+`status.ready`, so a failed index always raises
+`PineconeIndexInitializationFailedError`. A `Disabled` index that the server
+reports as ready is still returned as reported; check `status.state` before
+writing to it.
+
 ## `index.update` resolves to `UpdateResponse`
 
 `index.update` now resolves to `UpdateResponse` (`{ matchedRecords?: number }`)

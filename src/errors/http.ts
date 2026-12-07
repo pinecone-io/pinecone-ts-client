@@ -392,8 +392,8 @@ export class PineconeTimeoutError extends BasePineconeError {
 }
 
 /**
- * Thrown when an index enters the `InitializationFailed` state during
- * `waitUntilReady` polling.
+ * Thrown when an index enters the `InitializationFailed` or `Failed` state
+ * during `waitUntilReady` polling.
  */
 export class PineconeIndexInitializationFailedError extends BasePineconeError {
   constructor(indexName: string) {
@@ -406,7 +406,8 @@ export class PineconeIndexInitializationFailedError extends BasePineconeError {
 
 /**
  * Thrown when an index enters a terminal non-ready state (`Terminating` or
- * `Disabled`) during `waitUntilReady` polling.
+ * `Disabled`) during `waitUntilReady` polling. A `Disabled` index that the
+ * server reports as ready is returned instead, with `status.state` `Disabled`.
  */
 export class PineconeIndexTerminatedError extends BasePineconeError {
   constructor(indexName: string, state: string) {
