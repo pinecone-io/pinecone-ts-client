@@ -9,10 +9,11 @@ import type {
  */
 export interface ModelInfo extends GeneratedModelInfo {
   /**
-   * The first entry of `modalities`, or `undefined` when there is none.
+   * `'text'` when `modalities` lists it. Otherwise the sole entry of
+   * `modalities`, or `undefined` when it lists none or several.
    *
    * @deprecated Use `modalities`, which lists every kind of input the model
-   * accepts. A model that accepts several reports only one of them here.
+   * accepts. A model that accepts several reports at most one of them here.
    *
    * @example
    * ```typescript
@@ -32,6 +33,14 @@ export interface ModelInfoList extends Omit<GeneratedModelInfoList, 'models'> {
   models: Array<ModelInfo>;
 }
 
+// The server lists modalities in no particular order; the Python and Go SDKs
+// read 'text' first, so a multimodal model reports the same value in each.
+const deprecatedModality = (modalities: unknown): string | undefined => {
+  if (!Array.isArray(modalities)) return undefined;
+  if (modalities.includes('text')) return 'text';
+  return modalities.length === 1 ? modalities[0] : undefined;
+};
+
 /** @internal */
 export function decorateModelInfo(model: GeneratedModelInfo): ModelInfo {
   if (model === null || typeof model !== 'object') return model;
@@ -41,7 +50,7 @@ export function decorateModelInfo(model: GeneratedModelInfo): ModelInfo {
     // Enumerable so JSON.stringify and spreads keep modality, as 9.x did.
     enumerable: true,
     get(this: GeneratedModelInfo) {
-      return Array.isArray(this.modalities) ? this.modalities[0] : undefined;
+      return deprecatedModality(this.modalities);
     },
     set(this: GeneratedModelInfo, value: string | undefined) {
       Object.defineProperty(this, 'modality', {

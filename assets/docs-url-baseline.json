@@ -288,6 +288,7 @@
     "documents/upgrading_v1-migration.html#v1-migration-guide",
     "documents/upgrading_v10-migration.html",
     "documents/upgrading_v10-migration.html#an-empty-is-rejected",
+    "documents/upgrading_v10-migration.html#deprecated-model-modality-prefers-text",
     "documents/upgrading_v10-migration.html#legacy-can-be",
     "documents/upgrading_v10-migration.html#namespace-operations-moved-to",
     "documents/upgrading_v10-migration.html#new-namespace-aliases",

@@ -172,3 +172,10 @@ await index.namespaceAliases.update({
 A namespace that an alias points at cannot be deleted: `index.namespaces.delete` raises
 `PineconeBadRequestError` with `reason` `NAMESPACE_TARGETED_BY_ALIAS`.
 See [Namespaces](../data-operations/namespaces.md#namespace-aliases).
+
+## Deprecated model modality prefers text
+
+`modality` reads `'text'` when `modalities` lists it, otherwise the only entry,
+and `undefined` when there are several and none is `text`. It used to read the
+first entry, which for a multimodal model depended on the server's order.
+Read `modalities` instead.

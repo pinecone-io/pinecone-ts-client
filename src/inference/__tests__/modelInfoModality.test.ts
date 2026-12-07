@@ -34,11 +34,21 @@ describe('deprecated ModelInfo.modality', () => {
     expect(info.modalities).toEqual(['text']);
   });
 
-  test('listModels reports it on every model', async () => {
+  test('listModels reports it on every model, preferring text', async () => {
     const list = await clientReturning({
-      models: [model(['text']), model(['image', 'text'])],
+      models: [
+        model(['text']),
+        model(['image', 'text']),
+        model(['image']),
+        model(['image', 'pdf']),
+      ],
     }).inference.listModels();
-    expect(list.models.map((m) => m.modality)).toEqual(['text', 'image']);
+    expect(list.models.map((m) => m.modality)).toEqual([
+      'text',
+      'text',
+      'image',
+      undefined,
+    ]);
   });
 
   test.each([
