@@ -95,6 +95,39 @@ JavaScript or through a type cast, also used to be sent as
 `{ mode: 'OnDemand' }` with the `dedicated` block dropped. It is now sent as
 `mode: 'Dedicated'` with the block intact.
 
+## `index.update` resolves to `UpdateResponse`
+
+`index.update` now resolves to `UpdateResponse` (`{ matchedRecords?: number }`)
+instead of `void`. Code that only awaits the call keeps working. A function
+declared to return `Promise<void>` that returns the call's result no longer
+compiles; change its return type to `Promise<UpdateResponse>`, or await the
+call without returning it:
+
+```typescript
+import { Pinecone, type UpdateResponse } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone();
+const index = pc.index({ name: 'my-index' });
+
+// v9: async function markReviewed(): Promise<void>
+async function markReviewed(): Promise<UpdateResponse> {
+  return index.update({
+    filter: { genre: { $eq: 'drama' } },
+    metadata: { reviewed: true },
+  });
+}
+
+const result = await markReviewed();
+console.log(result.matchedRecords);
+```
+
+When an update selects records by `filter`, `matchedRecords` reports how many
+matched. The new `dryRun: true` option returns that count without changing any
+records. `dryRun` applies only to updates by `filter`; don't set it on an update
+by `id`.
+
+See [Update metadata by filter](../data-operations/working-with-vectors.md#update-metadata-by-filter).
+
 ## New: namespace aliases
 
 v10 adds namespace aliases: a second name that resolves to an existing
