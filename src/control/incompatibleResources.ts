@@ -52,10 +52,11 @@ export const incompatibleWarningMessage = (
   `are in the \`${field}\` field of the result. Upgrade @pinecone-database/pinecone to ` +
   `work with them. Set ${SUPPRESS_INCOMPATIBLE_WARNING_ENV}=1 to silence this warning.`;
 
+// Suppression is read on every call, before the kind counts as warned, so
+// unsetting the variable later still lets the first warning through.
 const warnOnce = (kind: IncompatibleResourceKind, field: string): void => {
-  if (warnedKinds.has(kind)) return;
+  if (warnedKinds.has(kind) || warningSuppressed()) return;
   warnedKinds.add(kind);
-  if (warningSuppressed()) return;
   console.warn(incompatibleWarningMessage(kind, field));
 };
 

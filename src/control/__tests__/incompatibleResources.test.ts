@@ -176,6 +176,14 @@ describe('withIncompatibleResources', () => {
       expect(warn).not.toHaveBeenCalled();
       expect(list.incompatibleIndexes).toHaveLength(1);
     });
+
+    test('is raised once the variable is unset after a suppressed list', () => {
+      process.env[SUPPRESS_INCOMPATIBLE_WARNING_ENV] = '1';
+      indexList([entry('a')]);
+      delete process.env[SUPPRESS_INCOMPATIBLE_WARNING_ENV];
+      indexList([entry('b')]);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('printed forms', () => {
