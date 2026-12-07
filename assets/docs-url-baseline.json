@@ -126,6 +126,7 @@
     "documents/data-operations_working-with-vectors.html#targeting-by-host-recommended-for-production",
     "documents/data-operations_working-with-vectors.html#targeting-by-name-convenient-for-testing",
     "documents/data-operations_working-with-vectors.html#targeting-with-metadata-typing",
+    "documents/data-operations_working-with-vectors.html#update-metadata-by-filter",
     "documents/data-operations_working-with-vectors.html#update-vectors",
     "documents/data-operations_working-with-vectors.html#upsert-vectors",
     "documents/data-operations_working-with-vectors.html#working-with-vectors",

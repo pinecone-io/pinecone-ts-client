@@ -278,6 +278,34 @@ await index.update({
 });
 ```
 
+### Update metadata by filter
+
+Pass `filter` instead of `id` to set metadata on every matching record. The result reports how many records matched in `matchedRecords`. Set `dryRun: true` to get that count without changing anything. `dryRun` applies only to updates by `filter`; don't set it on an update by `id`:
+
+```typescript
+import { Pinecone } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
+
+const indexModel = await pc.indexes.describe('my-index');
+const index = pc.index({ host: indexModel.host });
+
+const preview = await index.update({
+  filter: { genre: { $eq: 'drama' } },
+  metadata: { reviewed: true },
+  namespace: 'example-namespace',
+  dryRun: true,
+});
+console.log(`${preview.matchedRecords} records would change`);
+
+const result = await index.update({
+  filter: { genre: { $eq: 'drama' } },
+  metadata: { reviewed: true },
+  namespace: 'example-namespace',
+});
+console.log(result.matchedRecords);
+```
+
 ## Delete vectors
 
 ### Delete by IDs

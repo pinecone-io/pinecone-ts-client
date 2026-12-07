@@ -288,6 +288,7 @@ export type {
   PineconeRecord,
   UpdateNamespaceAliasOptions,
   UpdateOptions,
+  UpdateResponse,
   UpsertOptions,
   UpsertRecordsOptions,
   QueryByRecordId,

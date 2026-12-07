@@ -5,7 +5,7 @@ import {
   FetchByMetadataCommand,
   FetchByMetadataOptions,
 } from './vectors/fetchByMetadata';
-import type { UpdateOptions } from './vectors/update';
+import type { UpdateOptions, UpdateResponse } from './vectors/update';
 import { UpdateCommand } from './vectors/update';
 import type { QueryOptions } from './vectors/query';
 import { QueryCommand } from './vectors/query';
@@ -103,7 +103,7 @@ export type {
   FetchByMetadataOptions,
   FetchByMetadataResponse,
 } from './vectors/fetchByMetadata';
-export type { UpdateOptions } from './vectors/update';
+export type { UpdateOptions, UpdateResponse } from './vectors/update';
 export type { UpsertOptions } from './vectors/upsert';
 export type { UpsertRecordsOptions } from './vectors/upsertRecords';
 export type {
@@ -623,8 +623,10 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * Updating metadata leaves unspecified metadata fields and vector values unchanged.
    *
    * @param options - Select a record with `id` to change vectors or metadata, or use `filter` to
-   * change metadata on matching records; optionally override the namespace.
-   * @returns Resolves when the update request succeeds.
+   * change metadata on matching records; optionally override the namespace. With `filter`, set
+   * `dryRun: true` to get the match count without writing anything. `dryRun` applies only to
+   * updates by `filter`; don't set it on an update by `id`.
+   * @returns For an update by `filter`, the number of matching records in `matchedRecords`.
    * @throws {@link Errors.PineconeArgumentError} when neither or both of `id` and `filter` are
    * provided.
    *
@@ -637,12 +639,19 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * await index.update({
    *   id: 'trail-shoe-42', metadata: { category: 'hiking-footwear' },
    * });
+   *
+   * const preview = await index.update({
+   *   filter: { category: { $eq: 'trail-running' } },
+   *   metadata: { onSale: true },
+   *   dryRun: true,
+   * });
+   * console.log(preview.matchedRecords);
    * ```
    *
    * @see {@link Index.upsert} to replace whole records; {@link Documents.update} for schema-based
    * documents.
    */
-  async update(options: UpdateOptions<T>) {
+  async update(options: UpdateOptions<T>): Promise<UpdateResponse> {
     return await this._updateCommand.run(options);
   }
 

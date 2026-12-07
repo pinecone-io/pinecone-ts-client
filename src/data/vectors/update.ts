@@ -49,6 +49,24 @@ export type UpdateOptions<T extends RecordMetadata = RecordMetadata> = {
    * The namespace to update in. If not specified, uses the namespace configured on the Index.
    */
   namespace?: string;
+
+  /**
+   * When `true` with `filter`, returns the number of matching records in `matchedRecords`
+   * without writing anything. Applies only to updates by `filter`; don't set it on an update by
+   * `id`. Defaults to `false`.
+   */
+  dryRun?: boolean;
+};
+
+/**
+ * The result of {@link Index.update}.
+ */
+export type UpdateResponse = {
+  /**
+   * The number of records that matched `filter`, when the update selected records by filter.
+   * With `dryRun: true`, these records were counted but not changed.
+   */
+  matchedRecords?: number;
 };
 
 export class UpdateCommand<T extends RecordMetadata = RecordMetadata> {
@@ -73,7 +91,7 @@ export class UpdateCommand<T extends RecordMetadata = RecordMetadata> {
     }
   };
 
-  async run(options: UpdateOptions<T>): Promise<void> {
+  async run(options: UpdateOptions<T>): Promise<UpdateResponse> {
     this.validator(options);
 
     const namespace = options.namespace ?? this.namespace;
@@ -86,13 +104,15 @@ export class UpdateCommand<T extends RecordMetadata = RecordMetadata> {
       setMetadata: options['metadata'] as UpdateRequest['setMetadata'],
       filter: options['filter'],
       namespace,
+      dryRun: options['dryRun'],
     };
 
     const api = await this.apiProvider.provide();
-    await api.updateVector({
+    const response = await api.updateVector({
       xPineconeApiVersion: X_PINECONE_API_VERSION,
       updateRequest: request,
     });
-    return;
+    const matchedRecords = response?.matchedRecords;
+    return matchedRecords === undefined ? {} : { matchedRecords };
   }
 }
