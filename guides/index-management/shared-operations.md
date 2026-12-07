@@ -100,7 +100,9 @@ await pc.indexes.configure('serverless-index', {
 
 > **Note:** This section applies to [pod-based indexes](https://docs.pinecone.io/guides/indexes/pods/understanding-pod-based-indexes) only. With serverless indexes, you don't configure any compute or storage resources.
 
-You can adjust the number of replicas or scale to a larger pod size (specified with `podType`). See [Scale pod-based indexes](https://docs.pinecone.io/guides/indexes/pods/scale-pod-based-indexes). You cannot downgrade pod size or change the base pod type.
+You can adjust the number of replicas or scale to a larger pod size with `deployment: { replicas, podType }`. The deprecated top-level `podReplicas` and `podType` options send the same request.
+
+You cannot downgrade pod size or change the base pod type. See [Scale pod-based indexes](https://docs.pinecone.io/guides/indexes/pods/scale-pod-based-indexes).
 
 ```typescript
 import { Pinecone } from '@pinecone-database/pinecone';
@@ -108,8 +110,7 @@ import { Pinecone } from '@pinecone-database/pinecone';
 const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
 
 await pc.indexes.configure('pod-index', {
-  podReplicas: 2,
-  podType: 'p1.x4',
+  deployment: { replicas: 2, podType: 'p1.x4' },
 });
 
 const config = await pc.indexes.describe('pod-index');

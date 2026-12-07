@@ -1,4 +1,4 @@
-# Index options on the 2026-07 API
+# Index options on the 2026-07 API and later
 
 Existing `pc.createIndex()` and `pc.configureIndex({ name, ...options })` entry points remain available. The `pc.indexes.create()` and `pc.indexes.configure(name, options)` methods accept the same legacy vector configuration.
 
@@ -17,6 +17,6 @@ New schema-based indexes use `schema` and `deployment`. Do not combine those opt
 
 Read capacity moves from `spec.serverless.readCapacity` or `spec.byoc.readCapacity` to the top-level request. Both the legacy `{ nodeType, manual: { replicas, shards } }` shape and the new `{ mode: 'Dedicated', dedicated: { nodeType, scaling: 'Manual', manual: { replicas, shards } } }` shape are accepted on legacy calls. An explicit top-level value overrides the spec's capacity. BYOC requires dedicated capacity.
 
-Existing pod indexes can still be configured with `podReplicas` and `podType`; these translate to `deployment.replicas` and `deployment.podType` without describing the index first. The 2026-07 API does not create new pod indexes.
+Rescale an existing pod index with `pc.indexes.configure(name, { deployment: { replicas, podType } })`. The deprecated `podReplicas` and `podType` options still work and send the same request, without describing the index first. The API does not create new pod indexes.
 
 Legacy metadata schemas cannot be translated to searchable document schemas. Metadata is indexed automatically. To restore a backup use `pc.backups.createIndex(backupId, { name })`. To have Pinecone embed text, declare `embed` or `sparseEmbed` on a `string` field in `pc.indexes.create`; `pc.indexes.createForModel({ name, model, field, deployment })` still creates a legacy integrated index. Converting an existing index through `configure({ embed })` is no longer supported.
