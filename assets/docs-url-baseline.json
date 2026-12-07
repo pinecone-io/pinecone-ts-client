@@ -289,6 +289,7 @@
     "documents/upgrading_v10-migration.html",
     "documents/upgrading_v10-migration.html#an-empty-is-rejected",
     "documents/upgrading_v10-migration.html#bulk-import-accepts-any-error-mode",
+    "documents/upgrading_v10-migration.html#creates-add-to-a-manual-block",
     "documents/upgrading_v10-migration.html#deprecated-model-modality-prefers-text",
     "documents/upgrading_v10-migration.html#legacy-can-be",
     "documents/upgrading_v10-migration.html#legacy-configure-accepts-any-pod-type",

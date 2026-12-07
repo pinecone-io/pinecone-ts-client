@@ -10,7 +10,10 @@ import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { pollUntilIndexIsReady } from '../../utils';
 
-import { normalizeReadCapacity, hoistManualShards } from './legacyTranslation';
+import {
+  normalizeReadCapacity,
+  hoistManualShardsForCreate,
+} from './legacyTranslation';
 import type { CreateIndexReadCapacity } from './legacyTypes';
 import type { IndexModel } from './listIndexes';
 import type { ReadCapacity, DeletionProtection, IndexMetric } from '../types';
@@ -161,7 +164,7 @@ export async function createIndexForModel(
     options;
   const createRequest = {
     ...rest,
-    readCapacity: hoistManualShards<RequestReadCapacity>(
+    readCapacity: hoistManualShardsForCreate<RequestReadCapacity>(
       normalizeReadCapacity(readCapacity),
     ),
   };

@@ -17,7 +17,7 @@ import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { pollUntilIndexIsReady } from '../../utils';
 import {
-  hoistManualShards,
+  hoistManualShardsForCreate,
   translateLegacyCreateOptions,
 } from './legacyTranslation';
 import type { LegacyCreateIndexOptions } from './legacyTypes';
@@ -332,7 +332,7 @@ export async function createIndex(
     const result = await api.createIndex({
       createIndexRequest: {
         ...createRequest,
-        readCapacity: hoistManualShards<RequestReadCapacity>(
+        readCapacity: hoistManualShardsForCreate<RequestReadCapacity>(
           createRequest.readCapacity,
         ),
       },

@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import * as ts from 'typescript';
 import { Pinecone } from '../../../index';
 import {
+  hoistManualShardsForCreate,
   specToDeployment,
   specToReadCapacity,
   legacyVectorSchema,
@@ -415,6 +416,52 @@ describe('legacy read capacity validation', () => {
         scaling: 'Manual',
         manual: { replicas: 0, shards: 1 },
       },
+    });
+  });
+});
+
+describe('hoistManualShardsForCreate', () => {
+  test.each([
+    [
+      'a bare manual block',
+      { nodeType: 'b1', shards: 1, manual: { replicas: 2 } },
+      { nodeType: 'b1', shards: 1, scaling: 'Manual', manual: { replicas: 2 } },
+    ],
+    [
+      'a 2026-07 manual block with shards',
+      { nodeType: 'b1', manual: { shards: 2, replicas: 3 } },
+      { nodeType: 'b1', shards: 2, scaling: 'Manual', manual: { replicas: 3 } },
+    ],
+    [
+      'a manual block holding only shards, so the API names the missing replicas',
+      { nodeType: 'b1', manual: { shards: 2 } },
+      { nodeType: 'b1', shards: 2, scaling: 'Manual', manual: {} },
+    ],
+  ])('adds scaling Manual to %s', (_name, dedicated, expected) => {
+    expect(
+      hoistManualShardsForCreate({ mode: 'Dedicated', dedicated }),
+    ).toEqual({ mode: 'Dedicated', dedicated: expected });
+  });
+  test.each([
+    [
+      'an explicit scaling',
+      {
+        nodeType: 'b1',
+        shards: 1,
+        scaling: 'Auto',
+        auto: { minReplicas: 1, maxReplicas: 2 },
+      },
+    ],
+    ['no manual block', { nodeType: 'b1', shards: 1 }],
+  ])('leaves %s alone', (_name, dedicated) => {
+    expect(
+      hoistManualShardsForCreate({ mode: 'Dedicated', dedicated }),
+    ).toEqual({ mode: 'Dedicated', dedicated });
+  });
+  test('passes through values that are not read capacity objects', () => {
+    expect(hoistManualShardsForCreate(undefined)).toBeUndefined();
+    expect(hoistManualShardsForCreate({ mode: 'OnDemand' })).toEqual({
+      mode: 'OnDemand',
     });
   });
 });

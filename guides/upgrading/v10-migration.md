@@ -95,6 +95,13 @@ JavaScript or through a type cast, also used to be sent as
 `{ mode: 'OnDemand' }` with the `dedicated` block dropped. It is now sent as
 `mode: 'Dedicated'` with the block intact.
 
+## Creates add `scaling: 'Manual'` to a manual block
+
+`pc.indexes.create`, `pc.indexes.createForModel`, and `pc.backups.createIndex`
+now add `scaling: 'Manual'` to a `dedicated.manual` block that has no
+`scaling`, as `pc.indexes.configure` already did. The API rejects a `manual`
+block without `scaling`, so these creates used to fail.
+
 ## Waiting for an index raises on a failed state
 
 `waitUntilReady` checks for `InitializationFailed` and `Failed` before it reads

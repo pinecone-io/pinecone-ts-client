@@ -198,6 +198,29 @@ export function hoistManualShards<T>(
 }
 
 /**
+ * Applies {@link hoistManualShards} to a create request. Like configure,
+ * create requests use `scaling: 'Manual'` when a legacy `manual` block omits
+ * the required `scaling` field.
+ *
+ * @internal
+ */
+export function hoistManualShardsForCreate<T>(
+  value: ReadCapacity | ReadCapacityPatch | T | undefined,
+): T | undefined {
+  if (
+    isObject(value) &&
+    isObject(value.dedicated) &&
+    value.dedicated.scaling === undefined &&
+    isObject(value.dedicated.manual)
+  )
+    return hoistManualShards<T>({
+      ...value,
+      dedicated: { ...value.dedicated, scaling: 'Manual' },
+    } as T);
+  return hoistManualShards<T>(value);
+}
+
+/**
  * {@link hoistManualShards} for a configure request, translating patches
  * written for 2026-07, where Manual was the only scaling mode. 2026-10 rejects
  * a `manual` block without `scaling` and a `manual` block without `replicas`.

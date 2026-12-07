@@ -6,7 +6,7 @@ import type {
 } from '../../pinecone-generated-ts-fetch/db_control';
 import {
   normalizeReadCapacity,
-  hoistManualShards,
+  hoistManualShardsForCreate,
 } from '../indexes/legacyTranslation';
 import type { CreateIndexReadCapacity } from '../indexes/legacyTypes';
 import type { ReadCapacity, DeletionProtection } from '../types';
@@ -79,7 +79,7 @@ export const createIndexFromBackup = async (
       'You must pass a non-empty string for `name` to create an index from a backup.',
     );
   }
-  const readCapacity = hoistManualShards<RequestReadCapacity>(
+  const readCapacity = hoistManualShardsForCreate<RequestReadCapacity>(
     normalizeReadCapacity(options.readCapacity),
   );
   try {
