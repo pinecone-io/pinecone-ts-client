@@ -257,7 +257,10 @@ export interface NativeCreateIndexOptions extends Omit<
   /** Whether to enable deletion protection. Defaults to `disabled`. */
   deletionProtection?: DeletionProtection;
   /**
-   * When true, polls until the index is ready before returning.
+   * When true, polls until the index is ready before returning. It does not
+   * wait for read capacity: with Dedicated capacity, `readCapacity.status.state`
+   * can still be `Migrating`, and a read capacity change made then fails with
+   * `PineconeConflictError`.
    */
   waitUntilReady?: boolean;
   /**

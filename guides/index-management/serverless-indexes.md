@@ -249,6 +249,8 @@ if (index.readCapacity?.mode === 'Dedicated') {
 
 Configuration changes are asynchronous. While `status.state` is `Scaling` or `Migrating`, another read capacity change fails with a `409`, raised as `PineconeConflictError`. Replica autoscaling changes the live replica count without leaving `Ready`. Use `pc.indexes.describe` to inspect the status.
 
+`waitUntilReady` waits for the index, not for its read capacity. An index created with Dedicated capacity can be ready while `readCapacity.status.state` is still `Migrating`, so a `configure` call made right after the create can fail with `PineconeConflictError`. Check `readCapacity.status.state` before changing the capacity.
+
 ## Metadata indexing for a namespace
 
 Legacy `spec.serverless.schema` metadata settings are not accepted by the 2026-07 create-index operation. For selective metadata indexing, create a namespace on an existing index with a namespace schema. This metadata schema is distinct from the index schema that declares vector or text fields.
