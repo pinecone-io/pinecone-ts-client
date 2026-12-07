@@ -135,6 +135,8 @@ file.
 
 Simply run `npm run test:unit` to run all unit tests.
 
+New index operations go under a resource property such as `index.documents`, not as new top-level methods on `Index`; `src/__tests__/indexClientMethods.test.ts` enforces this against an allowlist that only a code owner may extend.
+
 ### Integration tests
 
 Run `npm run test:integration:local` to run all integration tests against the Node.js runtime, or
