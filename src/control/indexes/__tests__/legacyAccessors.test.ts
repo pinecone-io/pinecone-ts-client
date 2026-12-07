@@ -280,6 +280,20 @@ describe('pure legacy index derivations', () => {
       }),
     );
   }
+  test('a response without deployment reports spec as unavailable, not a TypeError', () => {
+    const { deployment: _omitted, ...rest } = fixtures.classicDense;
+    void _omitted;
+    const model = rest as unknown as typeof fixtures.classicDense;
+    const result = deriveSpec(model);
+    expect(outcome(result)).toEqual(error('not-reported-by-api'));
+    expect(result).toMatchObject({
+      failure: {
+        detail: { property: 'spec', deploymentType: 'none reported' },
+      },
+    });
+    expect(() => decorateIndexModel(model).spec).toThrow(/has no `deployment`/);
+    expect(decorateIndexModel(model).dimension).toBe(1536);
+  });
   test('reserved co-reported sparse field does not make a classic dense index ambiguous', () => {
     expect([...RESERVED_VECTOR_FIELD_NAMES]).toEqual([
       '_values',

@@ -40,7 +40,7 @@ export interface DeriveFailure {
       /** Embedding model of a legacy integrated index. */
       model?: string;
     }>;
-    /** Deployment discriminator reported by the API. */
+    /** Deployment discriminator reported by the API, or `'none reported'` when the response has no deployment. */
     deploymentType: string;
     /** Index lifecycle state. */
     state: string;
@@ -291,7 +291,7 @@ const failure = (
               }
             : { name, ...field },
       ),
-      deploymentType: model.deployment.deploymentType,
+      deploymentType: model.deployment?.deploymentType ?? 'none reported',
       state: model.status.state,
     },
   },
@@ -376,7 +376,10 @@ export function deriveVectorType(
 export function deriveSpec(
   model: IndexModelData,
 ): Derived<DerivedLegacyIndexSpec> {
-  const deployment = model.deployment as IndexDeploymentRequest | PodDeployment;
+  const deployment = model.deployment as
+    IndexDeploymentRequest | PodDeployment | undefined;
+  if (deployment === null || typeof deployment !== 'object')
+    return failure(model, 'spec', 'not-reported-by-api');
   // Legacy spec.schema means MetadataSchema, not the searchable-field schema.
   // Never populate that similarly named field from model.schema.
   if (deployment.deploymentType === 'managed')
@@ -428,6 +431,11 @@ export function deriveEmbed(model: IndexModelData): Derived<LegacyIndexEmbed> {
 /** Explain an unavailable legacy property and show the response fields to inspect instead. */
 export function formatDeriveFailure({ reason, detail }: DeriveFailure): string {
   const prefix = `Cannot read \`${detail.property}\` from index ${JSON.stringify(detail.indexName)}: `;
+  if (detail.property === 'spec')
+    return (
+      prefix +
+      `the response has no \`deployment\`, so there is no legacy spec to build. Describe the index again with \`await pc.indexes.describe(${JSON.stringify(detail.indexName)})\`, and read \`deployment\` and \`readCapacity\` directly.`
+    );
   if (reason === 'still-initializing')
     return (
       prefix +

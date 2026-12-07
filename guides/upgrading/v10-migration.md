@@ -188,6 +188,13 @@ A namespace that an alias points at cannot be deleted: `index.namespaces.delete`
 `PineconeBadRequestError` with `reason` `NAMESPACE_TARGETED_BY_ALIAS`.
 See [Namespaces](../data-operations/namespaces.md#namespace-aliases).
 
+## The legacy spec view reports a missing deployment
+
+Reading the deprecated `index.spec` on a response that has no `deployment` used
+to throw a `TypeError`. It now throws `PineconeIndexPropertyError` with
+`property` set to `'spec'`, like the other legacy views. Read `deployment` and
+`readCapacity` directly instead.
+
 ## Deprecated model modality prefers text
 
 `modality` reads `'text'` when `modalities` lists it, otherwise the only entry,
