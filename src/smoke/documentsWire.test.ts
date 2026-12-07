@@ -1,5 +1,6 @@
 import { Index, Pinecone, SearchDocumentsOptions } from '../index';
 import {
+  PineconeArgumentError,
   PineconeBadRequestError,
   PineconeMaxRetriesExceededError,
   PineconeUnmappedHttpError,
@@ -285,4 +286,30 @@ test.each(
     score_by: wire,
     top_k: 3,
   });
+});
+
+test('rejects rank fusion a caller casts in, without sending a request', async () => {
+  const transport = jest.fn();
+  const options = {
+    scoreBy: [
+      { type: 'text', fields: ['title'], query: 'Hello' },
+      { type: 'query_string', query: 'title:Hello' },
+    ],
+    topK: 3,
+    fusion: { type: 'rrf' },
+  } as unknown as SearchDocumentsOptions;
+  const result = client(transport).searchDocuments(options);
+  await expect(result).rejects.toBeInstanceOf(PineconeArgumentError);
+  await expect(result).rejects.toThrow('`fusion`');
+  expect(transport).not.toHaveBeenCalled();
+});
+
+test('rejects rank fusion in SearchDocumentsOptions at compile time', () => {
+  const options: SearchDocumentsOptions = {
+    scoreBy: [{ type: 'text', fields: ['title'], query: 'Hello' }],
+    topK: 3,
+    // @ts-expect-error fusion is not available on this release
+    fusion: { type: 'rrf' },
+  };
+  expect(options.topK).toBe(3);
 });

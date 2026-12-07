@@ -1,7 +1,7 @@
 import type {
   DocumentOperationsApi,
+  DocumentSearchUsage,
   SearchDocumentsRequest,
-  SearchDocumentsResult as SearchDocumentsResponse,
   SparseValues,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import {
@@ -12,11 +12,37 @@ import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 
 export type {
-  DocumentSearchMatch,
-  SearchDocumentsResult as SearchDocumentsResponse,
   DocumentSearchUsage,
   SparseValues,
 } from '../../pinecone-generated-ts-fetch/db_data';
+
+// The generated match and result types are not re-exported: their TSDoc
+// describes request options this release does not offer.
+/** A document returned by a search: its `_id`, its `_score`, and the fields named in `includeFields`. */
+export interface DocumentSearchMatch {
+  /** The fields named in `includeFields`, keyed by field name. */
+  [key: string]: any;
+  /** The unique identifier of the matched document. */
+  _id: string;
+  /**
+   * The similarity score of the matched document. `null` when the score is not a finite number, which can happen for
+   * dense vectors of very large magnitude.
+   */
+  _score: number | null;
+}
+
+/** The result of a document search. */
+export interface SearchDocumentsResponse {
+  /** The matching documents, ordered from most to least similar. */
+  matches: Array<DocumentSearchMatch>;
+  /**
+   * The namespace that served the search: the request's namespace, or the alias's target namespace when the request
+   * named a namespace alias.
+   */
+  namespace: string;
+  /** The read units and, when applicable, the embedding tokens and egress bytes the search consumed. */
+  usage: DocumentSearchUsage;
+}
 
 /**
  * A scoring method that defines how documents are scored against a query.
@@ -65,17 +91,29 @@ export interface DocumentScoringMethod {
   parameters?: Record<string, unknown>;
 }
 
+// Written out rather than derived from the generated SearchDocumentsRequest,
+// which carries request options this release does not offer.
 /** Options for searching documents in a namespace. */
-export interface SearchDocumentsOptions extends Omit<
-  SearchDocumentsRequest,
-  'scoreBy'
-> {
+export interface SearchDocumentsOptions {
   /**
    * The scoring clauses that rank documents. One clause of any type is always valid. Several clauses can be combined
    * only when every clause is `text` or `query_string`; a `dense_vector`, `sparse_vector`, `embed`, or `sparse_embed`
    * clause must be the only clause.
    */
   scoreBy: Array<DocumentScoringMethod>;
+  /** The number of top-ranked documents to return. */
+  topK: number;
+  /**
+   * The document fields to return on each match alongside `_id` and `_score`; when omitted or empty, no fields are
+   * returned. Pass `["*"]` to return every field. A name the schema doesn't declare is read as a metadata key, and
+   * returns nothing for documents without that key.
+   *
+   * Naming a field whose schema sets `store_text: false` is rejected with `400`, since its text is not stored; `["*"]`
+   * leaves such fields out.
+   */
+  includeFields?: Array<string>;
+  /** A metadata filter expression to restrict the documents searched. */
+  filter?: object;
 }
 
 const DocumentScoringMethodToJSON = (value: DocumentScoringMethod) => ({
@@ -98,6 +136,14 @@ export const searchDocuments = async (
       'You must pass a non-empty `scoreBy` array to searchDocuments.',
     );
   }
+  // `fusion` is not part of SearchDocumentsOptions, but a cast or untyped
+  // caller can still pass it. Dropping it would silently turn a fused search
+  // into an unfused one, so refuse it instead.
+  if ((options as { fusion?: unknown }).fusion !== undefined) {
+    throw new PineconeArgumentError(
+      'The `fusion` option is not supported by searchDocuments in this release of the SDK. Remove `fusion` from the search options.',
+    );
+  }
   if (options.topK == null || options.topK < 1) {
     throw new PineconeArgumentError(
       '`topK` must be a positive integer of at least 1.',
@@ -107,11 +153,12 @@ export const searchDocuments = async (
   // that don't belong to the clause's type, so `score_by` is swapped into the
   // body after it runs to let the API validate clauses as sent.
   const scoreBy = options.scoreBy.map(DocumentScoringMethodToJSON);
+  const request: SearchDocumentsRequest = { ...options, scoreBy: [] };
   try {
     return await api.searchDocuments(
       {
         namespace,
-        searchDocumentsRequest: { ...options, scoreBy: [] },
+        searchDocumentsRequest: request,
         xPineconeApiVersion: X_PINECONE_API_VERSION,
       },
       async ({ init }) => ({

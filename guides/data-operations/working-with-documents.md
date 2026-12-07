@@ -293,7 +293,7 @@ const results = await vectorDocumentIndex.documents.search({
 });
 ```
 
-Each vector scoring clause targets exactly one field and must be the only clause in `scoreBy`. The API does not combine vector and text clauses, or dense and sparse clauses, in one search request. Document search accepts query vector values; it has no query-by-ID form. A clause can name its field as `field: 'embedding'` or as the one-element `fields: ['embedding']`; the two are equivalent.
+Each vector scoring clause targets exactly one field and must be the only clause in `scoreBy`, so one search request can't combine vector and text clauses, or dense and sparse clauses. Document search accepts query vector values; it has no query-by-ID form. A clause can name its field as `field: 'embedding'` or as the one-element `fields: ['embedding']`; the two are equivalent.
 
 ## Integrated embedding
 
