@@ -232,6 +232,10 @@ export class Indexes {
    * @returns The index configuration, host, schema, and current status.
    * @throws {@link Errors.PineconeArgumentError} when the index name is empty.
    *
+   * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
+   *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the index uses features this
+   *   SDK's API version can't represent.
+   *
    * @example
    * ```typescript
    * import { Pinecone } from '@pinecone-database/pinecone';
@@ -285,6 +289,10 @@ export class Indexes {
    * @param options - The settings to change; provide at least one field.
    * @returns The updated index configuration and status.
    * @throws {@link Errors.PineconeArgumentError} when the name is empty or no configuration field is provided.
+   *
+   * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
+   *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the index uses features this
+   *   SDK's API version can't represent.
    *
    * @example
    * ```typescript

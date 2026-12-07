@@ -53,6 +53,10 @@ export class Collections {
    * @returns The collection metadata and status; check {@link Collections.describe} for readiness.
    * @throws {@link Errors.PineconeArgumentError} when the collection name or source is empty.
    *
+   * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
+   *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the source index uses features this
+   *   SDK's API version can't represent.
+   *
    * @example
    * ```typescript
    * import { Pinecone } from '@pinecone-database/pinecone';

@@ -145,6 +145,8 @@ An error built from an API response is a `PineconeApiError`. It carries the HTTP
 
 `details` is kept only when the response sends a JSON object; any other shape reads `undefined`.
 
+The SDK preserves the API's snake_case keys in `details`. For example, a `RESOURCE_INCOMPATIBLE_WITH_API_VERSION` error can carry `details.minimum_api_version`. The matching entry in a list's `incompatibleIndexes` uses `minimumApiVersion`.
+
 Vector, namespace, and bulk import operations answer with a `google.rpc.Status` body (a numeric gRPC `code`, a `message`, and a `details` list) instead of an `error` object. For those, `code` is the gRPC code's name, such as `ALREADY_EXISTS` for 6 or `FAILED_PRECONDITION` for 9, and `reason` and `details` are the `reason` and `metadata` of the list's first `google.rpc.ErrorInfo` entry. For example, `index.namespaces.create` with a name an alias already holds raises `PineconeConflictError` with `reason` `NAME_IN_USE_BY_ALIAS`, and `index.namespaces.delete` on a namespace an alias points at raises `PineconeBadRequestError` with `status` 400, `code` `FAILED_PRECONDITION`, and `reason` `NAMESPACE_TARGETED_BY_ALIAS`. The class follows the HTTP status, not `code`.
 
 Each of `code`, `reason`, and `details` is `undefined` when the response doesn't carry it. A `reason` that `Errors.ErrorReason` doesn't list still arrives as a plain string, because the API can add reasons at any time, so treat an unknown reason as if there were none and act on `code`.

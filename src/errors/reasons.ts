@@ -26,10 +26,14 @@
 export const ErrorReason = {
   /**
    * With code `FAILED_PRECONDITION` and status 412: the call names an index,
-   * collection, backup, or restore job that uses features this SDK's API
-   * version can't represent. Retrying with the same API version fails.
+   * collection, backup, backup schedule, or restore job that uses features
+   * this SDK's API version can't represent. Retrying with the same API version
+   * fails.
+   *
    * `details` can carry `api_version`, `minimum_api_version`, and
-   * `preview_api_version`.
+   * `preview_api_version` with the API's snake_case keys. The API omits
+   * versions it doesn't set. For an index opened by name with `pc.index`,
+   * pass its `host` instead.
    */
   RESOURCE_INCOMPATIBLE_WITH_API_VERSION:
     'RESOURCE_INCOMPATIBLE_WITH_API_VERSION',

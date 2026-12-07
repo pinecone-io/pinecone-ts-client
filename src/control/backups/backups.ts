@@ -168,6 +168,10 @@ export class Backups {
    * @throws {@link Errors.PineconeArgumentError} when the backup ID or new index name is empty, or when
    *   `deployment.deploymentType` is not `managed` or `byoc`.
    *
+   * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
+   *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the backup uses features this
+   *   SDK's API version can't represent.
+   *
    * @example
    * ```typescript
    * import { Pinecone } from '@pinecone-database/pinecone';
