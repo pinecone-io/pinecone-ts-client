@@ -448,12 +448,29 @@ export function formatDeriveFailure({ reason, detail }: DeriveFailure): string {
         : reason === 'not-reported-by-api'
           ? 'the API does not report this property on the semantic_text field of a legacy integrated index.'
           : 'this Documents API index shape has no equivalent legacy property; this shape did not exist before 2026-07.';
+  // Getters return undefined when an unknown type could hold the value, so
+  // here an unknown type is only noted, never blamed for the failure.
+  const unrecognized =
+    reason === 'novel-shape'
+      ? detail.fields
+          .filter(
+            (field) =>
+              field.type !== 'untyped legacy field' &&
+              !KNOWN_FIELD_TYPES.has(field.type),
+          )
+          .map((field) => JSON.stringify(field.name))
+      : [];
+  const note = unrecognized.length
+    ? ` This SDK version does not recognize the type of ${unrecognized.join(', ')}.`
+    : '';
   const model = detail.fields.find((field) => field.model)?.model;
   const next =
     reason === 'not-reported-by-api' && model
       ? `Look up the model with \`await pc.inference.getModel(${JSON.stringify(model)})\`.`
       : 'Inspect the field you need with `Object.entries(index.schema.fields)`.';
-  return prefix + `${explanation} Its schema declares: ${fields}. ${next}`;
+  return (
+    prefix + `${explanation} Its schema declares: ${fields}.${note} ${next}`
+  );
 }
 /** @deprecated Use LegacyIndexSpec or the deployment response. */
 export type IndexModelSpec = LegacyIndexSpec;

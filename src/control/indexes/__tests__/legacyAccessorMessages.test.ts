@@ -15,6 +15,23 @@ describe('legacy property guidance', () => {
       'Cannot read `dimension` from index "test-index": this Documents API index shape has no equivalent legacy property; this shape did not exist before 2026-07. Its schema declares: "keywords" (sparse_vector). Inspect the field you need with `Object.entries(index.schema.fields)`.',
     );
   });
+  test('notes an unrecognized non-vector field type without blaming it', () => {
+    const model = {
+      ...fixtures.fullTextOnly,
+      schema: {
+        fields: {
+          body: fixtures.fullTextOnly.schema.fields.body,
+          published: { type: 'date' },
+        },
+      },
+    } as never;
+    const result = deriveDimension(model);
+    if (result.outcome !== 'error')
+      throw new Error('Expected an unavailable dimension');
+    expect(formatDeriveFailure(result.failure)).toBe(
+      'Cannot read `dimension` from index "test-index": this Documents API index shape has no equivalent legacy property; this shape did not exist before 2026-07. Its schema declares: "body" (string), "published" (date). This SDK version does not recognize the type of "published". Inspect the field you need with `Object.entries(index.schema.fields)`.',
+    );
+  });
   test('shows model lookup when model information is not reported', () => {
     const result = deriveDimension(fixtures.integratedNoMetric);
     if (result.outcome !== 'error')
