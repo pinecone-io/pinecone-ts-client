@@ -96,7 +96,7 @@ await index.namespaces.delete('ns1');
 
 > **Warning:** Deleting a namespace is a permanent operation and will delete all documents or vectors within that namespace.
 
-A namespace that a namespace alias points at cannot be deleted. The request fails with `PineconeFailedPreconditionError` and `reason` `NAMESPACE_TARGETED_BY_ALIAS`; update or delete the alias first with `index.namespaceAliases`.
+A namespace that a namespace alias points at cannot be deleted. The request fails with `PineconeBadRequestError` (status 400, `code` `FAILED_PRECONDITION`) and `reason` `NAMESPACE_TARGETED_BY_ALIAS`; update or delete the alias first with `index.namespaceAliases`.
 
 ## Namespace aliases
 

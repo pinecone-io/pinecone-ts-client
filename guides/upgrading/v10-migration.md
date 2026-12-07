@@ -137,5 +137,5 @@ await index.namespaceAliases.update({
 ```
 
 A namespace that an alias points at cannot be deleted: `index.namespaces.delete` raises
-`PineconeFailedPreconditionError` with `reason` `NAMESPACE_TARGETED_BY_ALIAS`.
+`PineconeBadRequestError` with `reason` `NAMESPACE_TARGETED_BY_ALIAS`.
 See [Namespaces](../data-operations/namespaces.md#namespace-aliases).
