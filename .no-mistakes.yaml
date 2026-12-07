@@ -1,0 +1,5 @@
+# no-mistakes repository settings. pr.template and pr.publish_intent are read
+# only from the default branch, so edits take effect after they merge to main.
+pr:
+  template: .github/no-mistakes-pr-template.md
+  publish_intent: false
