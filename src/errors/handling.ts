@@ -81,6 +81,9 @@ export const handleApiError = async (
       status: responseError.response.status,
       url: responseError.response.url || url,
       message: message,
+      // A plain-text body is the message itself; keep the body only when it
+      // holds more, so the 5xx and unmapped messages can show the rest.
+      ...(body !== rawMessage ? { body } : {}),
       ...apiErrorFieldsFromBody(body),
     });
   } else if (e instanceof BasePineconeError) {

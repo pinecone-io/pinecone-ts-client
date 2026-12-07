@@ -185,6 +185,9 @@ const maxRetriesExceededFromResponse = async (
   try {
     const body = await response.text();
     lastFailure.message = messageFromBody(body);
+    if (body !== lastFailure.message) {
+      lastFailure.body = body;
+    }
     Object.assign(lastFailure, apiErrorFieldsFromBody(body));
   } catch {
     // An unreadable body must not hide the status: report it without the

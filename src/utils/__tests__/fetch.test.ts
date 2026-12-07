@@ -179,6 +179,17 @@ describe('getFetch', () => {
       },
     );
 
+    test('shows a JSON body that holds more than the message on the cause', async () => {
+      const body = JSON.stringify({
+        error: { code: 'UNKNOWN', message: 'srv', details: { trace: 't1' } },
+        status: 500,
+      });
+      const error = await exhaust(() => new Response(body, { status: 500 }));
+
+      expect(error).toBeInstanceOf(PineconeMaxRetriesExceededError);
+      expect(error.cause.message).toContain(`Body: ${body}`);
+    });
+
     test('keeps a non-JSON body as the message, with an unmapped cause', async () => {
       const error = await exhaust(
         () => new Response('<html>Bad Gateway</html>', { status: 502 }),
