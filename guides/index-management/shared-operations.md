@@ -42,6 +42,8 @@ The same applies to every list call: `pc.collections.list()` reports `incompatib
 
 The first time in a process that a list response includes incompatible resources of a kind (indexes, collections, backups, restore jobs or backup schedules), the SDK logs one `console.warn` for that kind. To silence it, set the `PINECONE_SUPPRESS_INCOMPATIBLE_WARNING` environment variable to any non-empty value before the list call. To work with these resources, upgrade the SDK, or describe them with the API version they name.
 
+To use an incompatible index for data operations, pass its host with `pc.index({ name, host })`. Looking up the host by name raises `PineconeFailedPreconditionError` with the reason `RESOURCE_INCOMPATIBLE_WITH_API_VERSION` and a message that tells you to pass the host.
+
 ## Describe an index
 
 You can fetch the description of any index by name using `pc.indexes.describe`. The 2026-07 response carries field definitions under `schema` and hosting settings under `deployment`:

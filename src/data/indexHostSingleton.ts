@@ -2,8 +2,27 @@ import type { PineconeConfiguration } from './vectors/types';
 import type { IndexName } from '../control/types';
 import { indexOperationsBuilder } from '../control/indexOperationsBuilder';
 import { describeIndex } from '../control/indexes/describeIndex';
-import { PineconeUnableToResolveHostError } from '../errors';
+import {
+  ErrorReason,
+  PineconeApiError,
+  PineconeUnableToResolveHostError,
+} from '../errors';
 import { normalizeUrl } from '../utils';
+
+// An index this API version can't describe is still served by the data plane,
+// but its list entry carries no host, so the host has to come from the caller.
+const withHostHint = (error: unknown, indexName: IndexName): unknown => {
+  if (
+    error instanceof PineconeApiError &&
+    error.reason === ErrorReason.RESOURCE_INCOMPATIBLE_WITH_API_VERSION
+  ) {
+    error.message =
+      `${error.message} This API version can't look up the host of index ` +
+      `'${indexName}', so pass the host yourself: ` +
+      `pc.index({ name: '${indexName}', host: '<index host>' }).`;
+  }
+  return error;
+};
 
 // We use describeIndex to retrieve the data plane url (host) for a given API key
 // and index. We only ever want to call describeIndex a maximum of once per API key
@@ -16,7 +35,12 @@ export const IndexHostSingleton = (function () {
     indexName: IndexName,
   ): Promise<string> => {
     const indexOperationsApi = indexOperationsBuilder(config);
-    const describeResponse = await describeIndex(indexOperationsApi, indexName);
+    const describeResponse = await describeIndex(
+      indexOperationsApi,
+      indexName,
+    ).catch((error: unknown) => {
+      throw withHostHint(error, indexName);
+    });
     const host = describeResponse.host;
     const privateHost = describeResponse.privateHost;
 

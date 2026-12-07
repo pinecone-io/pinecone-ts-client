@@ -276,3 +276,65 @@ describe('incompatible resources through the public client', () => {
     );
   });
 });
+
+describe('an index opened by name that this API version cannot describe', () => {
+  const refusal = (reason?: string) => ({
+    error: {
+      code: 'FAILED_PRECONDITION',
+      ...(reason ? { reason } : {}),
+      message:
+        "Index 'hidden' uses features that API version 2026-10 can't represent.",
+      details: { api_version: '2026-10', preview_api_version: '2026-01.alpha' },
+    },
+    status: 412,
+  });
+
+  const clientRefusing = (body: unknown) => {
+    const paths: string[] = [];
+    const pc = new Pinecone({
+      apiKey: 'incompatible-host-key',
+      controllerHostUrl: control,
+      maxRetries: 0,
+      fetchApi: async (input: RequestInfo | URL) => {
+        paths.push(new URL(String(input)).pathname);
+        return new Response(JSON.stringify(body), {
+          status: 412,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    });
+    return { pc, paths };
+  };
+
+  test('raises the 412 with a message that says to pass the host', async () => {
+    const { pc, paths } = clientRefusing(
+      refusal('RESOURCE_INCOMPATIBLE_WITH_API_VERSION'),
+    );
+    const error = await pc
+      .index({ name: 'hidden' })
+      .upsert({ records: [{ id: '1', values: [1] }] })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Errors.PineconeFailedPreconditionError);
+    const refused = error as Errors.PineconeFailedPreconditionError;
+    expect(refused.reason).toBe('RESOURCE_INCOMPATIBLE_WITH_API_VERSION');
+    expect(refused.details).toEqual({
+      api_version: '2026-10',
+      preview_api_version: '2026-01.alpha',
+    });
+    expect(refused.message).toContain("can't represent");
+    expect(refused.message).toContain(
+      "pc.index({ name: 'hidden', host: '<index host>' })",
+    );
+    expect(paths).toEqual(['/indexes/hidden']);
+  });
+
+  test('another 412 keeps its own message', async () => {
+    const { pc } = clientRefusing(refusal());
+    const error = await pc
+      .index({ name: 'other-412' })
+      .upsert({ records: [{ id: '1', values: [1] }] })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Errors.PineconeFailedPreconditionError);
+    expect((error as Error).message).not.toContain('host');
+  });
+});
