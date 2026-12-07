@@ -239,9 +239,9 @@ await pc.indexes.configure('dedicated-index', {
 const index = await pc.indexes.describe('autoscaled-index');
 if (index.readCapacity?.mode === 'Dedicated') {
   const { dedicated, status } = index.readCapacity;
-  if (dedicated.scaling === 'Auto' && dedicated.auto) {
+  if (dedicated?.scaling === 'Auto' && dedicated.auto) {
     console.log(
-      `${status.currentReplicas} replicas per shard (${dedicated.auto.minReplicas} to ${dedicated.auto.maxReplicas})`,
+      `${status?.currentReplicas} replicas per shard (${dedicated.auto.minReplicas} to ${dedicated.auto.maxReplicas})`,
     );
   }
 }

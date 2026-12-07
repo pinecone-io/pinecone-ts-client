@@ -229,13 +229,22 @@ export type ResponseStringField = Pick<
  * The read capacity of an index. Check `mode` to reach the dedicated
  * configuration.
  *
+ * The type lists only the modes this SDK version knows, so that checking
+ * `mode` narrows to the right shape. At runtime the API may report a newer
+ * mode, which is passed through as reported, and a response may lack the
+ * `dedicated` or `status` block. Code that must not break on those cases
+ * should compare `mode` as a string and guard both blocks:
+ *
  * ```typescript
  * import { Pinecone } from '@pinecone-database/pinecone';
  *
  * const pc = new Pinecone();
  * const index = await pc.indexes.describe('product-catalog');
- * if (index.readCapacity?.mode === 'Dedicated') {
- *   console.log(index.readCapacity.dedicated?.nodeType);
+ * const capacity = index.readCapacity;
+ * if (capacity?.mode === 'Dedicated') {
+ *   console.log(capacity.dedicated?.nodeType, capacity.status?.state);
+ * } else if (capacity && (capacity.mode as string) !== 'OnDemand') {
+ *   console.log(`Read capacity mode ${capacity.mode} is newer than this SDK.`);
  * }
  * ```
  *
