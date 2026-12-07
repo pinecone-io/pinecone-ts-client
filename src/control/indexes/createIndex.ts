@@ -151,7 +151,7 @@ export type FullTextSearchStringField = StringField & {
  * whose `includeFields` names it is rejected with a `400`, and `['*']` leaves
  * it out.
  *
- * Each value is at most 100 KB; when the text is stored, the full-text limit
+ * Each value has a size limit; when the text is stored, the full-text limit
  * of 10,000 tokens per value also applies. An upsert or update request against
  * an index with integrated embedding carries at most 96 documents.
  *

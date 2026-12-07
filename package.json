@@ -42,7 +42,8 @@
     "docs:render": "typedoc",
     "docs:links:test": "node --test assets/docs-validation.test.mjs assets/docs-links.test.mjs",
     "docs:links:check": "node assets/docs-links.mjs check",
-    "docs:links:update": "node assets/docs-links.mjs update"
+    "docs:links:update": "node assets/docs-links.mjs update",
+    "docs:prose": "vale --config .vale/docs.ini README.md MIGRATION.md $(git ls-files 'guides/*.md' 'src/*.ts' ':!:src/pinecone-generated-ts-fetch' ':(exclude,glob)src/**/__tests__/**' ':!:src/smoke' ':!:src/integration')"
   },
   "engines": {
     "node": ">=22.0.0"

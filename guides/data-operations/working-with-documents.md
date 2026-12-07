@@ -65,7 +65,7 @@ const result = await index.documents.upsert({
 console.log(result.upsertedCount);
 ```
 
-Use upsert to write documents and `index.documents.update` for partial changes. Keep requests within the Documents API's 2 MB document and request limits; each full-text-search field value is limited to 100 KB and 10,000 tokens. An index with [integrated embedding](#integrated-embedding) accepts at most 96 documents per request.
+Use upsert to write documents and `index.documents.update` for partial changes. Keep requests within the Documents API's document and request size limits; each full-text-search field value also has size and token limits. An index with [integrated embedding](#integrated-embedding) accepts fewer documents per request than other indexes.
 
 Writes become visible to reads and search asynchronously. `waitUntilReady` waits for index creation, not for later writes to become searchable. If your workflow needs to search immediately after a write, poll the intended search with a bounded timeout until the expected document appears. A successful fetch alone does not establish search readiness.
 
@@ -407,7 +407,7 @@ An index has one dense slot and one sparse slot: at most one field can be a `den
 
 ### Stored text
 
-By default the field's text is stored, and stored text is always indexed for full-text search. A field that declares only `embed` therefore also supports `text` and `query_string` clauses, and describe reports `fullTextSearch` with default settings. Each value is at most 100 KB, and stored text is also subject to the full-text limit of 10,000 tokens per value.
+By default the field's text is stored, and stored text is always indexed for full-text search. A field that declares only `embed` therefore also supports `text` and `query_string` clauses, and describe reports `fullTextSearch` with default settings. Each value has a size limit, and stored text is also subject to the full-text limit of 10,000 tokens per value.
 
 Set `storeText: false` to embed the text without storing it, for example to save space on a field you only search by similarity, or to keep sensitive text out of Pinecone:
 

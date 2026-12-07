@@ -1,0 +1,29 @@
+name: SDK Prose
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  # An ordinary description or title edit must not cancel an SDK audit.
+  group: sdk-prose-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && !github.event.changes.base && 'metadata' || 'source' }}
+  cancel-in-progress: true
+
+jobs:
+  sdk:
+    # Give skipped metadata runs their own check name so they cannot mask an SDK result.
+    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'SDK prose metadata edit' || 'SDK documentation prose (Vale)' }}
+    if: github.event.action != 'edited' || github.event.changes.base
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-runtime
+      - uses: ./.github/actions/setup-vale
+      - name: Lint SDK prose
+        run: npm run docs:prose
