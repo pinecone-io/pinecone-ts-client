@@ -73,6 +73,10 @@ export class Backups {
    * @param options - Pagination settings; set `includeDeleted` to include backups of deleted indexes with this name.
    * @returns The backups in `data`; pass `pagination.next` as `paginationToken` to fetch the next page.
    * Backups this SDK's API version cannot represent are listed in `incompatibleData` instead.
+   * A page's `data` can be short or empty while `pagination.next` is set,
+   * because incompatible entries take page slots, so keep paging until
+   * `pagination.next` is absent. `incompatibleData` holds only this page's
+   * entries.
    * @throws {@link Errors.PineconeArgumentError} when the index name is empty.
    *
    * @example
@@ -99,6 +103,10 @@ export class Backups {
    * @param options - Page size and continuation token. Omit to fetch the first page with the default size.
    * @returns The backups in `data`; pass `pagination.next` as `paginationToken` to fetch the next page.
    * Backups this SDK's API version cannot represent are listed in `incompatibleData` instead.
+   * A page's `data` can be short or empty while `pagination.next` is set,
+   * because incompatible entries take page slots, so keep paging until
+   * `pagination.next` is absent. `incompatibleData` holds only this page's
+   * entries.
    *
    * @example
    * ```typescript
