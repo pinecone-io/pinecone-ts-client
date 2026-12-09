@@ -111,7 +111,10 @@ export type QueryResponse<T extends RecordMetadata = RecordMetadata> = {
   /** The query results sorted by similarity */
   matches: Array<ScoredPineconeRecord<T>>;
 
-  /** The namespace where the query was executed. */
+  /**
+   * The namespace that served the query. When the request named a namespace
+   * alias, this is the alias's target namespace.
+   */
   namespace: string;
 
   /** The usage information for the query operation. */
@@ -217,7 +220,7 @@ export class QueryCommand<T extends RecordMetadata = RecordMetadata> {
 
     return {
       matches: matches as Array<ScoredPineconeRecord<T>>,
-      namespace,
+      namespace: results.namespace ?? namespace,
       ...(results.usage && { usage: results.usage }),
     };
   }
