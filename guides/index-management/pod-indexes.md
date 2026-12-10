@@ -1,6 +1,7 @@
 # Pod Indexes
 
-The 2026-07 API supports managing existing pod-based indexes, but does not support creating new pod deployments or creating an index from a collection. Use an existing pod index for the operations below. For new indexes, see [Serverless Indexes](./serverless-indexes.md).
+Use this SDK to manage existing pod-based indexes. New pod deployments and collection-to-index creation are unavailable.
+For new indexes, see [Serverless Indexes](./serverless-indexes.md).
 
 ## Describe an existing pod index
 
@@ -32,4 +33,4 @@ See [Scaling pod-based indexes](https://docs.pinecone.io/guides/indexes/pods/sca
 
 ## Collections and other operations
 
-You can still create and manage [collections](./collections.md) from existing pod indexes. The 2026-07 API does not offer collection-to-index restoration. See [common operations](./shared-operations.md) for configuring tags and deletion protection, listing, describing, and deleting existing indexes.
+You can still create and manage [collections](./collections.md) from existing pod indexes. To restore an index from a snapshot, use an eligible backup. See [common operations](./shared-operations.md) for configuring tags and deletion protection, listing, describing, and deleting existing indexes.

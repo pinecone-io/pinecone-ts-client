@@ -46,7 +46,7 @@ To use an incompatible index for data operations, pass its host with `pc.index({
 
 ## Describe an index
 
-You can fetch the description of any index by name using `pc.indexes.describe`. The 2026-07 response carries field definitions under `schema` and hosting settings under `deployment`:
+You can fetch the description of any index by name using `pc.indexes.describe`. The response includes field definitions under `schema` and hosting settings under `deployment`:
 
 ```typescript
 import { Pinecone } from '@pinecone-database/pinecone';

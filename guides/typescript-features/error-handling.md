@@ -192,7 +192,9 @@ import { Pinecone, Errors } from '@pinecone-database/pinecone';
 function isServerError(error: unknown): boolean {
   return (
     error instanceof Errors.PineconeInternalServerError ||
-    error instanceof Errors.PineconeUnavailableError
+    error instanceof Errors.PineconeNotImplementedError ||
+    error instanceof Errors.PineconeUnavailableError ||
+    (error instanceof Errors.PineconeUnmappedHttpError && error.status >= 500)
   );
 }
 
@@ -269,7 +271,7 @@ await index.upsert({
 
 The client retries 5xx responses. Which error you get when a 5xx persists depends on `maxRetries`:
 
-- With `maxRetries: 0` nothing is retried, so the response raises its status class: `Errors.PineconeInternalServerError` for 500, `Errors.PineconeUnavailableError` for 503, and `Errors.PineconeUnmappedHttpError` for other 5xx statuses. The message carries the status, the request URL and the server's message, followed by `Body:` and the raw response body when the body holds more than that message.
+- With `maxRetries: 0` nothing is retried, so the response raises its status class: `Errors.PineconeInternalServerError` for 500, `Errors.PineconeNotImplementedError` for 501, `Errors.PineconeUnavailableError` for 503, and `Errors.PineconeUnmappedHttpError` for other 5xx statuses. The message carries the status, the request URL and the server's message, followed by `Body:` and the raw response body when the body holds more than that message.
 - When retries run out, the client raises `Errors.PineconeMaxRetriesExceededError`. Its message names the last status and the server's message, its `status` property holds that status, and its `cause` holds the status class error for that last response. Its `code`, `reason`, and `details` repeat the cause's, so a handler reads them the same way whatever `maxRetries` is.
 
 ```typescript
