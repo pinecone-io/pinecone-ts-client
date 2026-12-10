@@ -26,13 +26,14 @@ describe('describeIndex', () => {
       },
       schema: { fields: {} },
       deletionProtection: 'disabled',
+      tags: null,
     };
     request.mockResolvedValue(response);
     await expect(describeIndex(api, 'index')).resolves.toBe(response);
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith({
       indexName: 'index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   test('maps response errors with operation context', async () => {
@@ -49,7 +50,7 @@ describe('describeIndex', () => {
     );
   });
   test('wraps network failures', async () => {
-    request.mockRejectedValue(new Error('offline'));
+    request.mockRejectedValue(new TypeError('fetch failed'));
     await expect(describeIndex(api, 'index')).rejects.toThrow(
       PineconeConnectionError,
     );

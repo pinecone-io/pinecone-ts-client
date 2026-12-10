@@ -4,6 +4,7 @@ import type {
 } from '../../pinecone-generated-ts-fetch/db_control';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
 import { handleApiError } from '../../errors/handling';
+import { withIncompatibleResources } from '../incompatibleResources';
 
 export type { RestoreJobList } from '../../pinecone-generated-ts-fetch/db_control';
 
@@ -31,11 +32,20 @@ export const listRestoreJobs = async (
   options?: ListRestoreJobsOptions,
 ): Promise<RestoreJobList> => {
   try {
-    return await api.listRestoreJobs({
-      limit: options?.limit,
-      paginationToken: options?.paginationToken,
-      xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    return withIncompatibleResources(
+      await api.listRestoreJobs({
+        limit: options?.limit,
+        paginationToken: options?.paginationToken,
+        xPineconeApiVersion: X_PINECONE_API_VERSION,
+      }),
+      {
+        label: 'RestoreJobList',
+        kind: 'restore jobs',
+        itemsField: 'data',
+        incompatibleField: 'incompatibleData',
+        idField: 'restoreJobId',
+      },
+    );
   } catch (e) {
     throw await handleApiError(
       e,

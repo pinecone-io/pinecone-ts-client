@@ -7,16 +7,25 @@ const managed = {
 } as const;
 export const capacity = {
   mode: 'OnDemand',
-  status: { state: 'Ready' },
+  status: { state: 'Ready', currentReplicas: null, currentShards: null },
 } as const;
 const dense = (dimension = 1536, metric = 'cosine') =>
   ({ type: 'dense_vector', dimension, metric }) as const;
 const sparse = { type: 'sparse_vector' } as const;
 const classic = { _values: dense(), _sparse_values: sparse };
+// The API's field type is an open string; cast types this SDK does not know.
+const unknownType = (type: string, field: object = {}) =>
+  ({ ...field, type }) as unknown as IndexSchema['fields'][string];
 const embedText = {
   type: 'string',
   fullTextSearch: { language: 'en', stemming: false, stopWords: false },
-  embed: { model: 'llama-text-embed-v2', dimension: 1024, metric: 'cosine' },
+  embed: {
+    model: 'llama-text-embed-v2',
+    dimension: 1024,
+    metric: 'cosine',
+    writeParameters: {},
+    readParameters: {},
+  },
 } as const;
 const fields = (
   fields: IndexSchema['fields'],
@@ -29,6 +38,7 @@ const fields = (
   deletionProtection: 'disabled',
   readCapacity: capacity,
   schema: { fields },
+  tags: null,
   ...extra,
 });
 export const fixtures = {
@@ -156,16 +166,62 @@ export const fixtures = {
   stringEmbedWithSparseEmbed: fields({
     body: {
       ...embedText,
-      sparseEmbed: { model: 'pinecone-sparse-english-v0' },
+      sparseEmbed: {
+        model: 'pinecone-sparse-english-v0',
+        writeParameters: {},
+        readParameters: {},
+      },
     },
   }),
   stringSparseEmbedOnly: fields({
     body: {
       type: 'string',
-      sparseEmbed: { model: 'pinecone-sparse-english-v0' },
+      sparseEmbed: {
+        model: 'pinecone-sparse-english-v0',
+        writeParameters: {},
+        readParameters: {},
+      },
     },
   }),
   stringEmbedPlusDense: fields({ body: embedText, image_vec: dense(512) }),
   stringEmbedPlusSparse: fields({ body: embedText, keywords: sparse }),
   twoStringEmbeds: fields({ title: embedText, body: embedText }),
+  unknownReservedDense: fields({
+    _values: unknownType('multi_vector', dense(4)),
+    _sparse_values: sparse,
+  }),
+  unknownNamedVector: fields({
+    your_vector: unknownType('multi_vector', dense(4)),
+    title: { type: 'string', filterable: true },
+  }),
+  unknownNamedVectorPlusDense: fields({
+    image_vec: dense(512),
+    late_vec: unknownType('vector_int8', { dimension: 128 }),
+  }),
+  unknownMetadataType: fields({
+    ...classic,
+    published_at: unknownType('date', { filterable: true }),
+  }),
+  unknownReservedSparseOnDense: fields({
+    _values: dense(4),
+    _sparse_values: unknownType('multi_sparse', { description: null }),
+  }),
+  unknownReservedSparse: fields({
+    _sparse_values: unknownType('multi_sparse', { description: null }),
+  }),
+  unknownNamedSparse: fields({
+    keywords: unknownType('multi_sparse', { description: null }),
+    title: { type: 'string', filterable: true },
+  }),
+  unknownSparsePlusDense: fields({
+    emb: dense(4, 'dotproduct'),
+    sp: unknownType('multi_sparse', { description: null }),
+  }),
+  unknownEmbedText: fields({
+    chunk_text: unknownType('multi_text', embedText),
+  }),
+  unknownMetadataTypeOnNamed: fields({
+    embedding: dense(768, 'dotproduct'),
+    published_at: unknownType('date', { filterable: true }),
+  }),
 } satisfies Record<string, IndexModelData>;

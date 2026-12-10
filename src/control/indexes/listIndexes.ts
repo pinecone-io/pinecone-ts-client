@@ -6,18 +6,13 @@ import type {
   IndexModel as GeneratedIndexModel,
   IndexModelStatus as GeneratedIndexModelStatus,
   IndexSchema as GeneratedIndexSchema,
+  IndexSchemaField as GeneratedIndexSchemaField,
   ReadCapacityStatus as GeneratedReadCapacityStatus,
-  ReadCapacityDedicatedSpecResponse as GeneratedReadCapacityDedicatedSpecResponse,
-  ReadCapacityOnDemandSpecResponse as GeneratedReadCapacityOnDemandSpecResponse,
-  BooleanField,
+  ReadCapacityResponse as GeneratedReadCapacityResponse,
+  ResponseFullTextSearchConfig,
+  ResponseNgramConfig,
   DenseVectorField,
-  FloatField,
-  IntegerField,
-  LegacyMetadataField,
-  ResponseStringField,
-  SemanticTextField,
   SparseVectorField,
-  StringListField,
 } from '../../pinecone-generated-ts-fetch/db_control';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
 import { handleApiError } from '../../errors/handling';
@@ -25,20 +20,84 @@ import type {
   DeletionProtection,
   IndexMetric,
   IndexState,
+  ReadCapacityScaling,
   ReadCapacityState,
 } from '../types';
 
 export type {
-  LegacyMetadataField,
-  IntegerField,
-  ResponseStringField,
-  ResponseStringFieldFullTextSearch,
-  ResponseStringFieldFullTextSearchNgram,
   ResponseEmbedConfig,
   ResponseSparseEmbedConfig,
-  ReadCapacityDedicatedConfig,
-  ScalingConfigManual,
 } from '../../pinecone-generated-ts-fetch/db_control';
+import { withIncompatibleResources } from '../incompatibleResources';
+import type { IndexDeployment } from './createIndex';
+
+/**
+ * The replica count of manually scaled dedicated read capacity.
+ */
+export interface ScalingConfigManual {
+  /** The configured number of replicas per shard. */
+  replicas: number;
+  /**
+   * The configured number of shards, copied from `dedicated.shards`.
+   *
+   * @deprecated Read `dedicated.shards`. The API reports the shard count
+   * beside the scaling strategy, not inside `manual`.
+   */
+  shards?: number;
+}
+
+/**
+ * The replica bounds of automatically scaled dedicated read capacity.
+ * `status.currentReplicas` reports the live replica count.
+ */
+export interface ScalingConfigAuto {
+  /** The minimum number of replicas per shard. */
+  minReplicas: number;
+  /** The maximum number of replicas per shard. */
+  maxReplicas: number;
+}
+
+/**
+ * The dedicated read node configuration of an index. Check `scaling` to find
+ * which of `manual` and `auto` is set.
+ *
+ * ```typescript
+ * import { Pinecone } from '@pinecone-database/pinecone';
+ *
+ * const pc = new Pinecone();
+ * const index = await pc.indexes.describe('product-catalog');
+ * if (index.readCapacity?.mode === 'Dedicated') {
+ *   const { dedicated, status } = index.readCapacity;
+ *   if (dedicated.scaling === 'Auto' && dedicated.auto) {
+ *     console.log(
+ *       `${status.currentReplicas} replicas, between ${dedicated.auto.minReplicas} and ${dedicated.auto.maxReplicas}`,
+ *     );
+ *   }
+ * }
+ * ```
+ *
+ * @see [Dedicated read nodes](https://docs.pinecone.io/guides/index-data/dedicated-read-nodes)
+ */
+export interface ReadCapacityDedicatedConfig {
+  /**
+   * The type of machines in use: `b1` or `t1`. Newer node types may be
+   * reported.
+   */
+  nodeType: string;
+  /**
+   * The configured number of shards. `status.currentShards` reports the live
+   * count. Always present today, but treat it as optional.
+   */
+  shards?: number;
+  /**
+   * The scaling strategy in use. Newer strategies may be reported.
+   */
+  scaling: ReadCapacityScaling;
+  /** The replica count, set when `scaling` is `Manual`. */
+  manual?: ScalingConfigManual;
+  /** The replica bounds, set when `scaling` is `Auto`. */
+  auto?: ScalingConfigAuto;
+}
 
 /**
  * The status of an index.
@@ -67,9 +126,11 @@ export interface ReadCapacityStatus extends Omit<
  * The dedicated read capacity of an index, with its current state.
  */
 export interface ReadCapacityDedicatedSpecResponse extends Omit<
-  GeneratedReadCapacityDedicatedSpecResponse,
-  'status'
+  GeneratedReadCapacityResponse,
+  'status' | 'dedicated'
 > {
+  /** The dedicated read node configuration. */
+  dedicated: ReadCapacityDedicatedConfig;
   /** The current state of the read capacity configuration. */
   status: ReadCapacityStatus;
 }
@@ -78,24 +139,112 @@ export interface ReadCapacityDedicatedSpecResponse extends Omit<
  * The on-demand read capacity of an index, with its current state.
  */
 export interface ReadCapacityOnDemandSpecResponse extends Omit<
-  GeneratedReadCapacityOnDemandSpecResponse,
-  'status'
+  GeneratedReadCapacityResponse,
+  'status' | 'dedicated'
 > {
   /** The current state of the read capacity configuration. */
   status: ReadCapacityStatus;
 }
 
+/** A `boolean` metadata field in the schema of an existing index. */
+export type BooleanField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'boolean';
+};
+
+/** A `float` metadata field in the schema of an existing index. */
+export type FloatField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'float';
+};
+
+/** A `string_list` metadata field in the schema of an existing index. */
+export type StringListField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'string_list';
+};
+
+/**
+ * The embedded text field of an integrated index created with
+ * `createForModel`.
+ */
+export type SemanticTextField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'dimension' | 'metric' | 'writeParameters' | 'readParameters'
+> & {
+  /** Field kind. */
+  type: 'semantic_text';
+  /** The hosted embedding model that embeds the field's text. */
+  model: string;
+};
+
+/**
+ * A metadata field from an index created before typed schema fields were
+ * introduced. It carries no `type`.
+ */
+export interface LegacyMetadataField {
+  /** Whether this field is indexed for metadata filtering. */
+  filterable: boolean;
+}
+
+/** An `integer` metadata field in the schema of an existing index. */
+export type IntegerField = Pick<
+  GeneratedIndexSchemaField,
+  'description' | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'integer';
+};
+
+/** The full-text search settings of a `string` field in an existing index. */
+export type ResponseStringFieldFullTextSearch = ResponseFullTextSearchConfig;
+
+/** The n-gram settings of a `string` field's full-text search. */
+export type ResponseStringFieldFullTextSearchNgram = ResponseNgramConfig;
+
+/** A `string` field in the schema of an existing index. */
+export type ResponseStringField = Pick<
+  GeneratedIndexSchemaField,
+  | 'description'
+  | 'fullTextSearch'
+  | 'storeText'
+  | 'embed'
+  | 'sparseEmbed'
+  | 'filterable'
+> & {
+  /** Field kind. */
+  type: 'string';
+};
+
 /**
  * The read capacity of an index. Check `mode` to reach the dedicated
  * configuration.
+ *
+ * The type lists only the modes this SDK version knows, so that checking
+ * `mode` narrows to the right shape. At runtime the API may report a newer
+ * mode, which is passed through as reported, and a response may lack the
+ * `dedicated` or `status` block. Code that must not break on those cases
+ * should compare `mode` as a string and guard both blocks:
  *
  * ```typescript
  * import { Pinecone } from '@pinecone-database/pinecone';
  *
  * const pc = new Pinecone();
  * const index = await pc.indexes.describe('product-catalog');
- * if (index.readCapacity?.mode === 'Dedicated') {
- *   console.log(index.readCapacity.dedicated?.nodeType);
+ * const capacity = index.readCapacity;
+ * if (capacity?.mode === 'Dedicated') {
+ *   console.log(capacity.dedicated?.nodeType, capacity.status?.state);
+ * } else if (capacity && (capacity.mode as string) !== 'OnDemand') {
+ *   console.log(`Read capacity mode ${capacity.mode} is newer than this SDK.`);
  * }
  * ```
  *
@@ -195,8 +344,10 @@ export interface IndexSchema extends Omit<GeneratedIndexSchema, 'fields'> {
  */
 export interface IndexModelData extends Omit<
   GeneratedIndexModel,
-  'status' | 'schema' | 'readCapacity' | 'deletionProtection'
+  'status' | 'schema' | 'readCapacity' | 'deletionProtection' | 'deployment'
 > {
+  /** Where the index runs. Narrow on `deploymentType` to read each kind's fields. */
+  deployment: IndexDeployment;
   /** The current status of the index. */
   status: IndexModelStatus;
   /** The typed fields stored in each document. */
@@ -224,10 +375,19 @@ export interface IndexList extends Omit<GeneratedIndexList, 'indexes'> {
  */
 export async function listIndexes(api: ManageIndexesApi): Promise<IndexList> {
   try {
-    return decorateIndexList(
-      await api.listIndexes({
-        xPineconeApiVersion: X_PINECONE_API_VERSION,
-      }),
+    return withIncompatibleResources(
+      decorateIndexList(
+        await api.listIndexes({
+          xPineconeApiVersion: X_PINECONE_API_VERSION,
+        }),
+      ),
+      {
+        label: 'IndexList',
+        kind: 'indexes',
+        itemsField: 'indexes',
+        incompatibleField: 'incompatibleIndexes',
+        idField: 'name',
+      },
     );
   } catch (e) {
     throw await handleApiError(

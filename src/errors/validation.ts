@@ -5,8 +5,8 @@ import { BasePineconeError } from './base';
  * client method fail a runtime validation.
  */
 export class PineconeArgumentError extends BasePineconeError {
-  constructor(message: string) {
-    super(`${message}`);
+  constructor(message: string, cause?: Error) {
+    super(`${message}`, cause);
     this.name = 'PineconeArgumentError';
   }
 }

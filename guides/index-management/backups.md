@@ -80,7 +80,7 @@ See [Backup schedules](./backup-schedules.md) for creating a schedule, changing 
 
 ## Describe a backup
 
-The 2026-07 backup model describes its fields under `schema`; it does not return legacy top-level `dimension` and `metric` fields.
+The backup model describes its fields under `schema`. The legacy top-level `dimension` and `metric` fields are absent.
 
 You can use a `backupId` and the `pc.backups.describe` method to describe a specific backup:
 
@@ -114,6 +114,8 @@ const myIndexBackups = await pc.backups.listByIndex('my-index', {
 
 console.log(myIndexBackups);
 ```
+
+Both results carry `incompatibleData`: backups this SDK's API version cannot represent, which are left out of `data`. It is always an array; see [Incompatible resources](./shared-operations.md#incompatible-resources).
 
 ## Describe and list restore jobs
 

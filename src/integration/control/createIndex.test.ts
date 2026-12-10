@@ -107,7 +107,7 @@ describe('create index', () => {
         if (readCapacity && readCapacity.mode === 'Dedicated') {
           expect(readCapacity.dedicated?.nodeType).toEqual('b1');
           expect(readCapacity.dedicated?.manual?.replicas).toEqual(2);
-          expect(readCapacity.dedicated?.manual?.shards).toEqual(1);
+          expect(readCapacity.dedicated?.shards).toEqual(1);
         }
       });
 

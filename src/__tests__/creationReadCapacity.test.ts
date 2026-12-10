@@ -6,7 +6,8 @@ const dedicated = {
   dedicated: {
     node_type: 'b1',
     scaling: 'Manual',
-    manual: { replicas: 1, shards: 2 },
+    shards: 2,
+    manual: { replicas: 1 },
   },
 };
 const flat = { nodeType: 'b1', manual: { replicas: 1, shards: 2 } };
@@ -73,11 +74,15 @@ describe.each([
   };
   test.each([
     [undefined, undefined],
-    [{}, { mode: 'OnDemand' }],
     [{ mode: 'OnDemand' }, { mode: 'OnDemand' }],
     [flat, dedicated],
     [{ ...flat, mode: 'Dedicated' }, dedicated],
     [native, dedicated],
+    [{ mode: 'Burst' }, { mode: 'Burst' }],
+    [
+      { ...flat, nodeType: 'b2' },
+      { ...dedicated, dedicated: { ...dedicated.dedicated, node_type: 'b2' } },
+    ],
     [
       {
         ...native,
@@ -122,9 +127,9 @@ describe.each([
   );
   test.each([
     [null, 'object for `readCapacity`'],
-    [{ mode: 'invalid' }, 'readCapacity.mode must be'],
+    [{}, 'readCapacity must set a mode'],
     [{ ...flat, mode: 'OnDemand' }, 'require mode Dedicated'],
-    [{ ...flat, nodeType: 'invalid' }, 'readCapacity.nodeType'],
+    [{ manual: flat.manual }, 'readCapacity.nodeType'],
     [{ nodeType: 'b1' }, 'readCapacity.manual'],
     [{ ...flat, manual: { replicas: -1, shards: 2 } }, 'readCapacity.manual'],
     [{ ...flat, manual: { replicas: 1, shards: 0 } }, 'readCapacity.manual'],

@@ -1,6 +1,7 @@
 export {
   PineconeConfigurationError,
   PineconeUnexpectedResponseError,
+  PineconeResponseParsingError,
   PineconeEnvironmentVarsNotSupportedError,
   PineconeUnableToResolveHostError,
 } from './config';
@@ -27,6 +28,9 @@ export {
 export { PineconeConnectionError, PineconeRequestError } from './request';
 export type { FailedRequestInfo } from './http';
 export { BasePineconeError } from './base';
+export { PineconeApiError } from './api';
+export type { ApiErrorFields } from './api';
+export { ErrorReason } from './reasons';
 export { PineconeArgumentError } from './validation';
 export {
   PineconeBatchUpsertError,

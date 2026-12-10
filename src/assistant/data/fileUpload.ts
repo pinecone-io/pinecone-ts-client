@@ -222,9 +222,13 @@ async function parseResponse(
   url: string,
 ): Promise<OperationModel> {
   if (response.ok) {
-    return await new JSONApiResponse(response, (jsonValue) =>
-      OperationModelFromJSON(jsonValue),
-    ).value();
+    try {
+      return await new JSONApiResponse(response, (jsonValue) =>
+        OperationModelFromJSON(jsonValue),
+      ).value();
+    } catch (e) {
+      throw await handleApiError(e, undefined, url);
+    }
   } else {
     const err = await handleApiError(
       new ResponseError(response, 'Response returned an error'),

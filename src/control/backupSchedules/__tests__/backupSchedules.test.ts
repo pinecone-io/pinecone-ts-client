@@ -35,6 +35,7 @@ const schedule: BackupScheduleModel = {
 const page: BackupScheduleList = {
   data: [schedule],
   pagination: { next: 'next-page' },
+  incompatibleData: [],
 };
 const run: BackupScheduleHistoryItem = {
   backupId: 'backup-123',
@@ -50,6 +51,7 @@ const run: BackupScheduleHistoryItem = {
 const history: BackupScheduleHistoryList = {
   data: [run],
   pagination: { next: 'next-page' },
+  incompatibleData: [],
 };
 
 describe('BackupSchedules operation contracts through the public facade', () => {
@@ -97,7 +99,7 @@ describe('BackupSchedules operation contracts through the public facade', () => 
           schedule: { type: 'time-based', frequency },
           retention: { expireAfterDays: 90 },
         },
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
       // The flattened option names must not leak into the body.
       const body = jest.mocked(api.createBackupSchedule).mock.calls[0][0]
@@ -118,7 +120,7 @@ describe('BackupSchedules operation contracts through the public facade', () => 
         indexName: 'source-index',
         limit: options?.limit,
         paginationToken: options?.paginationToken,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
     },
   );
@@ -130,7 +132,7 @@ describe('BackupSchedules operation contracts through the public facade', () => 
     expect(api.describeBackupSchedule).toHaveBeenCalledTimes(1);
     expect(api.describeBackupSchedule).toHaveBeenCalledWith({
       scheduleId: 'schedule-123',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 
@@ -157,7 +159,7 @@ describe('BackupSchedules operation contracts through the public facade', () => 
       expect(api.updateBackupSchedule).toHaveBeenCalledWith({
         scheduleId: 'schedule-123',
         updateBackupScheduleRequest: body,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
       // Omitted fields must be absent, not present as undefined, so the wire
       // body leaves them unchanged.
@@ -175,7 +177,7 @@ describe('BackupSchedules operation contracts through the public facade', () => 
     expect(api.deleteBackupSchedule).toHaveBeenCalledTimes(1);
     expect(api.deleteBackupSchedule).toHaveBeenCalledWith({
       scheduleId: 'schedule-123',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 
@@ -190,7 +192,7 @@ describe('BackupSchedules operation contracts through the public facade', () => 
         scheduleId: 'schedule-123',
         limit: options?.limit,
         paginationToken: options?.paginationToken,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
     },
   );

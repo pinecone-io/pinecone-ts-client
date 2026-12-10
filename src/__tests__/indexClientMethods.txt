@@ -1,0 +1,41 @@
+# Public callable members of each index client, one name per line, under a
+# [ClassName] section per checked class. Checked by indexClientMethods.test.ts.
+#
+# New index operations belong under a resource property (index.documents),
+# not here. Adding a name requires approval from a human code owner (see
+# .github/CODEOWNERS); agents must not add names on their own.
+#
+# The _-prefixed names are @hidden public fields kept for compatibility.
+
+[Index]
+_deleteMany
+_deleteOne
+_describeIndexStats
+_listPaginated
+cancelImport
+createNamespace
+deleteAll
+deleteDocuments
+deleteMany
+deleteNamespace
+deleteOne
+describeImport
+describeIndexStats
+describeNamespace
+fetch
+fetchByMetadata
+fetchDocuments
+listDocuments
+listImports
+listNamespaces
+listPaginated
+namespace
+query
+searchDocuments
+searchRecords
+startImport
+update
+updateDocuments
+upsert
+upsertDocuments
+upsertRecords

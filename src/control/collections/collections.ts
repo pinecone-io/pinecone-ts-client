@@ -30,7 +30,8 @@ export class Collections {
   /**
    * Lists all collections in the project.
    *
-   * @returns The collections and their current status.
+   * @returns The collections and their current status. Collections this SDK's
+   * API version cannot represent are listed in `incompatibleCollections` instead.
    *
    * @example
    * ```typescript
@@ -51,6 +52,10 @@ export class Collections {
    * @param options - The collection name and the source pod-based index name.
    * @returns The collection metadata and status; check {@link Collections.describe} for readiness.
    * @throws {@link Errors.PineconeArgumentError} when the collection name or source is empty.
+   *
+   * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
+   *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the source index uses features this
+   *   SDK's API version can't represent.
    *
    * @example
    * ```typescript

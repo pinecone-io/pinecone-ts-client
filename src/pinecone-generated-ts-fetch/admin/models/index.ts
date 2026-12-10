@@ -33,4 +33,5 @@ export * from './UpdateOrganizationRequest';
 export * from './UpdateProjectRequest';
 export * from './UpdateServiceAccountRequest';
 export * from './User';
+export * from './UserAccount';
 export * from './UserList';

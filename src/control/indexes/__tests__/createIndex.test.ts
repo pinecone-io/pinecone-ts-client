@@ -42,6 +42,7 @@ const created: IndexModel = {
   },
   deletionProtection: 'enabled',
   status: { ready: false, state: 'Initializing' },
+  tags: null,
 };
 
 describe('createIndex', () => {
@@ -71,7 +72,7 @@ describe('createIndex', () => {
     expect(create).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledWith({
       createIndexRequest: options,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(input).toEqual(original);
     expect(describeIndex).not.toHaveBeenCalled();
@@ -98,15 +99,15 @@ describe('createIndex', () => {
     expect(describeIndex).toHaveBeenCalledTimes(2);
     expect(describeIndex).toHaveBeenNthCalledWith(1, {
       indexName: 'test-index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(describeIndex).toHaveBeenNthCalledWith(2, {
       indexName: 'test-index',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(create).toHaveBeenCalledWith({
       createIndexRequest: options,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(jest.getTimerCount()).toBe(0);
   });
@@ -175,7 +176,7 @@ describe('createIndex', () => {
     expect(describeIndex).not.toHaveBeenCalled();
   });
 
-  it('converts an HTTP error with creation context', async () => {
+  it('converts an HTTP error, keeping the server message', async () => {
     create.mockRejectedValue(
       new ResponseError(
         new Response(JSON.stringify({ message: 'invalid request' }), {
@@ -185,13 +186,12 @@ describe('createIndex', () => {
     );
     await expect(createIndex(api, options)).rejects.toMatchObject({
       name: 'PineconeBadRequestError',
-      message: expect.stringContaining(
-        'Error creating index test-index: invalid request',
-      ),
+      status: 400,
+      message: 'The request was rejected with HTTP status 400. invalid request',
     });
   });
 
-  it('converts an HTTP describe error with readiness context', async () => {
+  it('converts an HTTP describe error, keeping the server message', async () => {
     describeIndex.mockRejectedValue(
       new ResponseError(
         new Response(JSON.stringify({ message: 'describe failed' }), {
@@ -203,8 +203,7 @@ describe('createIndex', () => {
       createIndex(api, { ...options, waitUntilReady: true }),
     ).rejects.toMatchObject({
       name: 'PineconeBadRequestError',
-      message:
-        'Error waiting for index test-index to be ready: describe failed',
+      message: 'The request was rejected with HTTP status 400. describe failed',
     });
     expect(describeIndex).toHaveBeenCalledTimes(1);
     expect(jest.getTimerCount()).toBe(0);
@@ -213,7 +212,7 @@ describe('createIndex', () => {
   it.each(['create', 'describe'])(
     'retains the cause of a network failure during %s',
     async (stage) => {
-      const cause = new Error('connection reset');
+      const cause = new TypeError('fetch failed');
       (stage === 'create' ? create : describeIndex).mockRejectedValue(cause);
       const result = createIndex(api, {
         ...options,
@@ -243,7 +242,7 @@ describe('createIndex', () => {
     await createIndex(api, minimal);
     expect(create).toHaveBeenCalledWith({
       createIndexRequest: minimal,
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 });

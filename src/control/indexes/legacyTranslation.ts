@@ -1,6 +1,11 @@
 import { PineconeArgumentError } from '../../errors';
 import { ValidPodTypes } from '../types';
-import type { IndexMetric, ReadCapacity } from '../types';
+import type {
+  DedicatedNodeType,
+  IndexMetric,
+  ReadCapacity,
+  ReadCapacityPatch,
+} from '../types';
 import type {
   IndexDeploymentRequest,
   PatchIndexDeploymentRequest,
@@ -19,7 +24,9 @@ import {
   RESERVED_SPARSE_VECTOR_FIELD,
 } from './legacyConstants';
 
-const GUIDE = 'MIGRATION.md';
+// MIGRATION.md is not in the npm tarball, so errors link to the published copy.
+const GUIDE =
+  'https://github.com/pinecone-io/pinecone-ts-client/blob/main/MIGRATION.md';
 function fail(message: string): never {
   throw new PineconeArgumentError(message);
 }
@@ -55,7 +62,7 @@ function requiredString(value: unknown, key: string): string {
 }
 function unsupportedSource() {
   return fail(
-    `Creating an index from a collection or backup is not supported by pc.indexes.create() on 2026-07. Use pc.backups.createIndex(backupId, { name }) to restore a backup. See ${GUIDE}`,
+    `Creating an index from a collection or backup is not supported by pc.indexes.create(). Use pc.backups.createIndex(backupId, { name }) to restore a backup. See ${GUIDE}`,
   );
 }
 function specPart(spec: unknown) {
@@ -70,14 +77,14 @@ function specPart(spec: unknown) {
   const kind = keys[0];
   if (kind === 'pod')
     fail(
-      `Pod-based indexes cannot be created on the 2026-07 API. Existing pod indexes can still be queried and rescaled with pc.indexes.configure(name, { podReplicas, podType }). Use spec.serverless to create a serverless index. See ${GUIDE}`,
+      `Pod-based indexes cannot be created through pc.indexes.create(). Existing pod indexes can still be queried and rescaled with pc.indexes.configure(name, { deployment: { replicas, podType } }). Use spec.serverless to create a serverless index. See ${GUIDE}`,
     );
   const inner = object(outer[kind], `spec.${kind}`);
   if ('sourceCollection' in inner || 'sourceBackupId' in inner)
     unsupportedSource();
   if ('schema' in inner || 'metadataConfig' in inner)
     fail(
-      `The legacy metadata schema in spec.${kind} cannot be translated to the searchable-field schema on 2026-07. Remove the metadata schema; metadata is indexed automatically. See ${GUIDE}`,
+      `The legacy metadata schema in spec.${kind} cannot be translated to the searchable-field schema. Remove the metadata schema; metadata is indexed automatically. See ${GUIDE}`,
     );
   unknownKeys(
     inner,
@@ -107,6 +114,16 @@ export function specToDeployment(spec: unknown): IndexDeploymentRequest {
   };
 }
 
+function rejectEmptyReadCapacity(
+  input: Record<string, unknown>,
+  flat: boolean,
+): void {
+  if (input.mode === undefined && !flat && input.dedicated === undefined)
+    fail(
+      "readCapacity must set a mode. Pass { mode: 'OnDemand' } or { mode: 'Dedicated', dedicated: { ... } }, or omit readCapacity.",
+    );
+}
+
 /** Normalize legacy flat capacity while preserving native API settings. */
 export function normalizeReadCapacity(
   value: unknown,
@@ -114,15 +131,14 @@ export function normalizeReadCapacity(
   if (value === undefined) return undefined;
   const input = object(value, '`readCapacity`');
   const flat = 'nodeType' in input || 'manual' in input;
-  const mode = input.mode ?? (flat ? 'Dedicated' : 'OnDemand');
-  if (mode !== 'OnDemand' && mode !== 'Dedicated')
-    fail('readCapacity.mode must be OnDemand or Dedicated.');
+  rejectEmptyReadCapacity(input, flat);
+  const mode = input.mode ?? 'Dedicated';
   if (flat) {
     unknownKeys(input, ['mode', 'nodeType', 'manual'], 'readCapacity');
     if (mode !== 'Dedicated')
       fail('Dedicated read capacity settings require mode Dedicated.');
-    if (!['b1', 't1'].includes(input.nodeType as string))
-      fail('readCapacity.nodeType must be b1 or t1.');
+    if (typeof input.nodeType !== 'string' || input.nodeType === '')
+      fail('readCapacity.nodeType must be a non-empty string, such as b1.');
     const manual = object(input.manual, 'readCapacity.manual');
     unknownKeys(manual, ['replicas', 'shards'], 'readCapacity.manual');
     if (
@@ -137,7 +153,7 @@ export function normalizeReadCapacity(
     return {
       mode: 'Dedicated',
       dedicated: {
-        nodeType: input.nodeType as 'b1' | 't1',
+        nodeType: input.nodeType as DedicatedNodeType,
         scaling: 'Manual',
         manual: {
           replicas: manual.replicas as number,
@@ -148,6 +164,91 @@ export function normalizeReadCapacity(
   }
   // Native shapes remain the API's responsibility; do not narrow future native settings.
   return { ...clone(input), mode } as ReadCapacity;
+}
+
+/**
+ * Move `dedicated.manual.shards` to `dedicated.shards`, where 2026-10 expects
+ * it. The generated serializer writes only `replicas` under `manual`, so an
+ * unmoved shard count would be dropped from the request. A `dedicated.shards`
+ * that is already set wins. A `manual` block left empty by the move is dropped
+ * unless `scaling` is `Manual`: 2026-10 rejects any `manual` beside `Auto`,
+ * while a `Manual` create without `replicas` should reach the API so its error
+ * names the missing field. Returns a copy.
+ *
+ * @internal
+ */
+export function hoistManualShards<T>(
+  value: ReadCapacity | ReadCapacityPatch | T | undefined,
+): T | undefined {
+  if (!isObject(value) || !isObject(value.dedicated)) return value as T;
+  const { manual, ...dedicated } = value.dedicated;
+  if (!isObject(manual) || !('shards' in manual)) return value as T;
+  const { shards, ...rest } = manual;
+  const keepManual =
+    dedicated.scaling === 'Manual' ||
+    Object.values(rest).some((v) => v !== undefined);
+  return {
+    ...value,
+    dedicated: {
+      ...dedicated,
+      shards: dedicated.shards ?? shards,
+      ...(keepManual ? { manual: rest } : {}),
+    },
+  } as T;
+}
+
+/**
+ * Applies {@link hoistManualShards} to a create request. Like configure,
+ * create requests use `scaling: 'Manual'` when a legacy `manual` block omits
+ * the required `scaling` field.
+ *
+ * @internal
+ */
+export function hoistManualShardsForCreate<T>(
+  value: ReadCapacity | ReadCapacityPatch | T | undefined,
+): T | undefined {
+  if (
+    isObject(value) &&
+    isObject(value.dedicated) &&
+    value.dedicated.scaling === undefined &&
+    isObject(value.dedicated.manual)
+  )
+    return hoistManualShards<T>({
+      ...value,
+      dedicated: { ...value.dedicated, scaling: 'Manual' },
+    } as T);
+  return hoistManualShards<T>(value);
+}
+
+/**
+ * {@link hoistManualShards} for a configure request, translating patches
+ * written for 2026-07, where Manual was the only scaling mode. 2026-10 rejects
+ * a `manual` block without `scaling` and a `manual` block without `replicas`.
+ * A `manual` holding only `shards`, with `scaling` absent or `'Manual'`, is a
+ * shard resize: it is sent as `dedicated.shards` alone, which keeps the
+ * index's current scaling. Any other `manual` without `scaling` gets
+ * `scaling: 'Manual'`. Any other `scaling` is sent as given;
+ * {@link hoistManualShards} has already dropped a `manual` emptied beside a
+ * `scaling` other than `Manual`.
+ *
+ * @internal
+ */
+export function hoistManualShardsForPatch<T>(
+  value: ReadCapacity | ReadCapacityPatch | T | undefined,
+): T | undefined {
+  const hoisted = hoistManualShards<T>(value);
+  if (!isObject(hoisted) || !isObject(hoisted.dedicated)) return hoisted;
+  const { manual, scaling, ...dedicated } = hoisted.dedicated;
+  if (!isObject(manual)) return hoisted;
+  const resizeOnly =
+    hoisted !== value && !Object.values(manual).some((v) => v !== undefined);
+  if (resizeOnly && (scaling === undefined || scaling === 'Manual'))
+    return { ...hoisted, dedicated } as T;
+  if (scaling !== undefined) return hoisted;
+  return {
+    ...hoisted,
+    dedicated: { ...dedicated, scaling: 'Manual', manual },
+  } as T;
 }
 
 /** Lift and copy read capacity from the legacy deployment spec. */
@@ -162,13 +263,6 @@ export function legacyVectorSchema(args: {
   vectorType?: string;
 }): CreateIndexSchema {
   const { dimension, metric, vectorType = 'dense' } = args;
-  if (
-    metric !== undefined &&
-    !['cosine', 'euclidean', 'dotproduct'].includes(metric)
-  )
-    fail(
-      `Invalid metric value: ${metric}. Valid values are: 'cosine', 'euclidean', or 'dotproduct'.`,
-    );
   if (vectorType !== 'dense' && vectorType !== 'sparse')
     fail('Invalid `vectorType` value. Valid values are `dense` or `sparse`.');
   if (vectorType === 'sparse') {
@@ -217,9 +311,11 @@ export function legacyPodScaling(args: {
     deployment.replicas = args.podReplicas;
   }
   if (args.podType !== undefined) {
-    if (!ValidPodTypes.includes(args.podType as (typeof ValidPodTypes)[number]))
+    // Any non-empty pod type is sent for the server to judge, as
+    // `deployment.podType` already is, so a pod type added later works.
+    if (typeof args.podType !== 'string' || args.podType === '')
       fail(
-        `Invalid pod type: ${args.podType}. Valid values are: ${ValidPodTypes.join(', ')}.`,
+        `\`podType\` must be a non-empty string, such as ${ValidPodTypes[0]}.`,
       );
     deployment.podType = args.podType;
   }
@@ -241,7 +337,7 @@ export function translateLegacyCreateOptions(
   );
   if (legacyKeys.length && nativeKeys.length)
     fail(
-      `Cannot mix 2026-07 options (${nativeKeys.sort().join(', ')}) with deprecated options (${legacyKeys.sort().join(', ')}). Use schema and deployment, or dimension/metric/vectorType/spec. See ${GUIDE}`,
+      `Cannot mix options (${nativeKeys.sort().join(', ')}) with deprecated options (${legacyKeys.sort().join(', ')}). Use schema and deployment, or dimension/metric/vectorType/spec. See ${GUIDE}`,
     );
   unknownKeys(
     input,
@@ -263,7 +359,12 @@ export function translateLegacyCreateOptions(
     ],
     'pc.indexes.create()',
   );
-  if (!legacyKeys.length) return clone(options) as NativeCreateIndexOptions;
+  if (!legacyKeys.length) {
+    const native = clone(options) as NativeCreateIndexOptions;
+    if (input.readCapacity !== undefined)
+      native.readCapacity = normalizeReadCapacity(input.readCapacity);
+    return native;
+  }
   const deployment = specToDeployment(input.spec);
   const schema = legacyVectorSchema(options);
   const capacity =
@@ -302,14 +403,12 @@ export function translateLegacyConfigureOptions(
     );
   if ('embed' in input)
     fail(
-      `Converting an existing index to integrated embedding is not supported on 2026-07. Create a new index through pc.indexes.create() with a string field that declares embed or sparseEmbed, or a legacy integrated index through pc.indexes.createForModel(). See ${GUIDE}`,
+      `Converting an existing index to integrated embedding is not supported. Create a new index through pc.indexes.create() with a string field that declares embed or sparseEmbed, or a legacy integrated index through pc.indexes.createForModel(). See ${GUIDE}`,
     );
   if ('spec' in input)
-    fail(
-      'spec is not a configurable field. Use podReplicas/podType or readCapacity.',
-    );
+    fail('spec is not a configurable field. Use deployment or readCapacity.');
   if ('replicas' in input)
-    fail('Use podReplicas to rescale an existing pod index.');
+    fail('Use deployment.replicas to rescale an existing pod index.');
   unknownKeys(
     input,
     [

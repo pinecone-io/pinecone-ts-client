@@ -65,7 +65,8 @@ export class Documents {
    * @returns The number of documents written in `upsertedCount`. On an index with integrated
    * embedding, `usage.embedTotalTokens` counts the tokens Pinecone embedded for the write;
    * `usage` is omitted when the request embedded nothing.
-   * @throws {@link Errors.PineconeArgumentError} when `documents` is empty or missing.
+   * @throws {@link Errors.PineconeArgumentError} when `documents` is empty or missing, or a
+   * field value can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -107,8 +108,9 @@ export class Documents {
    * @returns Ranked `matches`, the namespace, and usage information. `usage.embedTotalTokens`
    * counts the query tokens Pinecone embedded, when the server reports it. `usage.egressBytes` is
    * the billed size of the response in bytes, when the server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when `scoreBy` is missing or empty, or `topK` is
-   * missing or less than 1.
+   * @throws {@link Errors.PineconeArgumentError} when `scoreBy` is missing or empty, `topK` is
+   * missing or less than 1, vector values include `NaN`, `±Infinity`, or a missing entry, or
+   * `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -142,8 +144,8 @@ export class Documents {
    * @returns Documents keyed by ID in `documents`, the namespace, usage, and a continuation token
    * when available. `usage.egressBytes` is the billed size of the response in bytes, when the
    * server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid, or
-   * pagination is requested without a filter.
+   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid,
+   * pagination is requested without a filter, or `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -174,7 +176,7 @@ export class Documents {
    * integrated embedding, `usage.embedTotalTokens` counts the tokens Pinecone embedded for the
    * update; `usage` is omitted when the request embedded nothing.
    * @throws {@link Errors.PineconeArgumentError} when the selection or field changes are missing or
-   * incompatible.
+   * incompatible, or a filter or field value can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -233,7 +235,8 @@ export class Documents {
    *
    * @param options - Exactly one of non-empty `ids`, `filter`, or `deleteAll: true`.
    * @returns The number of documents matched by the request in `matchedRecords`.
-   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid.
+   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid, or
+   * `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript

@@ -5,7 +5,7 @@ import {
   FetchByMetadataCommand,
   FetchByMetadataOptions,
 } from './vectors/fetchByMetadata';
-import type { UpdateOptions } from './vectors/update';
+import type { UpdateOptions, UpdateResponse } from './vectors/update';
 import { UpdateCommand } from './vectors/update';
 import type { QueryOptions } from './vectors/query';
 import { QueryCommand } from './vectors/query';
@@ -63,19 +63,21 @@ import type {
   UpdateDocumentsOptions,
   UpdateDocumentsResponse,
 } from './documents/updateDocuments';
-import { createNamespace } from './namespaces/createNamespace';
 import type { CreateNamespaceOptions } from './namespaces/createNamespace';
-import {
-  listNamespaces,
-  ListNamespacesOptions,
-} from './namespaces/listNamespaces';
-import { describeNamespace } from './namespaces/describeNamespace';
-import { deleteNamespace } from './namespaces/deleteNamespace';
+import type { ListNamespacesOptions } from './namespaces/listNamespaces';
+import { Namespaces } from './namespaces/namespaces';
+import { NamespaceAliases } from './namespaces/namespaceAliases';
 import { IndexOptions } from '../types';
-import type { HTTPHeaders } from '../pinecone-generated-ts-fetch/db_data';
+import type {
+  HTTPHeaders,
+  ListNamespacesResponse,
+  NamespaceDescription,
+} from '../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../errors';
 
 export { Documents } from './documents/documents';
+export { Namespaces } from './namespaces/namespaces';
+export { NamespaceAliases } from './namespaces/namespaceAliases';
 
 export type {
   OperationUsage,
@@ -101,7 +103,7 @@ export type {
   FetchByMetadataOptions,
   FetchByMetadataResponse,
 } from './vectors/fetchByMetadata';
-export type { UpdateOptions } from './vectors/update';
+export type { UpdateOptions, UpdateResponse } from './vectors/update';
 export type { UpsertOptions } from './vectors/upsert';
 export type { UpsertRecordsOptions } from './vectors/upsertRecords';
 export type {
@@ -121,6 +123,9 @@ export type {
 } from './vectors/searchRecords';
 export type { CreateNamespaceOptions } from './namespaces/createNamespace';
 export type { ListNamespacesOptions } from './namespaces/listNamespaces';
+export type { CreateNamespaceAliasOptions } from './namespaces/createNamespaceAlias';
+export type { UpdateNamespaceAliasOptions } from './namespaces/updateNamespaceAlias';
+export type { ListNamespaceAliasesOptions } from './namespaces/listNamespaceAliases';
 export type { StartImportOptions } from './bulk/startImport';
 export type {
   DocumentRecord,
@@ -211,6 +216,21 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * ```
    */
   public documents: Documents;
+  /**
+   * Namespace alias operations for this index: create, describe, update, delete, and list aliases.
+   *
+   * Aliases belong to the whole index, so this client's namespace does not scope them.
+   *
+   * @example
+   * ```typescript
+   * import { Pinecone } from '@pinecone-database/pinecone';
+   * const pc = new Pinecone();
+   * const index = pc.index({ name: 'product-catalog' });
+   * const alias = await index.namespaceAliases.describe('products');
+   * console.log(alias.targetNamespace);
+   * ```
+   */
+  public namespaceAliases: NamespaceAliases;
 
   private _upsertRecordsCommand: UpsertRecordsCommand<T>;
   /** @hidden */
@@ -223,14 +243,21 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
   private _describeImportCommand: DescribeImportCommand;
   /** @hidden */
   private _cancelImportCommand: CancelImportCommand;
-  /** @hidden */
-  private _createNamespaceCommand: ReturnType<typeof createNamespace>;
-  /** @hidden */
-  private _listNamespacesCommand: ReturnType<typeof listNamespaces>;
-  /** @hidden */
-  private _describeNamespaceCommand: ReturnType<typeof describeNamespace>;
-  /** @hidden */
-  private _deleteNamespaceCommand: ReturnType<typeof deleteNamespace>;
+  /**
+   * Namespace operations for the whole index: create, list, describe, and delete namespaces.
+   *
+   * Supported for serverless indexes.
+   *
+   * @example
+   * ```typescript
+   * import { Pinecone } from '@pinecone-database/pinecone';
+   * const pc = new Pinecone();
+   * const index = pc.index({ name: 'product-catalog' });
+   * const page = await index.namespaces.list({ prefix: 'products-' });
+   * console.log(page.namespaces);
+   * ```
+   */
+  public namespaces: Namespaces;
 
   /** @internal */
   private config: PineconeConfiguration;
@@ -344,10 +371,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
       this.target.indexHostUrl,
       this.additionalHeaders,
     );
-    this._createNamespaceCommand = createNamespace(namespaceApiProvider);
-    this._listNamespacesCommand = listNamespaces(namespaceApiProvider);
-    this._describeNamespaceCommand = describeNamespace(namespaceApiProvider);
-    this._deleteNamespaceCommand = deleteNamespace(namespaceApiProvider);
+    this.namespaces = new Namespaces(namespaceApiProvider);
+    this.namespaceAliases = new NamespaceAliases(namespaceApiProvider);
 
     // document operations
     const documentApiProvider = new DocumentOperationsProvider(
@@ -388,7 +413,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @param options - Provide either `ids`, such as `['trail-shoe-42']`, or `filter`, and optionally
    * a namespace override.
    * @returns Resolves when the delete request succeeds.
-   * @throws {@link Errors.PineconeArgumentError} when the record selection is missing or invalid.
+   * @throws {@link Errors.PineconeArgumentError} when the record selection is missing or invalid,
+   * or `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -489,8 +515,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @param options - Records with IDs and dense or sparse values, plus an optional namespace
    * override.
    * @returns Resolves when the upsert request succeeds.
-   * @throws {@link Errors.PineconeArgumentError} when records are empty or a record is missing its
-   * ID or vector values.
+   * @throws {@link Errors.PineconeArgumentError} when records are empty, a record is missing its
+   * ID or vector values, or vector values include `NaN`, `±Infinity`, or a missing entry.
    *
    * @example
    * ```typescript
@@ -545,7 +571,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns Records keyed by ID, the namespace, usage information, and `pagination.next` when
    * another page is available. `usage.egressBytes` is the billed size of the response in bytes,
    * when the server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when `filter` is missing.
+   * @throws {@link Errors.PineconeArgumentError} when `filter` is missing or holds a value that
+   * can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -571,7 +598,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns Matches ordered by similarity, the namespace, and usage information when available.
    * `usage.egressBytes` is the billed size of the response in bytes, when the server reports it.
    * @throws {@link Errors.PineconeArgumentError} when query values, filters, or search tuning
-   * options fail validation.
+   * options fail validation, including `NaN`, `±Infinity`, or a missing entry in vector values
+   * and filter values that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -598,10 +626,13 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * Updating metadata leaves unspecified metadata fields and vector values unchanged.
    *
    * @param options - Select a record with `id` to change vectors or metadata, or use `filter` to
-   * change metadata on matching records; optionally override the namespace.
-   * @returns Resolves when the update request succeeds.
+   * change metadata on matching records; optionally override the namespace. With `filter`, set
+   * `dryRun: true` to get the match count without writing anything. `dryRun` applies only to
+   * updates by `filter`; don't set it on an update by `id`.
+   * @returns For an update by `filter`, the number of matching records in `matchedRecords`.
    * @throws {@link Errors.PineconeArgumentError} when neither or both of `id` and `filter` are
-   * provided.
+   * provided, vector values include `NaN`, `±Infinity`, or a missing entry, or `filter` holds a
+   * value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -612,12 +643,19 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * await index.update({
    *   id: 'trail-shoe-42', metadata: { category: 'hiking-footwear' },
    * });
+   *
+   * const preview = await index.update({
+   *   filter: { category: { $eq: 'trail-running' } },
+   *   metadata: { onSale: true },
+   *   dryRun: true,
+   * });
+   * console.log(preview.matchedRecords);
    * ```
    *
    * @see {@link Index.upsert} to replace whole records; {@link Documents.update} for schema-based
    * documents.
    */
-  async update(options: UpdateOptions<T>) {
+  async update(options: UpdateOptions<T>): Promise<UpdateResponse> {
     return await this._updateCommand.run(options);
   }
 
@@ -663,7 +701,9 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * namespace override.
    * @returns Ranked hits in `result.hits` and usage information. `usage.egressBytes` is the billed
    * size of the response in bytes, when the server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when `query` is missing.
+   * @throws {@link Errors.PineconeArgumentError} when `query` is missing, its vector values
+   * include `NaN`, `±Infinity`, or a missing entry, or its `filter` holds a value that can't be
+   * sent as JSON.
    *
    * @example
    * ```typescript
@@ -694,7 +734,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * mode (defaults to `continue`).
    * @returns The import ID in `id`; use it to check progress.
    * @throws {@link Errors.PineconeArgumentError} when `uri` is missing or `errorMode` is
-   * unsupported.
+   * a non-string value.
    *
    * @example
    * ```typescript
@@ -799,14 +839,18 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * const pc = new Pinecone();
    * const index = pc.index({ name: 'product-catalog', namespace: 'products-en' });
    *
-   * const namespace = await index.createNamespace({ name: 'products-fr' });
+   * const namespace = await index.namespaces.create({ name: 'products-fr' });
    * console.log(namespace.name);
    * ```
    *
    * @see {@link Index.namespace} to target a namespace with a client.
+   *
+   * @deprecated Use {@link Namespaces.create} through `index.namespaces.create()`.
    */
-  async createNamespace(options: CreateNamespaceOptions) {
-    return await this._createNamespaceCommand(options);
+  createNamespace(
+    options: CreateNamespaceOptions,
+  ): Promise<NamespaceDescription> {
+    return this.namespaces.create(options);
   }
 
   /**
@@ -825,14 +869,18 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * const pc = new Pinecone();
    * const index = pc.index({ name: 'product-catalog', namespace: 'products-en' });
    *
-   * const page = await index.listNamespaces({ prefix: 'products-' });
+   * const page = await index.namespaces.list({ prefix: 'products-' });
    * console.log(page.namespaces);
    * ```
    *
-   * @see {@link Index.describeNamespace} for one namespace.
+   * @see {@link Namespaces.describe} for one namespace.
+   *
+   * @deprecated Use {@link Namespaces.list} through `index.namespaces.list()`.
    */
-  async listNamespaces(options?: ListNamespacesOptions) {
-    return await this._listNamespacesCommand(options);
+  listNamespaces(
+    options?: ListNamespacesOptions,
+  ): Promise<ListNamespacesResponse> {
+    return this.namespaces.list(options);
   }
 
   /**
@@ -849,14 +897,16 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * const pc = new Pinecone();
    * const index = pc.index({ name: 'product-catalog', namespace: 'products-en' });
    *
-   * const details = await index.describeNamespace('products-en');
+   * const details = await index.namespaces.describe('products-en');
    * console.log(details.recordCount);
    * ```
    *
-   * @see {@link Index.listNamespaces} to discover namespace names.
+   * @see {@link Namespaces.list} to discover namespace names.
+   *
+   * @deprecated Use {@link Namespaces.describe} through `index.namespaces.describe()`.
    */
-  async describeNamespace(namespace: string) {
-    return await this._describeNamespaceCommand(namespace);
+  describeNamespace(namespace: string): Promise<NamespaceDescription> {
+    return this.namespaces.describe(namespace);
   }
 
   /**
@@ -866,6 +916,9 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    *
    * @param namespace - The namespace name, such as `retired-products`.
    * @returns Resolves when the deletion request succeeds.
+   * @throws {@link Errors.PineconeBadRequestError} with `code` `FAILED_PRECONDITION` and `reason`
+   * `NAMESPACE_TARGETED_BY_ALIAS` when a namespace alias points at the namespace. Update or delete
+   * the alias first with {@link NamespaceAliases}.
    *
    * @example
    * ```typescript
@@ -873,13 +926,15 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * const pc = new Pinecone();
    * const index = pc.index({ name: 'product-catalog', namespace: 'products-en' });
    *
-   * await index.deleteNamespace('retired-products');
+   * await index.namespaces.delete('retired-products');
    * ```
    *
    * @see {@link Index.deleteMany} to remove selected records.
+   *
+   * @deprecated Use {@link Namespaces.delete} through `index.namespaces.delete()`.
    */
-  async deleteNamespace(namespace: string) {
-    return await this._deleteNamespaceCommand(namespace);
+  deleteNamespace(namespace: string): Promise<void> {
+    return this.namespaces.delete(namespace);
   }
 
   /**
@@ -902,7 +957,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * console.log(result.records);
    * ```
    *
-   * @see {@link Index.createNamespace} to create a namespace explicitly.
+   * @see {@link Namespaces.create} to create a namespace explicitly.
    */
   namespace(namespace: string): Index<T> {
     return new Index<T>(
@@ -924,7 +979,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns The number of documents written in `upsertedCount`. On an index with integrated
    * embedding, `usage.embedTotalTokens` counts the tokens Pinecone embedded for the write;
    * `usage` is omitted when the request embedded nothing.
-   * @throws {@link Errors.PineconeArgumentError} when `documents` is empty or missing.
+   * @throws {@link Errors.PineconeArgumentError} when `documents` is empty or missing, or a
+   * field value can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -958,8 +1014,9 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * and returned fields.
    * @returns Ranked `matches`, the namespace, and usage information. `usage.egressBytes` is the
    * billed size of the response in bytes, when the server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when `scoreBy` is missing or empty, or `topK` is
-   * missing or less than 1.
+   * @throws {@link Errors.PineconeArgumentError} when `scoreBy` is missing or empty, `topK` is
+   * missing or less than 1, vector values include `NaN`, `±Infinity`, or a missing entry, or
+   * `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -994,8 +1051,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns Documents keyed by ID in `documents`, the namespace, usage, and a continuation token
    * when available. `usage.egressBytes` is the billed size of the response in bytes, when the
    * server reports it.
-   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid, or
-   * pagination is requested without a filter.
+   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid,
+   * pagination is requested without a filter, or `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -1024,7 +1081,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    *
    * @param options - Exactly one of non-empty `ids`, `filter`, or `deleteAll: true`.
    * @returns The number of documents matched by the request in `matchedRecords`.
-   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid.
+   * @throws {@link Errors.PineconeArgumentError} when the selection is missing or invalid, or
+   * `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -1089,7 +1147,7 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * integrated embedding, `usage.embedTotalTokens` counts the tokens Pinecone embedded for the
    * update; `usage` is omitted when the request embedded nothing.
    * @throws {@link Errors.PineconeArgumentError} when the selection or field changes are missing or
-   * incompatible.
+   * incompatible, or a filter or field value can't be sent as JSON.
    *
    * @example
    * ```typescript

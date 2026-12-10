@@ -6,6 +6,7 @@ import {
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { RecordMetadata, PineconeRecord, OperationUsage } from './types';
 import { PineconeArgumentError } from '../../errors';
+import { assertJsonFilter } from '../jsonValues';
 
 /**
  * The options that may be passed to {@link Index.fetchByMetadata}
@@ -67,6 +68,7 @@ export class FetchByMetadataCommand<T extends RecordMetadata = RecordMetadata> {
         'You must pass a non-empty object for the `filter` field in order to fetch by metadata.',
       );
     }
+    assertJsonFilter(options.filter, 'filter', 'fetchByMetadata');
   };
 
   async run(

@@ -8,6 +8,7 @@ import {
 } from '../../pinecone-generated-ts-fetch/assistant_evaluation';
 import { buildUserAgent, getFetch, queryParamsStringify } from '../../utils';
 import { createMiddlewareArray } from '../../utils/middleware';
+import { withApiErrorHandling } from '../../errors/handling';
 
 export const asstMetricsOperationsBuilder = (
   config: PineconeConfiguration,
@@ -33,5 +34,5 @@ export const asstMetricsOperationsBuilder = (
     middleware: createMiddlewareArray(headers),
   };
 
-  return new MetricsApi(new Configuration(apiConfig));
+  return withApiErrorHandling(new MetricsApi(new Configuration(apiConfig)));
 };

@@ -25,7 +25,11 @@ const job: RestoreJobModel = {
   completedAt: new Date('2026-07-01T00:01:00Z'),
   percentComplete: 100,
 };
-const page: RestoreJobList = { data: [job], pagination: { next: 'next-page' } };
+const page: RestoreJobList = {
+  data: [job],
+  pagination: { next: 'next-page' },
+  incompatibleData: [],
+};
 
 describe('RestoreJobs operation contracts through the public facade', () => {
   let api: ManageIndexesApi;
@@ -53,7 +57,7 @@ describe('RestoreJobs operation contracts through the public facade', () => {
     expect(api.describeRestoreJob).toHaveBeenCalledTimes(1);
     expect(api.describeRestoreJob).toHaveBeenCalledWith({
       jobId: 'job-123',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   test.each([undefined, {}, { limit: 5, paginationToken: 'previous-page' }])(
@@ -64,7 +68,7 @@ describe('RestoreJobs operation contracts through the public facade', () => {
       expect(api.listRestoreJobs).toHaveBeenCalledWith({
         limit: options?.limit,
         paginationToken: options?.paginationToken,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
     },
   );

@@ -49,18 +49,21 @@ export class StartImportCommand {
 
     let error: ImportErrorMode['onError'] = 'continue';
 
-    if (options.errorMode) {
-      if (
-        options.errorMode.toLowerCase() !== 'continue' &&
-        options.errorMode.toLowerCase() !== 'abort'
-      ) {
+    // Typed as the two known modes, but any string reaches here at runtime.
+    const errorMode: unknown = options.errorMode;
+    if (errorMode !== undefined && errorMode !== null && errorMode !== '') {
+      if (typeof errorMode !== 'string') {
         throw new PineconeArgumentError(
-          '`errorMode` must be one of "continue" or "abort"',
+          '`errorMode` must be a string, such as "continue" or "abort"',
         );
       }
-      if (options.errorMode.toLowerCase() == 'abort') {
-        error = 'abort';
-      }
+      // The known modes are matched without regard to case, as before; any
+      // other mode is sent as written for the server to judge.
+      const known = errorMode.toLowerCase();
+      error =
+        known === 'continue' || known === 'abort'
+          ? known
+          : (errorMode as ImportErrorMode['onError']);
     }
 
     const req: StartBulkImportRequest = {

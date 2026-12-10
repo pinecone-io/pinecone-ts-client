@@ -1,12 +1,8 @@
-import {
-  EmbeddingsList,
-  ModelInfo,
-  ModelInfoList,
-  RerankResult,
-} from '../pinecone-generated-ts-fetch/inference';
+import { RerankResult } from '../pinecone-generated-ts-fetch/inference';
+import type { ModelInfo, ModelInfoList } from './modelInfo';
 import { inferenceOperationsBuilder } from './inferenceOperationsBuilder';
 import { PineconeConfiguration } from '../data';
-import { embed, EmbedOptions } from './embed';
+import { embed, EmbedOptions, EmbeddingsList } from './embed';
 import type { RerankOptions } from './rerank';
 import { rerank } from './rerank';
 import { getModel } from './getModel';
@@ -100,7 +96,7 @@ export class Inference {
   /**
    * Lists hosted models and their supported capabilities.
    *
-   * @param options - Optional model and vector type filters; omit to list all models.
+   * @param options - Optional model type, vector type, and modality filters; omit to list all models.
    * @returns Model descriptions and supported parameters in `models`.
    *
    * @example

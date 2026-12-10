@@ -2,7 +2,11 @@ import {
   pollUntilIndexIsReady,
   IndexReadinessResponse,
 } from '../pollUntilIndexIsReady';
-import { PineconeTimeoutError } from '../../errors';
+import {
+  PineconeIndexInitializationFailedError,
+  PineconeIndexTerminatedError,
+  PineconeTimeoutError,
+} from '../../errors';
 
 describe('pollUntilIndexIsReady', () => {
   beforeEach(() => {
@@ -45,6 +49,36 @@ describe('pollUntilIndexIsReady', () => {
       expect(jest.getTimerCount()).toBe(0);
     },
   );
+
+  it.each(['InitializationFailed', 'Failed'])(
+    'raises on %s even when the server sets ready',
+    async (state) => {
+      const describe = jest
+        .fn()
+        .mockResolvedValue({ status: { ready: true, state } });
+      await expect(pollUntilIndexIsReady(describe, 'index')).rejects.toThrow(
+        PineconeIndexInitializationFailedError,
+      );
+      expect(describe).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('returns a Disabled index the server reports as ready', async () => {
+    const disabled = { status: { ready: true, state: 'Disabled' } };
+    const describe = jest.fn().mockResolvedValue(disabled);
+    await expect(pollUntilIndexIsReady(describe, 'index')).resolves.toBe(
+      disabled,
+    );
+  });
+
+  it('raises on a Disabled index the server reports as not ready', async () => {
+    const describe = jest
+      .fn()
+      .mockResolvedValue({ status: { ready: false, state: 'Disabled' } });
+    await expect(pollUntilIndexIsReady(describe, 'index')).rejects.toThrow(
+      PineconeIndexTerminatedError,
+    );
+  });
 
   it('reports the index and configured deadline when polling times out', async () => {
     const describe = jest

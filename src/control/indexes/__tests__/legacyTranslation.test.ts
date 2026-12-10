@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import * as ts from 'typescript';
 import { Pinecone } from '../../../index';
 import {
+  hoistManualShardsForCreate,
   specToDeployment,
   specToReadCapacity,
   legacyVectorSchema,
@@ -10,6 +11,7 @@ import {
   translateLegacyConfigureOptions,
 } from '../legacyTranslation';
 import {
+  CreateIndexRequest,
   CreateIndexRequestFromJSON,
   CreateIndexRequestToJSON,
   ManageIndexesApi,
@@ -44,6 +46,13 @@ describe('legacy index translation', () => {
       });
     },
   );
+  test('sends a dense metric the SDK does not list as written', () => {
+    expect(legacyVectorSchema({ dimension: 8, metric: 'manhattan' })).toEqual({
+      fields: {
+        _values: { type: 'dense_vector', dimension: 8, metric: 'manhattan' },
+      },
+    });
+  });
   test('defaults dense metric and omits sparse metric', () => {
     expect(legacyVectorSchema({ dimension: 8 })).toEqual({
       fields: {
@@ -79,7 +88,7 @@ describe('legacy index translation', () => {
     const original = structuredClone(input);
     const result = specToReadCapacity(input);
     expect(result).toEqual(nativeCapacity);
-    if (result?.mode === 'Dedicated') result.dedicated.manual.replicas = 9;
+    if (result?.mode === 'Dedicated') result.dedicated.manual!.replicas = 9;
     expect(input).toEqual(original);
   });
   test('honors explicit capacity over the spec', () => {
@@ -118,10 +127,16 @@ describe('legacy index translation', () => {
       { replicas: 4, podType: 'p1.x2' },
     ],
     [{ podReplicas: undefined, podType: undefined }, {}],
+    [{ podType: 'p3.x1' }, { podType: 'p3.x1' }],
   ])('emits only supplied pod scaling fields %p', (input, expected) => {
     const result = legacyPodScaling(input);
     expect(result).toEqual(expected);
     expect(JSON.parse(JSON.stringify(result))).toStrictEqual(result);
+  });
+  test.each(['', 7])('refuses podType %j before sending', (podType) => {
+    expect(() => legacyPodScaling({ podType: podType as never })).toThrow(
+      PineconeArgumentError,
+    );
   });
   test('translates the old flat configure read capacity', () => {
     expect(
@@ -163,7 +178,7 @@ describe('legacy index translation', () => {
           },
           tags: { team: 'search' },
         };
-        const wire = CreateIndexRequestToJSON(translated);
+        const wire = CreateIndexRequestToJSON(translated as CreateIndexRequest);
         expect(JSON.stringify(wire)).toBe(
           JSON.stringify(CreateIndexRequestToJSON(native)),
         );
@@ -231,7 +246,7 @@ describe('legacy create validation', () => {
     [{}, 'You must pass an object for `spec`.'],
     [
       { dimension: 8, schema: { fields: {} } },
-      'Cannot mix 2026-07 options (schema) with deprecated options (dimension). Use schema and deployment, or dimension/metric/vectorType/spec. See MIGRATION.md',
+      'Cannot mix options (schema) with deprecated options (dimension). Use schema and deployment, or dimension/metric/vectorType/spec. See https://github.com/pinecone-io/pinecone-ts-client/blob/main/MIGRATION.md',
     ],
     [
       { dimension: 8, spec, metrics: 'cosine' },
@@ -268,10 +283,6 @@ describe('legacy create validation', () => {
     ).toThrow(new PineconeArgumentError(message));
   });
   test.each([
-    [
-      { metric: 'manhattan', dimension: -1 },
-      "Invalid metric value: manhattan. Valid values are: 'cosine', 'euclidean', or 'dotproduct'.",
-    ],
     [
       { vectorType: 'SPARSE' },
       'Invalid `vectorType` value. Valid values are `dense` or `sparse`.',
@@ -344,14 +355,13 @@ describe('legacy create validation', () => {
 describe('legacy read capacity validation', () => {
   test.each([
     [null, 'You must pass an object for `readCapacity`.'],
-    [{ mode: 'Invalid' }, 'readCapacity.mode must be OnDemand or Dedicated.'],
     [
       { mode: 'OnDemand', ...flatCapacity },
       'Dedicated read capacity settings require mode Dedicated.',
     ],
     [
-      { nodeType: 'p1', manual: { replicas: 1, shards: 1 } },
-      'readCapacity.nodeType must be b1 or t1.',
+      { manual: { replicas: 1, shards: 1 } },
+      'readCapacity.nodeType must be a non-empty string, such as b1.',
     ],
     [{ nodeType: 'b1' }, 'You must pass an object for readCapacity.manual.'],
     [
@@ -372,6 +382,18 @@ describe('legacy read capacity validation', () => {
         readCapacity,
       } as ConfigureIndexResourceOptions),
     ).toThrow(new PineconeArgumentError(message));
+  });
+  test('sends a mode or node type the SDK does not list as written', () => {
+    expect(
+      translateLegacyConfigureOptions({
+        readCapacity: { mode: 'Burst', burst: { ceiling: 4 } },
+      } as unknown as ConfigureIndexResourceOptions).readCapacity,
+    ).toEqual({ mode: 'Burst', burst: { ceiling: 4 } });
+    expect(
+      translateLegacyConfigureOptions({
+        readCapacity: { nodeType: 'b2', manual: { replicas: 1, shards: 1 } },
+      } as unknown as ConfigureIndexResourceOptions).readCapacity,
+    ).toMatchObject({ mode: 'Dedicated', dedicated: { nodeType: 'b2' } });
   });
   test('preserves native partial dedicated capacity settings', () => {
     const readCapacity = {
@@ -398,6 +420,52 @@ describe('legacy read capacity validation', () => {
   });
 });
 
+describe('hoistManualShardsForCreate', () => {
+  test.each([
+    [
+      'a bare manual block',
+      { nodeType: 'b1', shards: 1, manual: { replicas: 2 } },
+      { nodeType: 'b1', shards: 1, scaling: 'Manual', manual: { replicas: 2 } },
+    ],
+    [
+      'a 2026-07 manual block with shards',
+      { nodeType: 'b1', manual: { shards: 2, replicas: 3 } },
+      { nodeType: 'b1', shards: 2, scaling: 'Manual', manual: { replicas: 3 } },
+    ],
+    [
+      'a manual block holding only shards, so the API names the missing replicas',
+      { nodeType: 'b1', manual: { shards: 2 } },
+      { nodeType: 'b1', shards: 2, scaling: 'Manual', manual: {} },
+    ],
+  ])('adds scaling Manual to %s', (_name, dedicated, expected) => {
+    expect(
+      hoistManualShardsForCreate({ mode: 'Dedicated', dedicated }),
+    ).toEqual({ mode: 'Dedicated', dedicated: expected });
+  });
+  test.each([
+    [
+      'an explicit scaling',
+      {
+        nodeType: 'b1',
+        shards: 1,
+        scaling: 'Auto',
+        auto: { minReplicas: 1, maxReplicas: 2 },
+      },
+    ],
+    ['no manual block', { nodeType: 'b1', shards: 1 }],
+  ])('leaves %s alone', (_name, dedicated) => {
+    expect(
+      hoistManualShardsForCreate({ mode: 'Dedicated', dedicated }),
+    ).toEqual({ mode: 'Dedicated', dedicated });
+  });
+  test('passes through values that are not read capacity objects', () => {
+    expect(hoistManualShardsForCreate(undefined)).toBeUndefined();
+    expect(hoistManualShardsForCreate({ mode: 'OnDemand' })).toEqual({
+      mode: 'OnDemand',
+    });
+  });
+});
+
 describe('legacy configure validation', () => {
   test.each([
     [{}, 'You must pass at least one configuration option to configureIndex.'],
@@ -416,12 +484,15 @@ describe('legacy configure validation', () => {
     ],
     [
       { spec: {} },
-      'spec is not a configurable field. Use podReplicas/podType or readCapacity.',
+      'spec is not a configurable field. Use deployment or readCapacity.',
     ],
-    [{ replicas: 2 }, 'Use podReplicas to rescale an existing pod index.'],
+    [
+      { replicas: 2 },
+      'Use deployment.replicas to rescale an existing pod index.',
+    ],
     [
       { embed: {} },
-      'Converting an existing index to integrated embedding is not supported on 2026-07. Create a new index through pc.indexes.create() with a string field that declares embed or sparseEmbed, or a legacy integrated index through pc.indexes.createForModel(). See MIGRATION.md',
+      'Converting an existing index to integrated embedding is not supported. Create a new index through pc.indexes.create() with a string field that declares embed or sparseEmbed, or a legacy integrated index through pc.indexes.createForModel(). See https://github.com/pinecone-io/pinecone-ts-client/blob/main/MIGRATION.md',
     ],
   ])('rejects invalid patch %p', (input, message) => {
     expect(() =>
@@ -448,7 +519,7 @@ describe('legacy wrapper wiring', () => {
         schema: legacyVectorSchema({ dimension: 8 }),
         deployment: specToDeployment(spec),
       },
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   test('configure sends only translated scaling without a describe request', async () => {
@@ -458,7 +529,7 @@ describe('legacy wrapper wiring', () => {
     expect(request).toHaveBeenCalledWith({
       indexName: 'index',
       configureIndexRequest: { deployment: { replicas: 2, podType: 'p1.x2' } },
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
 });

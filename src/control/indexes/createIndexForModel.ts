@@ -3,13 +3,17 @@ import type {
   ManageIndexesApi,
   CreateIndexForModelRequest,
   CreateIndexForModelRequestEmbed,
+  ReadCapacity as RequestReadCapacity,
 } from '../../pinecone-generated-ts-fetch/db_control';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { pollUntilIndexIsReady } from '../../utils';
 
-import { normalizeReadCapacity } from './legacyTranslation';
+import {
+  normalizeReadCapacity,
+  hoistManualShardsForCreate,
+} from './legacyTranslation';
 import type { CreateIndexReadCapacity } from './legacyTypes';
 import type { IndexModel } from './listIndexes';
 import type { ReadCapacity, DeletionProtection, IndexMetric } from '../types';
@@ -70,7 +74,16 @@ export interface CreateIndexForModelOptions extends Omit<
   /** Whether to enable deletion protection. Defaults to `disabled`. */
   deletionProtection?: DeletionProtection;
   /**
-   * When true, polls until the index is ready before returning.
+   * When true, polls until the index is ready before returning. It does not
+   * wait for read capacity: with Dedicated capacity, `readCapacity.status.state`
+   * can still be `Migrating`, and a read capacity change made then fails with
+   * `PineconeConflictError`.
+   *
+   * The wait ends when the server reports `status.ready`. It throws
+   * {@link Errors.PineconeIndexInitializationFailedError} if the index reaches
+   * `InitializationFailed` or `Failed`. A `Disabled` index is returned as the
+   * server reports it: when the server marks it ready, the index comes back
+   * with `status.state` `Disabled`, so check `status.state` before writing.
    */
   waitUntilReady?: boolean;
   /**
@@ -146,22 +159,14 @@ export async function createIndexForModel(
       'You must pass a non-empty `embed.fieldMap` object in order to create an index for a model.',
     );
   }
-  if (
-    options.embed.metric &&
-    !['cosine', 'euclidean', 'dotproduct'].includes(
-      options.embed.metric.toLowerCase(),
-    )
-  ) {
-    throw new PineconeArgumentError(
-      `Invalid metric value: ${options.embed.metric}. Valid values are: cosine, euclidean, or dotproduct.`,
-    );
-  }
 
   const { waitUntilReady, timeout, suppressConflicts, readCapacity, ...rest } =
     options;
   const createRequest = {
     ...rest,
-    readCapacity: normalizeReadCapacity(readCapacity),
+    readCapacity: hoistManualShardsForCreate<RequestReadCapacity>(
+      normalizeReadCapacity(readCapacity),
+    ),
   };
 
   try {
@@ -186,11 +191,7 @@ export async function createIndexForModel(
               }),
             );
           } catch (e) {
-            throw await handleApiError(
-              e,
-              async (_, rawMessageText) =>
-                `Error waiting for index ${indexName} to be ready: ${rawMessageText}`,
-            );
+            throw await handleApiError(e);
           }
         },
         indexName,
@@ -206,10 +207,6 @@ export async function createIndexForModel(
     ) {
       return;
     }
-    throw await handleApiError(
-      e,
-      async (_, rawMessageText) =>
-        `Error creating index for model ${options.name}: ${rawMessageText}`,
-    );
+    throw await handleApiError(e);
   }
 }

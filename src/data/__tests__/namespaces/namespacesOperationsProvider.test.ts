@@ -1,6 +1,10 @@
 import { NamespaceOperationsProvider } from '../../namespaces/namespacesOperationsProvider';
 import { IndexHostSingleton } from '../../indexHostSingleton';
-import { Configuration } from '../../../pinecone-generated-ts-fetch/db_data';
+import {
+  Configuration,
+  NamespaceAliasOperationsApi,
+} from '../../../pinecone-generated-ts-fetch/db_data';
+import { PineconeArgumentError } from '../../../errors';
 
 jest.mock('../../../pinecone-generated-ts-fetch/db_data', () => ({
   ...jest.requireActual('../../../pinecone-generated-ts-fetch/db_data'),
@@ -79,6 +83,47 @@ describe('NamespacesOperationsProvider', () => {
       expect.objectContaining({
         headers: expect.objectContaining(additionalHeaders),
       }),
+    );
+  });
+
+  test('provideAliases resolves the host once, shared with provide', async () => {
+    (IndexHostSingleton.getHostUrl as jest.Mock).mockResolvedValue(
+      'https://index-host.test.pinecone.io',
+    );
+    const provider = new NamespaceOperationsProvider(config, 'index-name');
+
+    const aliases = await provider.provideAliases();
+    const aliasesAgain = await provider.provideAliases();
+    await provider.provide();
+
+    expect(aliases).toBe(aliasesAgain);
+    expect(aliases).toBeInstanceOf(NamespaceAliasOperationsApi);
+    expect(IndexHostSingleton.getHostUrl).toHaveBeenCalledTimes(1);
+  });
+
+  test('provideAliases applies additionalHeaders to the API Configuration', async () => {
+    const additionalHeaders = { 'x-custom-header': 'custom-value' };
+    const provider = new NamespaceOperationsProvider(
+      config,
+      'index-name',
+      'http://index-host-url',
+      additionalHeaders,
+    );
+
+    await provider.provideAliases();
+    expect(IndexHostSingleton.getHostUrl).not.toHaveBeenCalled();
+    expect(Configuration).toHaveBeenCalledWith(
+      expect.objectContaining({
+        basePath: 'http://index-host-url',
+        headers: expect.objectContaining(additionalHeaders),
+      }),
+    );
+  });
+
+  test('provideAliases without indexName or host throws PineconeArgumentError', async () => {
+    const provider = new NamespaceOperationsProvider(config);
+    await expect(provider.provideAliases()).rejects.toBeInstanceOf(
+      PineconeArgumentError,
     );
   });
 });

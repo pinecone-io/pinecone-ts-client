@@ -8,6 +8,8 @@ import {
   SearchDocumentsResponse,
   FetchDocumentsResponse,
   NamespaceDescription,
+  ListNamespacesResponse,
+  Namespaces,
   BackupModel,
   BackupList,
   CreateIndexFromBackupResponse,
@@ -69,6 +71,25 @@ export async function compileResourceSurface(pc: Pinecone): Promise<void> {
   await index.listNamespaces({ limit: 10 });
   if (namespace.name) await index.describeNamespace(namespace.name);
   if (namespace.name) await index.deleteNamespace(namespace.name);
+  const createdNamespace: NamespaceDescription = await index.namespaces.create({
+    name: 'tenant-2',
+    schema: { fields: { category: { filterable: true } } },
+  });
+  const page: ListNamespacesResponse = await index.namespaces.list({
+    prefix: 'tenant',
+    limit: 10,
+    paginationToken: 'token',
+  });
+  console.log(page.pagination?.next);
+  if (createdNamespace.name) {
+    const described: NamespaceDescription = await index.namespaces.describe(
+      createdNamespace.name,
+    );
+    console.log(described.recordCount);
+    await index.namespaces.delete(createdNamespace.name);
+  }
+  const resource: Namespaces = index.namespaces;
+  console.log(resource);
 
   const records: PineconeRecord<{ category: string }>[] = [
     { id: 'vector', values: [1, 0], metadata: { category: 'books' } },

@@ -37,8 +37,12 @@ export type {
   ReadCapacityDedicated,
   ReadCapacityDedicatedSettings,
   ScalingConfigManualInput,
+  ScalingConfigAutoInput,
   DedicatedNodeType,
   ReadCapacityScaling,
+  ReadCapacityPatch,
+  ReadCapacityDedicatedPatchSettings,
+  ScalingConfigManualPatchInput,
 } from './createIndex';
 export type {
   CreateIndexForModelOptions,
@@ -65,6 +69,7 @@ export type {
   ReadCapacityDedicatedConfig,
   ReadCapacityStatus,
   ScalingConfigManual,
+  ScalingConfigAuto,
 } from './listIndexes';
 export type {
   ConfigureIndexOptions,

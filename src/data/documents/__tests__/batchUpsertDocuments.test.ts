@@ -144,7 +144,7 @@ describe('batchUpsertDocuments', () => {
 
   describe("onError: 'collect'", () => {
     test('the batches after a failure still run, and the failure is reported', async () => {
-      const boom = new Error('backend said no');
+      const boom = new TypeError('fetch failed');
       const { api, calls } = fakeApi((call) =>
         call.documents[0]._id === 'doc-2'
           ? Promise.reject(boom)

@@ -1,16 +1,17 @@
 import type {
   DocumentOperationsApi,
   UpsertDocumentsRequest,
-  UpsertDocumentsResponse,
+  UpsertDocumentsResult as UpsertDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
+import { assertJsonFields } from '../jsonValues';
 
 export type {
   DocumentRecord,
   UpsertDocumentsRequest as UpsertDocumentsOptions,
-  UpsertDocumentsResponse,
+  UpsertDocumentsResult as UpsertDocumentsResponse,
   DocumentWriteUsage,
 } from '../../pinecone-generated-ts-fetch/db_data';
 
@@ -24,6 +25,7 @@ export const upsertDocuments = async (
       'You must pass a non-empty `documents` array to upsertDocuments.',
     );
   }
+  assertJsonFields(options.documents, 'documents', 'upsertDocuments');
   try {
     return await api.upsertDocuments({
       namespace,

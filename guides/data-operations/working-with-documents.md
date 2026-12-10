@@ -65,7 +65,14 @@ const result = await index.documents.upsert({
 console.log(result.upsertedCount);
 ```
 
-Use upsert to write documents and `index.documents.update` for partial changes. Keep requests within the Documents API's 2 MB document and request limits; each full-text-search field value is limited to 100 KB and 10,000 tokens. An index with [integrated embedding](#integrated-embedding) accepts at most 96 documents per request.
+Use upsert to write documents and `index.documents.update` for partial changes. Keep requests within the Documents API's document and request size limits; each full-text-search field value also has size and token limits. An index with [integrated embedding](#integrated-embedding) accepts fewer documents per request than other indexes.
+
+Field values and filters are sent as JSON:
+
+- A `Date` in a document field throws `PineconeArgumentError`, so convert it yourself.
+- Store a time you want to compare with `$gt`, `$gte`, `$lt`, or `$lte` as a number, such as `date.getTime()`, because those operators take numbers only. `date.toISOString()` stores a string you can match with `$eq` or `$in`.
+- A `Date` in a filter is sent as its ISO 8601 string, such as `"2026-01-02T03:04:05.000Z"`.
+- `NaN`, `±Infinity`, functions, Symbols, `Map`, and `Set` throw `PineconeArgumentError`, as does an `undefined` anywhere in a filter.
 
 Writes become visible to reads and search asynchronously. `waitUntilReady` waits for index creation, not for later writes to become searchable. If your workflow needs to search immediately after a write, poll the intended search with a bounded timeout until the expected document appears. A successful fetch alone does not establish search readiness.
 
@@ -293,7 +300,7 @@ const results = await vectorDocumentIndex.documents.search({
 });
 ```
 
-Each vector scoring clause targets exactly one field and must be the only clause in `scoreBy`. The API does not combine vector and text clauses, or dense and sparse clauses, in one search request. Document search accepts query vector values; it has no query-by-ID form. A clause can name its field as `field: 'embedding'` or as the one-element `fields: ['embedding']`; the two are equivalent.
+Each vector scoring clause targets exactly one field and must be the only clause in `scoreBy`, so one search request can't combine vector and text clauses, or dense and sparse clauses. Document search accepts query vector values; it has no query-by-ID form. A clause can name its field as `field: 'embedding'` or as the one-element `fields: ['embedding']`; the two are equivalent.
 
 ## Integrated embedding
 
@@ -407,7 +414,7 @@ An index has one dense slot and one sparse slot: at most one field can be a `den
 
 ### Stored text
 
-By default the field's text is stored, and stored text is always indexed for full-text search. A field that declares only `embed` therefore also supports `text` and `query_string` clauses, and describe reports `fullTextSearch` with default settings. Each value is at most 100 KB, and stored text is also subject to the full-text limit of 10,000 tokens per value.
+By default the field's text is stored, and stored text is always indexed for full-text search. A field that declares only `embed` therefore also supports `text` and `query_string` clauses, and describe reports `fullTextSearch` with default settings. Each value has a size limit, and stored text is also subject to the full-text limit of 10,000 tokens per value.
 
 Set `storeText: false` to embed the text without storing it, for example to save space on a field you only search by similarity, or to keep sensitive text out of Pinecone:
 

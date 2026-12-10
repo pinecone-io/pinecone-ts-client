@@ -1,0 +1,30 @@
+name: PR Prose
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-prose-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  description:
+    name: PR description prose (Vale)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-vale
+      - name: Lint the pull request description
+        shell: bash
+        run: |
+          set -euo pipefail
+          body="${RUNNER_TEMP}/pr-description.md"
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$body"
+          bash scripts/lint-pr-prose.sh "$body"

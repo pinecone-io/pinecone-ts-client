@@ -4,7 +4,10 @@ import type {
   CreateEmbedConfig,
   CreateIndexRequest,
   CreateSparseEmbedConfig,
+  ReadCapacity as RequestReadCapacity,
   DenseVectorField,
+  ManagedDeployment,
+  ByocDeployment,
   SparseVectorField,
   StringField,
   StringFieldFullTextSearch,
@@ -13,7 +16,10 @@ import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_con
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { pollUntilIndexIsReady } from '../../utils';
-import { translateLegacyCreateOptions } from './legacyTranslation';
+import {
+  hoistManualShardsForCreate,
+  translateLegacyCreateOptions,
+} from './legacyTranslation';
 import type { LegacyCreateIndexOptions } from './legacyTypes';
 import type { IndexModel } from './listIndexes';
 import type { ReadCapacity, DeletionProtection, IndexMetric } from '../types';
@@ -21,22 +27,67 @@ import type { ReadCapacity, DeletionProtection, IndexMetric } from '../types';
 // Re-export generated types for indexes
 export type {
   IndexDeploymentRequest,
-  IndexDeployment,
   ManagedDeployment,
   ByocDeployment,
-  PodDeployment,
-  BooleanField,
   DenseVectorField,
-  FloatField,
-  SemanticTextField,
   SparseVectorField,
   StringField,
-  StringListField,
   StringFieldFullTextSearch,
   StringFieldFullTextSearchNgram,
   CreateEmbedConfig,
   CreateSparseEmbedConfig,
 } from '../../pinecone-generated-ts-fetch/db_control';
+
+export type {
+  BooleanField,
+  FloatField,
+  SemanticTextField,
+  StringListField,
+} from './listIndexes';
+
+/** The deployment of a pod-based index. */
+export interface PodDeployment {
+  /** Identifies this as a pod deployment. */
+  deploymentType: 'pod';
+  /** The environment where the index is hosted. */
+  environment: string;
+  /** The number of replicas. */
+  replicas?: number;
+  /** The number of shards. */
+  shards?: number;
+  /** The pod type and size. */
+  podType: string;
+}
+
+/**
+ * Where an existing index runs, as reported by {@link Indexes.describe} and
+ * {@link Indexes.list}. Narrow on `deploymentType` to read the fields of each
+ * kind:
+ *
+ * ```typescript
+ * import { Pinecone } from '@pinecone-database/pinecone';
+ *
+ * const pc = new Pinecone();
+ * const { deployment } = await pc.indexes.describe('product-catalog');
+ * if (deployment.deploymentType === 'managed') {
+ *   console.log(deployment.cloud, deployment.region);
+ * }
+ * ```
+ *
+ * The server may report a `deploymentType` added after this SDK was released.
+ * Such a value is passed through as sent, with whatever fields the server
+ * reports, and matches none of the cases above.
+ */
+export type IndexDeployment =
+  | ({
+      /** Deployment kind used to narrow this variant. */
+      deploymentType: 'managed';
+    } & ManagedDeployment)
+  | ({
+      /** Deployment kind used to narrow this variant. */
+      deploymentType: 'byoc';
+    } & ByocDeployment)
+  | PodDeployment;
 
 // Re-export read capacity types, shared with `configureIndex`,
 // `createIndexForModel`, and `createIndexFromBackup`.
@@ -46,8 +97,12 @@ export type {
   ReadCapacityDedicated,
   ReadCapacityDedicatedSettings,
   ScalingConfigManualInput,
+  ScalingConfigAutoInput,
   DedicatedNodeType,
   ReadCapacityScaling,
+  ReadCapacityPatch,
+  ReadCapacityDedicatedPatchSettings,
+  ScalingConfigManualPatchInput,
 } from '../types';
 
 /**
@@ -96,7 +151,7 @@ export type FullTextSearchStringField = StringField & {
  * whose `includeFields` names it is rejected with a `400`, and `['*']` leaves
  * it out.
  *
- * Each value is at most 100 KB; when the text is stored, the full-text limit
+ * Each value has a size limit; when the text is stored, the full-text limit
  * of 10,000 tokens per value also applies. An upsert or update request against
  * an index with integrated embedding carries at most 96 documents.
  *
@@ -202,7 +257,16 @@ export interface NativeCreateIndexOptions extends Omit<
   /** Whether to enable deletion protection. Defaults to `disabled`. */
   deletionProtection?: DeletionProtection;
   /**
-   * When true, polls until the index is ready before returning.
+   * When true, polls until the index is ready before returning. It does not
+   * wait for read capacity: with Dedicated capacity, `readCapacity.status.state`
+   * can still be `Migrating`, and a read capacity change made then fails with
+   * `PineconeConflictError`.
+   *
+   * The wait ends when the server reports `status.ready`. It throws
+   * {@link Errors.PineconeIndexInitializationFailedError} if the index reaches
+   * `InitializationFailed` or `Failed`. A `Disabled` index is returned as the
+   * server reports it: when the server marks it ready, the index comes back
+   * with `status.state` `Disabled`, so check `status.state` before writing.
    */
   waitUntilReady?: boolean;
   /**
@@ -266,7 +330,12 @@ export async function createIndex(
 
   try {
     const result = await api.createIndex({
-      createIndexRequest: createRequest,
+      createIndexRequest: {
+        ...createRequest,
+        readCapacity: hoistManualShardsForCreate<RequestReadCapacity>(
+          createRequest.readCapacity,
+        ),
+      },
       xPineconeApiVersion: X_PINECONE_API_VERSION,
     });
     if (waitUntilReady) {
@@ -280,11 +349,7 @@ export async function createIndex(
               }),
             );
           } catch (e) {
-            throw await handleApiError(
-              e,
-              async (_, rawMessageText) =>
-                `Error waiting for index ${options.name} to be ready: ${rawMessageText}`,
-            );
+            throw await handleApiError(e);
           }
         },
         options.name,
@@ -300,10 +365,6 @@ export async function createIndex(
     ) {
       return;
     }
-    throw await handleApiError(
-      e,
-      async (_, rawMessageText) =>
-        `Error creating index ${options.name}: ${rawMessageText}`,
-    );
+    throw await handleApiError(e);
   }
 }

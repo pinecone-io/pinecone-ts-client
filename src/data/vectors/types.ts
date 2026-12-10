@@ -35,9 +35,12 @@ export type PineconeConfiguration = {
    * `Api-Key` and `User-Agent`. `Content-Type` is the exception, since the request body is
    * already encoded by the time these headers are applied.
    *
-   * Request and response models are generated from the 2026-07 schemas, so scope a pinned
-   * client to the calls that need the older version rather than using it as a general
-   * downgrade.
+   * An API version override changes only the header. The SDK encodes requests and decodes
+   * responses using its generated models. Use a client with an override only for calls
+   * that require that API version.
+   *
+   * For read capacity, the SDK sends the shard count in `dedicated.shards`. The SDK
+   * does not decode `manual.shards` from an older API response.
    *
    * @example
    * ```typescript

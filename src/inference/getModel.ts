@@ -1,6 +1,6 @@
 import { PineconeArgumentError } from '../errors';
+import { decorateModelInfo, type ModelInfo } from './modelInfo';
 import {
-  ModelInfo,
   InferenceApi,
   X_PINECONE_API_VERSION,
 } from '../pinecone-generated-ts-fetch/inference';
@@ -12,9 +12,11 @@ export const getModel = (infApi: InferenceApi) => {
         'You must pass a non-empty string for `modelName` in order to get a model',
       );
     }
-    return await infApi.getModel({
-      modelName,
-      xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    return decorateModelInfo(
+      await infApi.getModel({
+        modelName,
+        xPineconeApiVersion: X_PINECONE_API_VERSION,
+      }),
+    );
   };
 };

@@ -15,9 +15,38 @@ const list = await pc.indexes.list();
 console.log(list);
 ```
 
+### Incompatible resources
+
+A project can hold indexes that this SDK's API version cannot represent, for example ones that use a feature added in a later API version. `list()` leaves them out of `indexes` and reports them in `incompatibleIndexes`, so iterating over `indexes` does not visit every index in the project. `incompatibleIndexes` is always an array, empty when there are none. Each entry carries the index `name`, the earliest API versions that can describe it (`minimumApiVersion` and `previewApiVersion`, either may be `null`), and the server's `message`.
+
+Check it before treating a list as complete, for example before cleaning up every index:
+
+```typescript
+import { Pinecone } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
+
+const list = await pc.indexes.list();
+if (list.incompatibleIndexes.length > 0) {
+  const names = list.incompatibleIndexes.map((entry) => entry.name);
+  console.warn(`Not visible to this SDK version: ${names.join(', ')}`);
+}
+for (const index of list.indexes ?? []) {
+  await pc.indexes.delete(index.name);
+}
+```
+
+Printing the result with `String(list)` or `console.log(list)` in Node shows the count and names, as in `IndexList(1 indexes, +2 incompatible: "a", "b")`.
+
+The same applies to every list call: `pc.collections.list()` reports `incompatibleCollections`; `pc.backups.list()`, `pc.backups.listByIndex()`, `pc.restoreJobs.list()`, `pc.backupSchedules.list()` and `pc.backupSchedules.history()` report `incompatibleData`. Backups, restore jobs and schedules are identified by `backupId`, `restoreJobId` and `scheduleId` instead of `name`.
+
+The first time in a process that a list response includes incompatible resources of a kind (indexes, collections, backups, restore jobs or backup schedules), the SDK logs one `console.warn` for that kind. To silence it, set the `PINECONE_SUPPRESS_INCOMPATIBLE_WARNING` environment variable to any non-empty value before the list call. To work with these resources, upgrade the SDK, or describe them with the API version they name.
+
+To use an incompatible index for data operations, pass its host with `pc.index({ name, host })`. Looking up the host by name raises `PineconeFailedPreconditionError` with the reason `RESOURCE_INCOMPATIBLE_WITH_API_VERSION` and a message that tells you to pass the host.
+
 ## Describe an index
 
-You can fetch the description of any index by name using `pc.indexes.describe`. The 2026-07 response carries field definitions under `schema` and hosting settings under `deployment`:
+You can fetch the description of any index by name using `pc.indexes.describe`. The response includes field definitions under `schema` and hosting settings under `deployment`:
 
 ```typescript
 import { Pinecone } from '@pinecone-database/pinecone';
@@ -73,7 +102,9 @@ await pc.indexes.configure('serverless-index', {
 
 > **Note:** This section applies to [pod-based indexes](https://docs.pinecone.io/guides/indexes/pods/understanding-pod-based-indexes) only. With serverless indexes, you don't configure any compute or storage resources.
 
-You can adjust the number of replicas or scale to a larger pod size (specified with `podType`). See [Scale pod-based indexes](https://docs.pinecone.io/guides/indexes/pods/scale-pod-based-indexes). You cannot downgrade pod size or change the base pod type.
+You can adjust the number of replicas or scale to a larger pod size with `deployment: { replicas, podType }`. The deprecated top-level `podReplicas` and `podType` options send the same request.
+
+You cannot downgrade pod size or change the base pod type. See [Scale pod-based indexes](https://docs.pinecone.io/guides/indexes/pods/scale-pod-based-indexes).
 
 ```typescript
 import { Pinecone } from '@pinecone-database/pinecone';
@@ -81,8 +112,7 @@ import { Pinecone } from '@pinecone-database/pinecone';
 const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
 
 await pc.indexes.configure('pod-index', {
-  podReplicas: 2,
-  podType: 'p1.x4',
+  deployment: { replicas: 2, podType: 'p1.x4' },
 });
 
 const config = await pc.indexes.describe('pod-index');

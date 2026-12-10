@@ -16,6 +16,8 @@ exports[`public package contract pins the runtime barrel exports 1`] = `
   "Indexes",
   "Inference",
   "InvitesResource",
+  "NamespaceAliases",
+  "Namespaces",
   "OrganizationsResource",
   "Pinecone",
   "PineconeIndexPropertyError",
@@ -36,6 +38,8 @@ exports[`public package contract pins the runtime barrel exports 1`] = `
 exports[`public package contract pins the runtime barrel exports 2`] = `
 [
   "BasePineconeError",
+  "ErrorReason",
+  "PineconeApiError",
   "PineconeArgumentError",
   "PineconeAuthorizationError",
   "PineconeBadRequestError",
@@ -57,6 +61,7 @@ exports[`public package contract pins the runtime barrel exports 2`] = `
   "PineconePayloadTooLargeError",
   "PineconePaymentRequiredError",
   "PineconeRequestError",
+  "PineconeResponseParsingError",
   "PineconeTimeoutError",
   "PineconeUnableToResolveHostError",
   "PineconeUnavailableError",

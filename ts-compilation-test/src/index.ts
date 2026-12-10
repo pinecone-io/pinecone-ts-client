@@ -139,8 +139,8 @@ export async function compileOnlySurfaceCoverage(): Promise<void> {
   const metric: string = model.metric;
   const vectorType: 'dense' | 'sparse' = model.vectorType;
   if ('serverless' in model.spec) {
-    const mode: 'OnDemand' | 'Dedicated' =
-      model.spec.serverless.readCapacity.mode;
+    const mode: 'OnDemand' | 'Dedicated' | undefined =
+      model.spec.serverless.readCapacity?.mode;
     void mode;
   }
   const embedModel: string | undefined = model.embed?.model;

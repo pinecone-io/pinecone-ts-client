@@ -34,14 +34,16 @@ async function safeDelete(
   // Delete collections
   console.log('\n--- Cleaning up collections ---');
   const collectionList = await p.collections.list();
-  if (collectionList.collections && collectionList.collections.length > 0) {
-    for (const collection of collectionList.collections) {
-      console.log(`Attempting to delete collection ${collection.name}...`);
-      await safeDelete(
-        () => p.collections.delete(collection.name),
-        'collection',
-        collection.name,
-      );
+  // Collections this API version can't represent still block a project
+  // delete, and deleting them by name works.
+  const collectionNames = [
+    ...(collectionList.collections ?? []).map((c) => c.name),
+    ...collectionList.incompatibleCollections.map((c) => c.name),
+  ];
+  if (collectionNames.length > 0) {
+    for (const name of collectionNames) {
+      console.log(`Attempting to delete collection ${name}...`);
+      await safeDelete(() => p.collections.delete(name), 'collection', name);
     }
   } else {
     console.log('No collections found to delete');
@@ -50,7 +52,7 @@ async function safeDelete(
   // Delete indexes
   console.log('\n--- Cleaning up indexes ---');
   const response = await p.indexes.list();
-  if (response.indexes && response.indexes.length > 0) {
+  if (response.indexes) {
     for (const index of response.indexes) {
       console.log(`Processing index ${index.name}...`);
 
@@ -82,7 +84,12 @@ async function safeDelete(
 
       await safeDelete(() => p.indexes.delete(index.name), 'index', index.name);
     }
-  } else {
+  }
+  for (const entry of response.incompatibleIndexes) {
+    console.log(`Attempting to delete incompatible index ${entry.name}...`);
+    await safeDelete(() => p.indexes.delete(entry.name), 'index', entry.name);
+  }
+  if (!response.indexes?.length && !response.incompatibleIndexes.length) {
     console.log('No indexes found to delete');
   }
 
@@ -104,17 +111,22 @@ async function safeDelete(
 
   // Delete backups
   console.log('\n--- Cleaning up backups ---');
-  const backups = await p.backups.list();
-  if (backups.data && backups.data.length > 0) {
-    for (const backup of backups.data) {
-      console.log(
-        `Attempting to delete backup ${backup.name} (ID: ${backup.backupId})...`,
-      );
-      await safeDelete(
-        () => p.backups.delete(backup.backupId),
-        'backup',
-        `${backup.name} (ID: ${backup.backupId})`,
-      );
+  // A page can be short or empty while `pagination.next` is set, so read
+  // every page before deleting anything.
+  const backupIds: string[] = [];
+  let paginationToken: string | undefined;
+  do {
+    const page = await p.backups.list({ paginationToken });
+    backupIds.push(
+      ...(page.data ?? []).map((backup) => backup.backupId),
+      ...page.incompatibleData.map((entry) => entry.backupId),
+    );
+    paginationToken = page.pagination?.next;
+  } while (paginationToken);
+  if (backupIds.length > 0) {
+    for (const backupId of backupIds) {
+      console.log(`Attempting to delete backup ${backupId}...`);
+      await safeDelete(() => p.backups.delete(backupId), 'backup', backupId);
     }
   } else {
     console.log('No backups found to delete');

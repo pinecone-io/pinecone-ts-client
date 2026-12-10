@@ -80,6 +80,11 @@ export class BackupSchedules {
    * @param indexName - The index whose schedules to list.
    * @param options - Page size and continuation token. Omit to fetch the first page with the default size.
    * @returns Schedules in `data`; pass `pagination.next` as `paginationToken` to fetch the next page.
+   * Schedules this SDK's API version cannot represent are listed in `incompatibleData` instead.
+   * A page's `data` can be short or empty while `pagination.next` is set,
+   * because incompatible entries take page slots, so keep paging until
+   * `pagination.next` is absent. `incompatibleData` holds only this page's
+   * entries.
    * @throws {@link Errors.PineconeArgumentError} when the index name is empty.
    *
    * @example
@@ -176,6 +181,11 @@ export class BackupSchedules {
    * @param scheduleId - The ID of the schedule whose history to list.
    * @param options - Page size and continuation token. Omit to fetch the first page with the default size.
    * @returns Backups in `data`; pass `pagination.next` as `paginationToken` to fetch the next page.
+   * Backups this SDK's API version cannot represent are listed in `incompatibleData` instead.
+   * A page's `data` can be short or empty while `pagination.next` is set,
+   * because incompatible entries take page slots, so keep paging until
+   * `pagination.next` is absent. `incompatibleData` holds only this page's
+   * entries.
    * @throws {@link Errors.PineconeArgumentError} when the schedule ID is empty.
    *
    * @example

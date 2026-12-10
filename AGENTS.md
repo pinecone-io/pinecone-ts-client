@@ -55,7 +55,7 @@ and npm releases run from the public repo. Consequences:
 | Render/validate API reference               | `npm run docs:build`                                                     |
 | Verify published declarations / source maps | `npm run verify:declarations`, `npm run verify:sourcemaps` (after build) |
 | Integration tests (live, needs key)         | `npm run test:integration:local` / `npm run test:integration:local:edge` |
-| Regenerate OpenAPI clients                  | `npm run generate:openapi -- 2026-07`                                    |
+| Regenerate OpenAPI clients                  | `npm run generate:openapi -- 2026-10`                                    |
 
 Some unit tests (e.g. `src/__tests__/entryNodeBuiltins.test.ts`) read `dist/`,
 so run `npm run build` before `npm run test:unit` on a fresh checkout.
@@ -132,7 +132,7 @@ reviewers apply.
   `legacyControlPlaneSurface.test.ts`, and `ts-compilation-test/` guard them. Do
   not remove or change their signatures without explicit instruction; breaking
   changes need a migration note in `guides/upgrading/` and `@deprecated` tags.
-- The SDK pins one API version (currently `2026-07`). Users may override it via
+- The SDK pins one API version (currently `2026-10`). Users may override it via
   headers; see `src/utils/middleware.ts` and `apiVersionPinning.test.ts`.
 
 ## Generated code

@@ -5,6 +5,7 @@ import {
   ResponseError,
 } from '../pinecone-generated-ts-fetch/db_control';
 import { handleApiError, PineconeMaxRetriesExceededError } from '../errors';
+import { handleTransportError } from '../errors/handling';
 import { assertRequestPathIsAddressable } from './requestPath';
 
 const toHeaderRecord = (existing: RequestInit['headers']): HTTPHeaders => {
@@ -126,8 +127,11 @@ export const createMiddlewareArray = (
 
   /**
    * Enable the `PINECONE_DEBUG_CURL` environment variable to print the equivalent
-   * curl commands for each request. These commands will include the API key and
-   * other sensitive information, so be careful when using this option.
+   * curl commands for each request. Authentication headers reference
+   * `$PINECONE_API_KEY`. For bearer authentication, export the access token
+   * under that variable before running the command.
+   *
+   * Request bodies are printed as-is.
    */
   if (
     typeof process !== 'undefined' &&
@@ -137,12 +141,19 @@ export const createMiddlewareArray = (
   ) {
     const debugCurlMiddleware = {
       post: async (context) => {
-        let headers = `-H "Api-Key: ${
-          (context.init.headers || {})['Api-Key']
-        }"`;
-        if (context.init.headers && context.init.headers['Content-Type']) {
-          headers += ` -H "Content-Type: ${context.init.headers['Content-Type']}"`;
+        const sent = new Headers(context.init.headers);
+        const parts: string[] = [];
+        if (sent.has('api-key') || !sent.has('authorization')) {
+          parts.push('-H "Api-Key: $PINECONE_API_KEY"');
         }
+        if (sent.has('authorization')) {
+          parts.push('-H "Authorization: Bearer $PINECONE_API_KEY"');
+        }
+        const contentType = sent.get('content-type');
+        if (contentType) {
+          parts.push(`-H "Content-Type: ${contentType}"`);
+        }
+        const headers = parts.join(' ');
         const cmd = `curl -X ${context.init.method} ${context.url} ${headers} ${
           context.init.body ? `-d '${context.init.body}'` : ''
         }`;
@@ -169,9 +180,7 @@ export const createMiddlewareArray = (
           throw context.error;
         }
 
-        // Convert any other error to proper Pinecone error type
-        const err = await handleApiError(context.error, undefined, context.url);
-        throw err;
+        throw handleTransportError(context.error, context.url);
       },
 
       post: async (context) => {

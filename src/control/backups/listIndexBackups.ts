@@ -11,6 +11,7 @@ export type {
   // The pagination cursor on a `BackupList`.
   BackupListPagination,
 } from '../../pinecone-generated-ts-fetch/db_control';
+import { withIncompatibleResources } from '../incompatibleResources';
 
 /**
  * A page of backups. When `pagination` is present, pass its `next` value as
@@ -69,13 +70,22 @@ export async function listIndexBackups(
     );
   }
   try {
-    return await api.listIndexBackups({
-      indexName,
-      limit: options.limit,
-      paginationToken: options.paginationToken,
-      includeDeleted: options.includeDeleted,
-      xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    return withIncompatibleResources(
+      (await api.listIndexBackups({
+        indexName,
+        limit: options.limit,
+        paginationToken: options.paginationToken,
+        includeDeleted: options.includeDeleted,
+        xPineconeApiVersion: X_PINECONE_API_VERSION,
+      })) as BackupList,
+      {
+        label: 'BackupList',
+        kind: 'backups',
+        itemsField: 'data',
+        incompatibleField: 'incompatibleData',
+        idField: 'backupId',
+      },
+    );
   } catch (e) {
     throw await handleApiError(
       e,

@@ -13,6 +13,7 @@ import {
   queryParamsStringify,
 } from '../../utils';
 import { createMiddlewareArray } from '../../utils/middleware';
+import { withApiErrorHandling } from '../../errors/handling';
 
 export const asstControlOperationsBuilder = (
   config: PineconeConfiguration,
@@ -34,5 +35,7 @@ export const asstControlOperationsBuilder = (
     fetchApi: getFetch(config),
     middleware: createMiddlewareArray(headers),
   };
-  return new ManageAssistantsControlApi(new Configuration(apiConfig));
+  return withApiErrorHandling(
+    new ManageAssistantsControlApi(new Configuration(apiConfig)),
+  );
 };

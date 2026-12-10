@@ -33,6 +33,43 @@ export class PineconeUnexpectedResponseError extends BasePineconeError {
 }
 
 /**
+ * Pinecone answered, but the SDK could not decode the response body: it was not
+ * valid JSON, or its shape did not match what the SDK expects. The request may
+ * have taken effect. `cause` holds the underlying decode error.
+ *
+ * This is not a network problem, so retrying the same call usually gives the
+ * same result. If it persists, [report the issue](https://github.com/pinecone-io/pinecone-ts-client/issues)
+ * with the operation, the SDK version and any API-version header you set.
+ *
+ * @example
+ * ```typescript
+ * import { Errors, Pinecone } from '@pinecone-database/pinecone';
+ *
+ * const pc = new Pinecone();
+ * try {
+ *   await pc.indexes.list();
+ * } catch (error) {
+ *   if (error instanceof Errors.PineconeResponseParsingError) {
+ *     console.error(error.message, error.cause);
+ *   }
+ *   throw error;
+ * }
+ * ```
+ */
+export class PineconeResponseParsingError extends PineconeUnexpectedResponseError {
+  /**
+   * @param message - What failed, naming the operation when known.
+   * @param cause - The error raised while decoding the response.
+   */
+  constructor(message: string, cause?: Error) {
+    super('', 0, '');
+    this.message = message;
+    this.cause = cause;
+    this.name = 'PineconeResponseParsingError';
+  }
+}
+
+/**
  * The runtime cannot read environment variables for client configuration.
  * Pass an explicit configuration to {@link Pinecone}.
  *

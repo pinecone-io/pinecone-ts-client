@@ -1,5 +1,10 @@
 import type { IndexModelData, ReadCapacityResponse } from './listIndexes';
-import { RESERVED_VECTOR_FIELD_NAMES } from './legacyConstants';
+import type { IndexDeploymentRequest, PodDeployment } from './createIndex';
+import {
+  RESERVED_DENSE_VECTOR_FIELD,
+  RESERVED_SPARSE_VECTOR_FIELD,
+  RESERVED_VECTOR_FIELD_NAMES,
+} from './legacyConstants';
 
 /** Why a legacy property cannot be obtained from an index response. */
 export type DeriveFailureReason =
@@ -35,7 +40,7 @@ export interface DeriveFailure {
       /** Embedding model of a legacy integrated index. */
       model?: string;
     }>;
-    /** Deployment discriminator reported by the API. */
+    /** Deployment discriminator reported by the API, or `'none reported'` when the response has no deployment. */
     deploymentType: string;
     /** Index lifecycle state. */
     state: string;
@@ -61,8 +66,11 @@ export interface LegacyServerlessSpec {
   cloud: string;
   /** Cloud region hosting the index. */
   region: string;
-  /** The read capacity object reported by the API. */
-  readCapacity: ReadCapacityResponse;
+  /**
+   * The read capacity object reported by the API, or `undefined` when the
+   * response has none.
+   */
+  readCapacity?: ReadCapacityResponse;
   /** Collection from which this index was created. */
   sourceCollection?: string;
   /** Unavailable: the old metadata schema cannot be inferred from the searchable-field schema. */
@@ -72,8 +80,11 @@ export interface LegacyServerlessSpec {
 export interface LegacyByocSpec {
   /** Deployment environment. */
   environment: string;
-  /** The read capacity object reported by the API. */
-  readCapacity: ReadCapacityResponse;
+  /**
+   * The read capacity object reported by the API, or `undefined` when the
+   * response has none.
+   */
+  readCapacity?: ReadCapacityResponse;
   /** Unavailable: the old metadata schema cannot be inferred from the searchable-field schema. */
   schema?: undefined;
 }
@@ -108,18 +119,18 @@ export type LegacyIndexSpec =
       /** BYOC deployment settings. */
       byoc: LegacyByocSpec;
     };
-/** Pure deployment projection before missing-capacity accessors are installed. */
+/** Pure deployment projection of an index response. */
 export interface DerivedLegacyIndexSpec {
   /** Serverless fields, including the raw optional API read capacity. */
   serverless?: Omit<LegacyServerlessSpec, 'readCapacity'> & {
-    /** Raw API read capacity, which an out-of-contract response may omit. */
+    /** Raw API read capacity, which a response may omit. */
     readCapacity?: ReadCapacityResponse;
   };
   /** Pod deployment fields, which never carry read capacity. */
   pod?: LegacyPodSpec;
   /** BYOC fields, including the raw optional API read capacity. */
   byoc?: Omit<LegacyByocSpec, 'readCapacity'> & {
-    /** Raw API read capacity, which an out-of-contract response may omit. */
+    /** Raw API read capacity, which a response may omit. */
     readCapacity?: ReadCapacityResponse;
   };
 }
@@ -145,11 +156,20 @@ export interface LegacyIndexEmbed {
 }
 /** Non-enumerable compatibility properties on an SDK index response. */
 export interface LegacyIndexProperties {
-  /** @deprecated Read the dimension on the relevant schema field. */
+  /**
+   * @deprecated Read the dimension on the relevant schema field. Undefined
+   * when a vector field has a type this SDK version does not recognize.
+   */
   readonly dimension?: number;
-  /** @deprecated Read the metric on the relevant schema field. */
+  /**
+   * @deprecated Read the metric on the relevant schema field. Undefined at
+   * runtime when a vector field has a type this SDK version does not recognize.
+   */
   readonly metric: string;
-  /** @deprecated Inspect the types of the schema fields. */
+  /**
+   * @deprecated Inspect the types of the schema fields. Undefined at runtime
+   * when a vector field has a type this SDK version does not recognize.
+   */
   readonly vectorType: 'dense' | 'sparse';
   /** @deprecated Read deployment and readCapacity. */
   readonly spec: LegacyIndexSpec;
@@ -179,6 +199,43 @@ const dense = (model: IndexModelData) => [
 ];
 const semantic = (model: IndexModelData) =>
   typed(model).filter((field) => field.type === 'semantic_text');
+// IndexSchemaField.type is an open string: the API may report types this SDK
+// does not know. Each getter ignores an unknown field that cannot affect its
+// answer, so a new type on one field does not blank values read from others.
+const KNOWN_FIELD_TYPES: ReadonlySet<string> = new Set([
+  'boolean',
+  'dense_vector',
+  'float',
+  'integer',
+  'semantic_text',
+  'sparse_vector',
+  'string',
+  'string_list',
+]);
+const unknown = (model: IndexModelData) =>
+  typed(model).filter((field) => !KNOWN_FIELD_TYPES.has(field.type));
+type UnknownField = ReturnType<typeof unknown>[number];
+const has = (field: UnknownField, key: string) =>
+  key in field && (field as Record<string, unknown>)[key] != null;
+// Could supply the dense dimension and metric. _sparse_values never does: the
+// API co-reports it on classic dense indexes, whose values come from _values.
+const isUnknownDense = (field: UnknownField) =>
+  field.name !== RESERVED_SPARSE_VECTOR_FIELD &&
+  (field.name === RESERVED_DENSE_VECTOR_FIELD ||
+    ['dimension', 'metric', 'embed', 'model'].some((key) => has(field, key)));
+// Only vector evidence counts: a new non-vector type (a date, say) must not
+// blank values the known vector fields still answer. A sparse_vector field
+// reports only its type and description, so the type name is evidence too.
+const VECTOR_TYPE_NAME = /vector|sparse|dense|embed/i;
+const isUnknownVector = (field: UnknownField) =>
+  isUnknownDense(field) ||
+  RESERVED_VECTOR_FIELD_NAMES.has(field.name) ||
+  has(field, 'sparseEmbed') ||
+  VECTOR_TYPE_NAME.test(field.type);
+const unknownDense = (model: IndexModelData) =>
+  unknown(model).some(isUnknownDense);
+const unknownVector = (model: IndexModelData) =>
+  unknown(model).some(isUnknownVector);
 const value = <T>(result: T): Derived<T> => ({
   outcome: 'value',
   value: result,
@@ -187,7 +244,14 @@ const absent = { outcome: 'absent', because: 'inapplicable-in-8x' } as const;
 
 /** Partition vector fields by reserved names; semantic and metadata fields do not affect it. */
 export function classifyIndexShape(model: IndexModelData): IndexShape {
-  const fields = vectors(model);
+  // The names decide the API, so an unknown type counts by its name.
+  const fields = [
+    ...vectors(model),
+    ...unknown(model).filter(
+      (field) =>
+        RESERVED_VECTOR_FIELD_NAMES.has(field.name) || isUnknownDense(field),
+    ),
+  ];
   if (fields.length === 0)
     return entries(model).length === 0 && !model.status.ready
       ? 'indeterminate'
@@ -227,7 +291,7 @@ const failure = (
               }
             : { name, ...field },
       ),
-      deploymentType: model.deployment.deploymentType,
+      deploymentType: model.deployment?.deploymentType ?? 'none reported',
       state: model.status.state,
     },
   },
@@ -241,12 +305,15 @@ const unavailable = (model: IndexModelData, property: string) => {
 
 /** Derive the dimension without throwing or mutating the response. */
 export function deriveDimension(model: IndexModelData): Derived<number> {
+  // Reading an unknown vector type as a known one would report a wrong value.
+  if (unknownDense(model)) return absent;
   const bad = unavailable(model, 'dimension');
   if (bad) return bad;
   const fields = dense(model);
   if (fields.length === 1) return value(fields[0].dimension);
   if (fields.length > 1) return failure(model, 'dimension', 'ambiguous');
-  if (classifyIndexShape(model) === 'vectors-api') return absent;
+  if (classifyIndexShape(model) === 'vectors-api' || unknownVector(model))
+    return absent;
   const models = semantic(model);
   if (models.length === 1 && models[0].dimension !== undefined)
     return models[0].dimension === null ? absent : value(models[0].dimension);
@@ -258,11 +325,13 @@ export function deriveDimension(model: IndexModelData): Derived<number> {
 }
 /** Derive the metric without inventing defaults for document indexes. */
 export function deriveMetric(model: IndexModelData): Derived<string> {
+  if (unknownDense(model)) return absent;
   const bad = unavailable(model, 'metric');
   if (bad) return bad;
   const fields = dense(model);
   if (fields.length === 1) return value(fields[0].metric);
   if (fields.length > 1) return failure(model, 'metric', 'ambiguous');
+  if (unknownVector(model)) return absent;
   // v8 sparse indexes required dotproduct; it is a compatibility constant.
   if (classifyIndexShape(model) === 'vectors-api') return value('dotproduct');
   const models = semantic(model);
@@ -282,11 +351,15 @@ export function deriveMetric(model: IndexModelData): Derived<string> {
 export function deriveVectorType(
   model: IndexModelData,
 ): Derived<'dense' | 'sparse'> {
+  if (unknownDense(model)) return absent;
   const bad = unavailable(model, 'vectorType');
   if (bad) return bad;
   const fields = [...vectors(model), ...embedded(model)];
-  if (classifyIndexShape(model) === 'vectors-api')
-    return value(dense(model).length ? 'dense' : 'sparse');
+  // A classic index reporting _values is dense whatever _sparse_values says.
+  if (classifyIndexShape(model) === 'vectors-api' && dense(model).length)
+    return value('dense');
+  if (unknownVector(model)) return absent;
+  if (classifyIndexShape(model) === 'vectors-api') return value('sparse');
   if (fields.length === 1)
     return value(fields[0].type === 'sparse_vector' ? 'sparse' : 'dense');
   return failure(
@@ -303,7 +376,10 @@ export function deriveVectorType(
 export function deriveSpec(
   model: IndexModelData,
 ): Derived<DerivedLegacyIndexSpec> {
-  const deployment = model.deployment;
+  const deployment = model.deployment as
+    IndexDeploymentRequest | PodDeployment | undefined;
+  if (deployment === null || typeof deployment !== 'object')
+    return failure(model, 'spec', 'not-reported-by-api');
   // Legacy spec.schema means MetadataSchema, not the searchable-field schema.
   // Never populate that similarly named field from model.schema.
   if (deployment.deploymentType === 'managed')
@@ -311,7 +387,7 @@ export function deriveSpec(
       serverless: {
         cloud: deployment.cloud,
         region: deployment.region,
-        readCapacity: model.readCapacity,
+        readCapacity: model.readCapacity ?? undefined,
         sourceCollection: model.sourceCollection,
       },
     });
@@ -319,7 +395,7 @@ export function deriveSpec(
     return value({
       byoc: {
         environment: deployment.environment,
-        readCapacity: model.readCapacity,
+        readCapacity: model.readCapacity ?? undefined,
       },
     });
   if (deployment.deploymentType === 'pod')
@@ -355,10 +431,10 @@ export function deriveEmbed(model: IndexModelData): Derived<LegacyIndexEmbed> {
 /** Explain an unavailable legacy property and show the response fields to inspect instead. */
 export function formatDeriveFailure({ reason, detail }: DeriveFailure): string {
   const prefix = `Cannot read \`${detail.property}\` from index ${JSON.stringify(detail.indexName)}: `;
-  if (detail.property.endsWith('.readCapacity'))
+  if (detail.property === 'spec')
     return (
       prefix +
-      `the 2026-07 API reports no read capacity for this ${detail.deploymentType} index. The SDK will not guess between OnDemand and Dedicated. Read \`index.readCapacity\` for the raw value and report this response shape to Pinecone support.`
+      `the response has no \`deployment\`, so there is no legacy spec to build. Describe the index again with \`await pc.indexes.describe(${JSON.stringify(detail.indexName)})\`, and read \`deployment\` and \`readCapacity\` directly.`
     );
   if (reason === 'still-initializing')
     return (
@@ -380,26 +456,30 @@ export function formatDeriveFailure({ reason, detail }: DeriveFailure): string {
         : reason === 'not-reported-by-api'
           ? 'the API does not report this property on the semantic_text field of a legacy integrated index.'
           : 'this Documents API index shape has no equivalent legacy property; this shape did not exist before 2026-07.';
+  // Getters return undefined when an unknown type could hold the value, so
+  // here an unknown type is only noted, never blamed for the failure.
+  const unrecognized =
+    reason === 'novel-shape'
+      ? detail.fields
+          .filter(
+            (field) =>
+              field.type !== 'untyped legacy field' &&
+              !KNOWN_FIELD_TYPES.has(field.type),
+          )
+          .map((field) => JSON.stringify(field.name))
+      : [];
+  const note = unrecognized.length
+    ? ` This SDK version does not recognize the type of ${unrecognized.join(', ')}.`
+    : '';
   const model = detail.fields.find((field) => field.model)?.model;
   const next =
     reason === 'not-reported-by-api' && model
       ? `Look up the model with \`await pc.inference.getModel(${JSON.stringify(model)})\`.`
       : 'Inspect the field you need with `Object.entries(index.schema.fields)`.';
-  return prefix + `${explanation} Its schema declares: ${fields}. ${next}`;
+  return (
+    prefix + `${explanation} Its schema declares: ${fields}.${note} ${next}`
+  );
 }
-/** Describe an out-of-contract missing managed/BYOC read capacity. */
-export function deriveLegacyReadCapacity(
-  model: IndexModelData,
-): Derived<ReadCapacityResponse> {
-  return model.readCapacity
-    ? value(model.readCapacity)
-    : failure(
-        model,
-        `spec.${model.deployment.deploymentType === 'managed' ? 'serverless' : 'byoc'}.readCapacity`,
-        'unproducible-response',
-      );
-}
-
 /** @deprecated Use LegacyIndexSpec or the deployment response. */
 export type IndexModelSpec = LegacyIndexSpec;
 /** @deprecated Use LegacyIndexEmbed or the semantic_text schema field. */

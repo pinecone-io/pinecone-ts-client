@@ -1,0 +1,6 @@
+# Changes to the index client method allowlist, its test, and this file need
+# review from these owners. Not enforced until a branch rule requires
+# code-owner review.
+/src/__tests__/indexClientMethods.txt @jhamon
+/src/__tests__/indexClientMethods.test.ts @jhamon
+/.github/CODEOWNERS @jhamon

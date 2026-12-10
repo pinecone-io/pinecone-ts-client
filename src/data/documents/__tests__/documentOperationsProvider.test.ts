@@ -72,7 +72,7 @@ describe('DocumentOperationsProvider', () => {
     await api.listDocuments({
       namespace: 'tenant',
       listDocumentsRequest: {},
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
     expect(fetchApi).toHaveBeenCalledWith(
       'https://documents.pinecone.io/namespaces/tenant/documents/list',
@@ -81,7 +81,7 @@ describe('DocumentOperationsProvider', () => {
     expect(api['configuration'].apiKey?.('Api-Key')).toBe(config.apiKey);
     expect(api['configuration'].headers).toEqual(
       expect.objectContaining({
-        'X-Pinecone-Api-Version': '2026-07',
+        'X-Pinecone-Api-Version': '2026-10',
         'User-Agent': expect.any(String),
         'x-tenant': 'customer',
       }),

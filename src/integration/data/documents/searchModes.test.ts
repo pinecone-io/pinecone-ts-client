@@ -340,14 +340,14 @@ describe('document search scoring modes', () => {
     const names = [`${prefix}one`, `${prefix}two`];
     const failures: unknown[] = [];
     try {
-      for (const name of names) await index.createNamespace({ name });
+      for (const name of names) await index.namespaces.create({ name });
       await assertWithRetries(
         async () => {
-          const first = await index.listNamespaces({ prefix, limit: 1 });
+          const first = await index.namespaces.list({ prefix, limit: 1 });
           expect(first.namespaces).toHaveLength(1);
           expect(first.pagination?.next).toEqual(expect.any(String));
           expect(first.pagination!.next!.length).toBeGreaterThan(0);
-          const second = await index.listNamespaces({
+          const second = await index.namespaces.list({
             prefix,
             limit: 1,
             paginationToken: first.pagination!.next,
@@ -364,7 +364,10 @@ describe('document search scoring modes', () => {
     } finally {
       const results = await Promise.allSettled(
         names.map((name) =>
-          retryDelete(() => index.deleteNamespace(name), `namespace '${name}'`),
+          retryDelete(
+            () => index.namespaces.delete(name),
+            `namespace '${name}'`,
+          ),
         ),
       );
       failures.push(

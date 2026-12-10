@@ -166,6 +166,27 @@ describe('Query command tests', () => {
     });
   });
 
+  test('reports the namespace the server says served the query', async () => {
+    const { cmd } = setupResponse(
+      { matches: [], namespace: 'target-namespace' },
+      true,
+    );
+    const result = await cmd.run({
+      id: 'test-id',
+      topK: 3,
+      namespace: 'alias',
+    });
+
+    expect(result.namespace).toEqual('target-namespace');
+  });
+
+  test('falls back to the request namespace when the server omits it', async () => {
+    const { cmd } = setupResponse({ matches: [] }, true);
+    const result = await cmd.run({ id: 'test-id', topK: 3, namespace: 'ns' });
+
+    expect(result.namespace).toEqual('ns');
+  });
+
   test('passes scanFactor and maxCandidates through to the request', async () => {
     const { VOA, cmd } = setupResponse({ matches: [] }, true);
     await cmd.run({

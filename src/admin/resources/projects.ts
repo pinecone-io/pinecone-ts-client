@@ -152,9 +152,17 @@ export class ProjectsResource {
   /**
    * Deletes a project. Delete its indexes, assistants, backups, and collections first.
    *
+   * Every resource counts, including an index still `Terminating`, a
+   * collection whose deletion has not finished, and a resource listed only in
+   * an `incompatibleIndexes`, `incompatibleCollections` or `incompatibleData`
+   * list. Wait for each deletion to finish before deleting the project.
+   *
    * @param projectId - The ID of the project to delete.
    * @returns Resolves when the deletion request succeeds.
    * @throws {@link Errors.PineconeArgumentError} when `projectId` is empty.
+   *
+   * @throws {@link Errors.PineconeFailedPreconditionError} (412) when the
+   * project still has indexes, assistants, backups, or collections.
    *
    * @example
    * ```typescript

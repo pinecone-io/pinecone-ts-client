@@ -1,6 +1,5 @@
 /* tslint:disable */
 /* eslint-disable */
-export * from './DenseEmbedding';
 export * from './EmbedRequest';
 export * from './EmbedRequestInputsInner';
 export * from './Embedding';
@@ -11,10 +10,7 @@ export * from './ErrorResponseError';
 export * from './ModelInfo';
 export * from './ModelInfoList';
 export * from './ModelInfoSupportedParameter';
-export * from './ModelInfoSupportedParameterAllowedValuesInner';
-export * from './ModelInfoSupportedParameterDefault';
 export * from './RankedDocument';
 export * from './RerankRequest';
 export * from './RerankResult';
 export * from './RerankResultUsage';
-export * from './SparseEmbedding';

@@ -1,16 +1,17 @@
 import type {
   DocumentOperationsApi,
   DeleteDocumentsRequest,
-  DeleteDocumentsResponse,
+  DeleteDocumentsResult as DeleteDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { assertNonEmptyArray } from './documentValidation';
+import { assertJsonFilter } from '../jsonValues';
 
 export type {
   DeleteDocumentsRequest as DeleteDocumentsOptions,
-  DeleteDocumentsResponse,
+  DeleteDocumentsResult as DeleteDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 
 export const deleteDocuments = async (
@@ -35,6 +36,7 @@ export const deleteDocuments = async (
     );
   }
   assertNonEmptyArray(options.ids, 'ids', 'document ID', 'deleteDocuments');
+  assertJsonFilter(options.filter, 'filter', 'deleteDocuments');
   try {
     return await api.deleteDocuments({
       namespace,

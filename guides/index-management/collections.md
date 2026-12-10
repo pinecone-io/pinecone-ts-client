@@ -2,7 +2,9 @@
 
 > **Note:** Serverless and starter indexes do not support collections.
 
-A collection is a static snapshot of an existing pod-based index. The 2026-07 API supports creating and managing collections, but does not support creating a new index from a collection. To learn more about Pinecone collections, see [Understanding collections](https://docs.pinecone.io/guides/indexes/pods/understanding-collections).
+A collection is a static snapshot of an existing pod-based index. You can create and manage collections from existing pod indexes. To restore an index from a snapshot, use an eligible backup.
+
+To learn more about Pinecone collections, see [Understanding collections](https://docs.pinecone.io/guides/indexes/pods/understanding-collections).
 
 ## Create a collection
 
@@ -77,7 +79,9 @@ console.log(list);
 
 ## Restoring data
 
-The 2026-07 create-index API does not accept `sourceCollection` and cannot create new pod deployments. Do not use legacy collection-to-index creation examples with this release. The separate [backups](./backups.md) resource supports restoring an eligible backup through `pc.backups.createIndex`; a collection is not a backup ID.
+The SDK's create-index operation rejects `sourceCollection`. It also rejects new pod deployments. Do not use legacy collection-to-index creation examples with this release.
+
+The separate [backups](./backups.md) resource supports restoring an eligible backup through `pc.backups.createIndex`; a collection is not a backup ID.
 
 ## Delete a collection
 

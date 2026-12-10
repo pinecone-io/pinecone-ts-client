@@ -41,10 +41,10 @@ export async function describeBackup(
     );
   }
   try {
-    return await api.describeBackup({
+    return (await api.describeBackup({
       backupId,
       xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    })) as BackupModel;
   } catch (e) {
     throw await handleApiError(
       e,

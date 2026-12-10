@@ -1,0 +1,23 @@
+name: Setup Vale
+description: Install the pinned Vale binary and sync shared SDK styles
+runs:
+  using: composite
+  steps:
+    - name: Install Vale
+      shell: bash
+      env:
+        VALE_VERSION: '3.30.0'
+        VALE_SHA256: '7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819'
+      run: |
+        set -euo pipefail
+        tarball="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+        curl -fsSL --retry 3 -o "${RUNNER_TEMP}/${tarball}" \
+          "https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}/${tarball}"
+        echo "${VALE_SHA256}  ${RUNNER_TEMP}/${tarball}" | sha256sum -c -
+        mkdir -p "${RUNNER_TEMP}/vale"
+        tar -xzf "${RUNNER_TEMP}/${tarball}" -C "${RUNNER_TEMP}/vale" vale
+        echo "${RUNNER_TEMP}/vale" >> "$GITHUB_PATH"
+
+    - name: Sync shared SDK styles
+      shell: bash
+      run: vale --config .vale/docs.ini sync

@@ -25,7 +25,7 @@ npm install @pinecone-database/pinecone@2
 
 ### Improvements in v2.0.0
 
-Thanks to changes implemented in the Global Control Plane, there is no longer a need to specify environment along with the API key. This allows the use of a single API key to create and manage indexes in multiple environments. We’ve also added the ability to pass `controllerHostUrl` on initialization, which is useful if you’re using a proxy or know the address of your index, allowing you to bypass control plane calls to resolve the index host.
+Thanks to changes implemented in the Global Control Plane, there is no longer a need to specify environment along with the API key. This allows the use of a single API key to create and manage indexes in multiple environments. We've also added the ability to pass `controllerHostUrl` on initialization, which is useful if you're using a proxy or know the address of your index, allowing you to bypass control plane calls to resolve the index host.
 
 ### Initialization with keyword arguments
 
@@ -83,7 +83,7 @@ The primary differences between `v1.1.2` and `v2.0.0` is how you interact with y
 
 ## Creating Indexes
 
-In the new `v2.0.0` client, there is a lot more flexibility in how indexes are created. With the introduction of Pinecone’s serverless offering, we need a way to tell the API how we would like to deploy our index. Many configuration fields are now passed as part of a deployment `spec` parameter, which can contain either a `serverless` configuration, or a `pod` configuration.
+In the new `v2.0.0` client, there is a lot more flexibility in how indexes are created. With the introduction of Pinecone's serverless offering, we need a way to tell the API how we would like to deploy our index. Many configuration fields are now passed as part of a deployment `spec` parameter, which can contain either a `serverless` configuration, or a `pod` configuration.
 
 ### Creating a serverless index
 
@@ -156,7 +156,7 @@ await pc.createIndex({
 
 ### Special cases: gcp-starter indexes
 
-Starter indexes are a special case of the “pod-based index” described above. Here’s a specific example of how this work post `v2.0.0`.
+Starter indexes are a special case of the "pod-based index" described above. Here's a specific example of how this work post `v2.0.0`.
 
 **Before: ≤ 1.1.2**
 

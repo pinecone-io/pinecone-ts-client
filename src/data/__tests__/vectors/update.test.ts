@@ -35,7 +35,7 @@ describe('update', () => {
       metadata: { genre: 'ambient' },
     });
 
-    expect(returned).toBe(void 0);
+    expect(returned).toStrictEqual({});
     expect(fakeUpdate).toHaveBeenCalledWith({
       updateRequest: {
         namespace: 'namespace',
@@ -79,6 +79,30 @@ describe('update', () => {
     );
   });
 
+  test('sends dryRun: true with id', async () => {
+    const { fakeUpdate, cmd } = setupSuccess('');
+
+    await cmd.run({ id: 'abc', values: [1, 2, 3], dryRun: true });
+
+    expect(fakeUpdate).toHaveBeenCalledWith({
+      updateRequest: {
+        namespace: 'namespace',
+        id: 'abc',
+        values: [1, 2, 3],
+        dryRun: true,
+      },
+      xPineconeApiVersion: X_PINECONE_API_VERSION,
+    });
+  });
+
+  test('allows dryRun: false with id', async () => {
+    const { fakeUpdate, cmd } = setupSuccess('');
+
+    await cmd.run({ id: 'abc', values: [1, 2, 3], dryRun: false });
+
+    expect(fakeUpdate).toHaveBeenCalledTimes(1);
+  });
+
   test('uses namespace from options when provided', async () => {
     const { fakeUpdate, cmd } = setupSuccess('');
     await cmd.run({
@@ -95,8 +119,67 @@ describe('update', () => {
         sparseValues: undefined,
         setMetadata: undefined,
         filter: undefined,
+        dryRun: undefined,
       },
       xPineconeApiVersion: X_PINECONE_API_VERSION,
     });
+  });
+
+  test('sends dryRun with a filter and returns matchedRecords', async () => {
+    const { fakeUpdate, cmd } = setupSuccess({ matchedRecords: 7 });
+
+    const returned = await cmd.run({
+      filter: { genre: { $eq: 'comedy' } },
+      metadata: { reviewed: true },
+      dryRun: true,
+    });
+
+    expect(returned).toStrictEqual({ matchedRecords: 7 });
+    expect(fakeUpdate).toHaveBeenCalledWith({
+      updateRequest: {
+        namespace: 'namespace',
+        id: undefined,
+        values: undefined,
+        sparseValues: undefined,
+        setMetadata: { reviewed: true },
+        filter: { genre: { $eq: 'comedy' } },
+        dryRun: true,
+      },
+      xPineconeApiVersion: X_PINECONE_API_VERSION,
+    });
+  });
+
+  test('returns matchedRecords from a filtered update without dryRun', async () => {
+    const { fakeUpdate, cmd } = setupSuccess({ matchedRecords: 3 });
+
+    const returned = await cmd.run({
+      filter: { genre: { $eq: 'comedy' } },
+      metadata: { reviewed: true },
+    });
+
+    expect(returned).toStrictEqual({ matchedRecords: 3 });
+    expect(
+      (fakeUpdate as jest.Mock).mock.calls[0][0].updateRequest.dryRun,
+    ).toBeUndefined();
+  });
+
+  test('returns matchedRecords of 0 when no records match', async () => {
+    const { cmd } = setupSuccess({ matchedRecords: 0 });
+
+    const returned = await cmd.run({
+      filter: { genre: { $eq: 'opera' } },
+      metadata: { reviewed: true },
+      dryRun: true,
+    });
+
+    expect(returned).toStrictEqual({ matchedRecords: 0 });
+  });
+
+  test('propagates API errors from a dry run', async () => {
+    const { cmd } = setupResponse(new Error('server exploded'), false);
+
+    await expect(
+      cmd.run({ filter: { genre: 'comedy' }, dryRun: true }),
+    ).rejects.toThrow('server exploded');
   });
 });

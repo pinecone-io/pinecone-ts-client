@@ -4,7 +4,7 @@ const CONTROL_PLANE = 'https://api.test.pinecone.io';
 const INDEX_NAME = 'pinned-version';
 const DATA_HOST = 'pinned-version-abc1234.svc.test.pinecone.io';
 const PINNED = '2026-01';
-const DEFAULT_VERSION = '2026-07';
+const DEFAULT_VERSION = '2026-10';
 
 type Capture = { url: string; headers: Record<string, string> };
 
@@ -15,10 +15,13 @@ const buildFetchMock = (captures: Capture[]) =>
         url: typeof input === 'string' ? input : input.toString(),
         headers: { ...((init?.headers || {}) as Record<string, string>) },
       });
-      return new Response(JSON.stringify({ indexes: [] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({ indexes: [], incompatible_indexes: [] }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        },
+      );
     },
   );
 

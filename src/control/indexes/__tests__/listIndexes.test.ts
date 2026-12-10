@@ -17,7 +17,7 @@ describe('listIndexes', () => {
     request.mockResolvedValue(response);
     await expect(listIndexes(api)).resolves.toBe(response);
     expect(request).toHaveBeenCalledTimes(1);
-    expect(request).toHaveBeenCalledWith({ xPineconeApiVersion: '2026-07' });
+    expect(request).toHaveBeenCalledWith({ xPineconeApiVersion: '2026-10' });
   });
   test('maps response errors with operation context', async () => {
     request.mockRejectedValue(
@@ -33,7 +33,7 @@ describe('listIndexes', () => {
     );
   });
   test('wraps network failures', async () => {
-    request.mockRejectedValue(new Error('offline'));
+    request.mockRejectedValue(new TypeError('fetch failed'));
     await expect(listIndexes(api)).rejects.toThrow(PineconeConnectionError);
   });
 });

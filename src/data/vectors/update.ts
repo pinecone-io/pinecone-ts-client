@@ -10,6 +10,7 @@ import type {
   RecordMetadata,
 } from './types';
 import { PineconeArgumentError } from '../../errors';
+import { assertFiniteValues, assertJsonFilter } from '../jsonValues';
 
 /**
  * Partial changes for {@link Index.update}. Select one record by `id`, or use a
@@ -49,6 +50,24 @@ export type UpdateOptions<T extends RecordMetadata = RecordMetadata> = {
    * The namespace to update in. If not specified, uses the namespace configured on the Index.
    */
   namespace?: string;
+
+  /**
+   * When `true` with `filter`, returns the number of matching records in `matchedRecords`
+   * without writing anything. Applies only to updates by `filter`; don't set it on an update by
+   * `id`. Defaults to `false`.
+   */
+  dryRun?: boolean;
+};
+
+/**
+ * The result of {@link Index.update}.
+ */
+export type UpdateResponse = {
+  /**
+   * The number of records that matched `filter`, when the update selected records by filter.
+   * With `dryRun: true`, these records were counted but not changed.
+   */
+  matchedRecords?: number;
 };
 
 export class UpdateCommand<T extends RecordMetadata = RecordMetadata> {
@@ -71,9 +90,16 @@ export class UpdateCommand<T extends RecordMetadata = RecordMetadata> {
         'You cannot pass both an `id` and a `filter` object to update records. Use either `id` to update a single record, or `filter` to update multiple records.',
       );
     }
+    assertJsonFilter(options?.filter, 'filter', 'update');
+    assertFiniteValues(options?.values, 'values', 'update');
+    assertFiniteValues(
+      options?.sparseValues?.values,
+      'sparseValues.values',
+      'update',
+    );
   };
 
-  async run(options: UpdateOptions<T>): Promise<void> {
+  async run(options: UpdateOptions<T>): Promise<UpdateResponse> {
     this.validator(options);
 
     const namespace = options.namespace ?? this.namespace;
@@ -86,13 +112,15 @@ export class UpdateCommand<T extends RecordMetadata = RecordMetadata> {
       setMetadata: options['metadata'] as UpdateRequest['setMetadata'],
       filter: options['filter'],
       namespace,
+      dryRun: options['dryRun'],
     };
 
     const api = await this.apiProvider.provide();
-    await api.updateVector({
+    const response = await api.updateVector({
       xPineconeApiVersion: X_PINECONE_API_VERSION,
       updateRequest: request,
     });
-    return;
+    const matchedRecords = response?.matchedRecords;
+    return matchedRecords === undefined ? {} : { matchedRecords };
   }
 }

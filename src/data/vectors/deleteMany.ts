@@ -3,6 +3,7 @@ import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_dat
 import type { DeleteRequest } from '../../pinecone-generated-ts-fetch/db_data';
 import type { RecordId } from './types';
 import { PineconeArgumentError } from '../../errors';
+import { assertJsonFilter } from '../jsonValues';
 
 /**
  * Options for deleting multiple records from the index.
@@ -57,6 +58,7 @@ export const deleteMany = (
           );
         }
       }
+      assertJsonFilter(options.filter, 'filter', 'deleteMany');
     }
   };
 

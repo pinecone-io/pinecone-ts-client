@@ -1,0 +1,29 @@
+name: PR format
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+concurrency:
+  group: pr-format-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-format:
+    name: Check PR title and description
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The runner's preinstalled Node is enough: the checker has no
+      # dependencies, so this job skips setup-node and npm ci.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Self-test the checker
+        run: node --test scripts/__tests__/check-pr-format.test.mjs
+      # Read the event as data. Long PR descriptions can exceed shell env limits.
+      - name: Check PR title and description
+        run: node scripts/check-pr-format.mjs

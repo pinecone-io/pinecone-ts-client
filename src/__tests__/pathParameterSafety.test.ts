@@ -79,6 +79,21 @@ const routes: Array<[string, string, Invoke]> = [
     },
   ],
   [
+    'db_data aliases',
+    '/namespace-aliases',
+    async (identifier, fetchApi) => {
+      const api = await new NamespaceOperationsProvider(
+        config(fetchApi),
+        'index',
+        HOST,
+      ).provideAliases();
+      return api.describeNamespaceAliasRaw({
+        xPineconeApiVersion: DATA_VERSION,
+        aliasName: identifier,
+      });
+    },
+  ],
+  [
     'inference',
     '/models',
     (identifier, fetchApi) =>

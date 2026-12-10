@@ -1,4 +1,5 @@
 import type { IndexModelData as IndexModel } from '../listIndexes';
+import { hoistManualShardsForPatch } from '../legacyTranslation';
 import {
   configureIndex,
   ConfigureIndexResourceOptions,
@@ -93,6 +94,7 @@ describe('configureIndex', () => {
         },
         schema: { fields: {} },
         deletionProtection: 'disabled',
+        tags: null,
       };
       request.mockResolvedValue(response);
       await expect(configureIndex(api, 'index', options)).resolves.toBe(
@@ -101,13 +103,16 @@ describe('configureIndex', () => {
       expect(request).toHaveBeenCalledTimes(1);
       expect(request).toHaveBeenCalledWith({
         indexName: 'index',
-        configureIndexRequest: options,
-        xPineconeApiVersion: '2026-07',
+        configureIndexRequest: {
+          ...options,
+          readCapacity: hoistManualShardsForPatch(options.readCapacity),
+        },
+        xPineconeApiVersion: '2026-10',
       });
     },
   );
 
-  test('maps response errors with index context', async () => {
+  test('maps response errors, keeping the server message', async () => {
     request.mockRejectedValue(
       new ResponseError(
         new Response(JSON.stringify({ message: 'invalid patch' }), {
@@ -118,12 +123,12 @@ describe('configureIndex', () => {
     await expect(configureIndex(api, 'index', { tags: {} })).rejects.toThrow(
       new PineconeBadRequestError({
         status: 400,
-        message: 'Error configuring index index: invalid patch',
+        message: 'invalid patch',
       }),
     );
   });
   test('wraps network errors', async () => {
-    request.mockRejectedValue(new Error('offline'));
+    request.mockRejectedValue(new TypeError('fetch failed'));
     await expect(configureIndex(api, 'index', { tags: {} })).rejects.toThrow(
       PineconeConnectionError,
     );

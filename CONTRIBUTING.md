@@ -60,16 +60,16 @@ git submodule update --init
 If you need to regenerate the TypeScript types from the OpenAPI spec (e.g. after a spec update), run:
 
 ```bash
-npm run generate:openapi -- 2026-07
+npm run generate:openapi -- 2026-10
 ```
 
 This checks out `codegen/apis` at the commit pinned by this repository, rebuilds the generated
 code under `src/pinecone-generated-ts-fetch/`, then runs `build` and `format` automatically. The spec version is required;
-replace `2026-07` with the version to generate. To check out the `apis` repo's latest
+replace `2026-10` with the version to generate. To check out the `apis` repo's latest
 `main` instead of the pinned commit, add `--update-pin` after the version:
 
 ```bash
-npm run generate:openapi -- 2026-07 --update-pin
+npm run generate:openapi -- 2026-10 --update-pin
 ```
 
 `--update-pin` only changes what's checked out in your working tree. To keep the new `apis`
@@ -99,6 +99,24 @@ and a free `Pinecone` constructor uses the SDK export. Other free identifiers ar
 and shimmed as `any`; provide explicit imports or declarations when their types matter.
 Markdown and TSDoc examples share the same content-hash baseline.
 
+## Prose checks
+
+Install [Vale](https://vale.sh/docs/install) and sync the pinned [SDK style guide](https://github.com/pinecone-io/sdk-styleguide):
+
+```bash
+vale --config .vale/docs.ini sync
+npm run docs:prose
+bash scripts/lint-pr-prose.sh /path/to/pr-description.md
+```
+
+`docs:prose` runs Vale over the README, migration notes, guides, and the
+comments in handwritten TypeScript under `src/` (generated code and tests are
+skipped). Vale warnings appear in the logs and errors fail the check. Editing
+the PR description reruns its prose check.
+
+The rules are shared across SDKs. Propose changes that apply to every SDK in
+the style guide and update the pinned package in `.vale/docs.ini` after they land.
+
 ## Local testing
 
 To run all tests locally, excluding the unit tests, you will need to set your Pinecone API key to an environment
@@ -116,6 +134,8 @@ file.
 ### Unit tests
 
 Simply run `npm run test:unit` to run all unit tests.
+
+New index operations go under a resource property such as `index.documents`, not as new top-level methods on `Index`; `src/__tests__/indexClientMethods.test.ts` enforces this against an allowlist that only a code owner may extend.
 
 ### Integration tests
 

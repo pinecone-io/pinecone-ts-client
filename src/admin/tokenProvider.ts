@@ -125,14 +125,12 @@ export class TokenProvider {
    */
   private async buildTokenError(response: Response): Promise<Error> {
     let body = '';
-    let description: string | undefined;
     try {
       body = await response.text();
-      const parsed = JSON.parse(body);
-      description = parsed?.error_description || parsed?.error;
     } catch {
-      // Non-JSON body; fall back to the raw text captured above.
+      // An unreadable body leaves only the status to report.
     }
+    const description = tokenErrorDescription(body);
 
     // A rejected credential is by far the most common failure and maps cleanly to an auth error,
     // keeping `instanceof PineconeAuthorizationError` working the same as for the data-plane APIs.
@@ -156,3 +154,28 @@ export class TokenProvider {
     );
   }
 }
+
+const nonEmptyString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+
+// Besides RFC 6749's `{ error, error_description }`, the token endpoint has
+// been seen to answer with plain text and with `{ error: { code, message } }`.
+const tokenErrorDescription = (body: string): string | undefined => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return nonEmptyString(body);
+  }
+  if (parsed === null || typeof parsed !== 'object') {
+    return nonEmptyString(body);
+  }
+  const { error, error_description } = parsed as Record<string, unknown>;
+  return (
+    nonEmptyString(error_description) ??
+    nonEmptyString(error) ??
+    (error !== null && typeof error === 'object'
+      ? nonEmptyString((error as Record<string, unknown>).message)
+      : undefined)
+  );
+};

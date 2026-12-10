@@ -28,4 +28,20 @@ describe('listModels', () => {
       xPineconeApiVersion: X_PINECONE_API_VERSION,
     });
   });
+
+  test('passes modality through when set', async () => {
+    const IA = setupListModelsResponse();
+    await listModels(IA)({ modality: 'image' });
+    expect(IA.listModels).toHaveBeenCalledWith({
+      modality: 'image',
+      xPineconeApiVersion: X_PINECONE_API_VERSION,
+    });
+  });
+
+  test('omits modality when not set', async () => {
+    const IA = setupListModelsResponse();
+    await listModels(IA)({ type: 'embed' });
+    const request = (IA.listModels as jest.Mock).mock.calls[0][0];
+    expect(request).not.toHaveProperty('modality');
+  });
 });

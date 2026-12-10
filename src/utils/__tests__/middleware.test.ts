@@ -123,9 +123,12 @@ describe('shared request middleware', () => {
         apiKey: 'test-key',
         fetchApi: jest.fn().mockResolvedValue(response),
       });
-      const result = api.listIndexes({ xPineconeApiVersion: '2026-07' });
+      const result = api.listIndexes({ xPineconeApiVersion: '2026-10' });
       await expect(result).rejects.toBeInstanceOf(PineconeBadRequestError);
-      await expect(result).rejects.toHaveProperty('message', 'Invalid schema');
+      await expect(result).rejects.toHaveProperty(
+        'message',
+        'A call to https://api.pinecone.io/indexes returned HTTP status 400. Invalid schema',
+      );
       // The runtime gives each post hook a fresh clone. Debug logging must not
       // prevent the following error middleware from reading the same payload.
       if (enabled)
@@ -140,16 +143,22 @@ describe('shared request middleware', () => {
     process.env.PINECONE_DEBUG = '1';
     const api = indexOperationsBuilder({
       apiKey: 'test-secret-api-key',
-      fetchApi: jest.fn().mockResolvedValue(new Response('{"indexes":[]}')),
+      fetchApi: jest
+        .fn()
+        .mockResolvedValue(
+          new Response('{"indexes":[],"incompatible_indexes":[]}'),
+        ),
     });
     await expect(
-      api.listIndexes({ xPineconeApiVersion: '2026-07' }),
-    ).resolves.toEqual({ indexes: [] });
+      api.listIndexes({ xPineconeApiVersion: '2026-10' }),
+    ).resolves.toEqual({ indexes: [], incompatibleIndexes: [] });
     const logs = debug.mock.calls.flat().join('\n');
     expect(logs).toContain('GET https://api.pinecone.io/indexes');
     expect(logs).toContain('***REDACTED***');
     expect(logs).not.toContain('test-secret-api-key');
-    expect(logs).toContain('<<< Body: {"indexes":[]}');
+    expect(logs).toContain(
+      '<<< Body: {"indexes":[],"incompatible_indexes":[]}',
+    );
   });
 
   test('logs a request body and the opt-in curl command in middleware order', async () => {
@@ -178,8 +187,9 @@ describe('shared request middleware', () => {
     const logs = debug.mock.calls.flat().join('\n');
     expect(logs).toContain('>>> Body: {"name":"test"}');
     expect(logs).toContain(
-      'curl -X POST https://api.pinecone.io/indexes -H "Api-Key: test-curl-key" -H "Content-Type: application/json" -d \'{"name":"test"}\'',
+      'curl -X POST https://api.pinecone.io/indexes -H "Api-Key: $PINECONE_API_KEY" -H "Content-Type: application/json" -d \'{"name":"test"}\'',
     );
+    expect(logs).not.toContain('test-curl-key');
     expect(logs.indexOf('>>> Body:')).toBeLessThan(logs.indexOf('curl -X'));
   });
 });

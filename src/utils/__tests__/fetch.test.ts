@@ -1,7 +1,10 @@
 import { getFetch } from '../fetch';
 import {
   PineconeConfigurationError,
+  PineconeInternalServerError,
   PineconeMaxRetriesExceededError,
+  PineconeUnavailableError,
+  PineconeUnmappedHttpError,
 } from '../../errors';
 import type { PineconeConfiguration } from '../../data';
 
@@ -90,11 +93,9 @@ describe('getFetch', () => {
       expect(response.status).toBe(200);
     });
 
-    test('should make exactly 1 attempt when maxRetries is 0 and request returns 5xx', async () => {
-      const customFetch = jest.fn().mockResolvedValue({
-        status: 503,
-        ok: false,
-      });
+    test('returns a 5xx response unchanged after 1 attempt when maxRetries is 0', async () => {
+      const serverResponse = { status: 503, ok: false };
+      const customFetch = jest.fn().mockResolvedValue(serverResponse);
       const config = {
         apiKey: 'some-api-key',
         fetchApi: customFetch,
@@ -103,13 +104,13 @@ describe('getFetch', () => {
 
       const fetchFn = getFetch(config);
 
-      await expect(fetchFn('https://example.com', {})).rejects.toThrow(
-        PineconeMaxRetriesExceededError,
+      await expect(fetchFn('https://example.com', {})).resolves.toBe(
+        serverResponse,
       );
       expect(customFetch).toHaveBeenCalledTimes(1);
     });
 
-    test('should make exactly 1 attempt when maxRetries is 0 and request throws retryable error', async () => {
+    test('rethrows a retryable error after 1 attempt when maxRetries is 0', async () => {
       const retryableError = new Error('Network error');
       (retryableError as any).name = 'PineconeUnavailableError';
 
@@ -122,10 +123,94 @@ describe('getFetch', () => {
 
       const fetchFn = getFetch(config);
 
-      await expect(fetchFn('https://example.com', {})).rejects.toThrow(
-        PineconeMaxRetriesExceededError,
+      await expect(fetchFn('https://example.com', {})).rejects.toBe(
+        retryableError,
       );
       expect(customFetch).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('error raised when retries are exhausted on a 5xx response', () => {
+    const exhaust = async (response: () => Response | object) => {
+      const customFetch = jest.fn().mockImplementation(async () => response());
+      const fetchFn = getFetch({
+        apiKey: 'some-api-key',
+        fetchApi: customFetch,
+        maxRetries: 1,
+      } as PineconeConfiguration);
+      const result = fetchFn('https://example.com/indexes/x', {}).catch(
+        (e) => e,
+      );
+      await jest.runAllTimersAsync();
+      const error = await result;
+      expect(customFetch).toHaveBeenCalledTimes(2);
+      return error;
+    };
+
+    test.each([
+      [500, PineconeInternalServerError],
+      [503, PineconeUnavailableError],
+    ])(
+      'keeps status %i and the server message, with the status class as cause',
+      async (status, causeClass) => {
+        const error = await exhaust(
+          () =>
+            new Response(
+              JSON.stringify({
+                error: { code: 'UNKNOWN', message: 'srv: shard 3 unavailable' },
+                status,
+              }),
+              { status },
+            ),
+        );
+
+        expect(error).toBeInstanceOf(PineconeMaxRetriesExceededError);
+        expect(error.status).toBe(status);
+        expect(error.cause.status).toBe(status);
+        expect(error.message).toContain(
+          'You have exceeded the max configured retries (1).',
+        );
+        expect(error.message).toContain(
+          `The last attempt to https://example.com/indexes/x returned HTTP status ${status}. srv: shard 3 unavailable`,
+        );
+        expect(error.cause).toBeInstanceOf(causeClass);
+        expect(error.cause.message).toContain('srv: shard 3 unavailable');
+        expect(error.cause.message).toContain(`Status Code: ${status}.`);
+      },
+    );
+
+    test('shows a JSON body that holds more than the message on the cause', async () => {
+      const body = JSON.stringify({
+        error: { code: 'UNKNOWN', message: 'srv', details: { trace: 't1' } },
+        status: 500,
+      });
+      const error = await exhaust(() => new Response(body, { status: 500 }));
+
+      expect(error).toBeInstanceOf(PineconeMaxRetriesExceededError);
+      expect(error.cause.message).toContain(`Body: ${body}`);
+    });
+
+    test('keeps a non-JSON body as the message, with an unmapped cause', async () => {
+      const error = await exhaust(
+        () => new Response('<html>Bad Gateway</html>', { status: 502 }),
+      );
+
+      expect(error).toBeInstanceOf(PineconeMaxRetriesExceededError);
+      expect(error.message).toContain(
+        'returned HTTP status 502. <html>Bad Gateway</html>',
+      );
+      expect(error.cause).toBeInstanceOf(PineconeUnmappedHttpError);
+      expect(error.cause.message).toContain('Status: 502.');
+    });
+
+    test('still reports the status when the body cannot be read', async () => {
+      const error = await exhaust(() => ({ status: 504, ok: false }));
+
+      expect(error).toBeInstanceOf(PineconeMaxRetriesExceededError);
+      expect(error.message).toContain(
+        'The last attempt to https://example.com/indexes/x returned HTTP status 504.',
+      );
+      expect(error.cause).toBeInstanceOf(PineconeUnmappedHttpError);
     });
   });
 
@@ -488,12 +573,13 @@ describe('getFetch', () => {
 
       const fetchFn = getFetch(config);
 
-      const promise = expect(
-        fetchFn('https://example.com', {}),
-      ).rejects.toThrow(PineconeMaxRetriesExceededError);
+      const result = fetchFn('https://example.com', {}).catch((e) => e);
       await jest.runAllTimersAsync();
-      await promise;
+      const error = await result;
 
+      expect(error).toBeInstanceOf(PineconeMaxRetriesExceededError);
+      expect(error.status).toBeUndefined();
+      expect(error.cause).toBe(retryableError);
       expect(customFetch).toHaveBeenCalledTimes(4);
     });
   });

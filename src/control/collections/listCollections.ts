@@ -6,6 +6,7 @@ import type {
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_control';
 import { handleApiError } from '../../errors/handling';
 import type { CollectionStatus } from '../types';
+import { withIncompatibleResources } from '../incompatibleResources';
 
 /**
  * The configuration and status of a collection.
@@ -44,9 +45,18 @@ export const listCollections = async (
   api: ManageIndexesApi,
 ): Promise<CollectionList> => {
   try {
-    return await api.listCollections({
-      xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    return withIncompatibleResources(
+      await api.listCollections({
+        xPineconeApiVersion: X_PINECONE_API_VERSION,
+      }),
+      {
+        label: 'CollectionList',
+        kind: 'collections',
+        itemsField: 'collections',
+        incompatibleField: 'incompatibleCollections',
+        idField: 'name',
+      },
+    );
   } catch (e) {
     throw await handleApiError(
       e,

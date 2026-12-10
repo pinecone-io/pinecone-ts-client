@@ -20,7 +20,10 @@ const collection: CollectionModel = {
   vectorCount: 42,
   size: 2048,
 };
-const list: CollectionList = { collections: [collection] };
+const list: CollectionList = {
+  collections: [collection],
+  incompatibleCollections: [],
+};
 
 describe('Collections operation contracts through the public facade', () => {
   let api: ManageIndexesApi;
@@ -52,14 +55,14 @@ describe('Collections operation contracts through the public facade', () => {
     expect(api.createCollection).toHaveBeenCalledTimes(1);
     expect(api.createCollection).toHaveBeenCalledWith({
       createCollectionRequest: { name: 'snapshot', source: 'pod-index' },
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   test('lists with only the API version', async () => {
     await expect(collections.list()).resolves.toStrictEqual(list);
     expect(api.listCollections).toHaveBeenCalledTimes(1);
     expect(api.listCollections).toHaveBeenCalledWith({
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   test('describes using collectionName', async () => {
@@ -69,7 +72,7 @@ describe('Collections operation contracts through the public facade', () => {
     expect(api.describeCollection).toHaveBeenCalledTimes(1);
     expect(api.describeCollection).toHaveBeenCalledWith({
       collectionName: 'snapshot',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   test('deletes using collectionName', async () => {
@@ -77,7 +80,7 @@ describe('Collections operation contracts through the public facade', () => {
     expect(api.deleteCollection).toHaveBeenCalledTimes(1);
     expect(api.deleteCollection).toHaveBeenCalledWith({
       collectionName: 'snapshot',
-      xPineconeApiVersion: '2026-07',
+      xPineconeApiVersion: '2026-10',
     });
   });
   const invalidCalls = [

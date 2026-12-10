@@ -6,6 +6,7 @@ import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_con
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import type { BackupScheduleModel } from './describeBackupSchedule';
+import { withIncompatibleResources } from '../incompatibleResources';
 
 /**
  * A page of backup schedules. When `pagination` is present, pass its `next`
@@ -50,12 +51,21 @@ export async function listBackupSchedules(
     );
   }
   try {
-    return await api.listBackupSchedules({
-      indexName,
-      limit: options.limit,
-      paginationToken: options.paginationToken,
-      xPineconeApiVersion: X_PINECONE_API_VERSION,
-    });
+    return withIncompatibleResources(
+      await api.listBackupSchedules({
+        indexName,
+        limit: options.limit,
+        paginationToken: options.paginationToken,
+        xPineconeApiVersion: X_PINECONE_API_VERSION,
+      }),
+      {
+        label: 'BackupScheduleList',
+        kind: 'backup schedules',
+        itemsField: 'data',
+        incompatibleField: 'incompatibleData',
+        idField: 'scheduleId',
+      },
+    );
   } catch (e) {
     throw await handleApiError(
       e,

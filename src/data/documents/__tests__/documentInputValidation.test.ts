@@ -64,7 +64,7 @@ describe('searchDocuments argument validation', () => {
       {
         namespace: 'ns',
         searchDocumentsRequest: { scoreBy: [], topK: 1 },
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       },
       expect.any(Function),
     );
@@ -90,7 +90,7 @@ describe('listDocuments argument validation', () => {
       expect(list).toHaveBeenCalledWith({
         namespace: 'ns',
         listDocumentsRequest: options,
-        xPineconeApiVersion: '2026-07',
+        xPineconeApiVersion: '2026-10',
       });
     },
   );

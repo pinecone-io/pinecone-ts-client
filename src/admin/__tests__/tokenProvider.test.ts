@@ -152,6 +152,58 @@ describe('TokenProvider', () => {
     await expect(provider.getToken()).rejects.toThrow(/bad creds/);
   });
 
+  test.each([
+    [
+      'a plain-text body',
+      403,
+      'Forbidden: client is disabled',
+      'Forbidden: client is disabled',
+    ],
+    [
+      'an error object',
+      401,
+      { error: { code: 'UNAUTHENTICATED', message: 'Invalid API key' } },
+      'Invalid API key',
+    ],
+    ['an error string', 401, { error: 'invalid_client' }, 'invalid_client'],
+  ])(
+    'keeps the server text from %s on a rejected exchange',
+    async (_, status, body, expected) => {
+      const fetchMock: FetchMock = jest
+        .fn()
+        .mockResolvedValue(makeResponse(body, { ok: false, status }));
+      const provider = new TokenProvider(
+        'id',
+        'secret',
+        fetchMock as unknown as typeof fetch,
+        'ua',
+      );
+
+      const error = await provider.getToken().catch((e: Error) => e);
+      expect(error).toBeInstanceOf(PineconeAuthorizationError);
+      expect((error as Error).message).toContain(`(${expected})`);
+      expect((error as Error).message).not.toContain('[object Object]');
+    },
+  );
+
+  test('describes a non-JSON body on other non-2xx statuses', async () => {
+    const fetchMock: FetchMock = jest
+      .fn()
+      .mockResolvedValue(
+        makeResponse('upstream unavailable', { ok: false, status: 502 }),
+      );
+    const provider = new TokenProvider(
+      'id',
+      'secret',
+      fetchMock as unknown as typeof fetch,
+      'ua',
+    );
+
+    const error = await provider.getToken().catch((e: Error) => e);
+    expect(error).toBeInstanceOf(PineconeUnexpectedResponseError);
+    expect((error as Error).message).toContain('upstream unavailable');
+  });
+
   test('throws PineconeUnexpectedResponseError on other non-2xx statuses', async () => {
     const fetchMock: FetchMock = jest
       .fn()

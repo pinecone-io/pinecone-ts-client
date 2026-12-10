@@ -11,8 +11,8 @@ restricted to the public repository.
 - Confirm the release candidate has passed unit, mocked smoke, declaration,
   supported TypeScript/runtime, and live integration checks. Record any skipped
   release coverage and its tracking issue.
-- Review the v9 migration guide against the final SDK exports and compatibility
-  delegates. Verify the 2026-07 API version throughout the generated clients.
+- Review the v10 migration guide against the final SDK exports and compatibility
+  delegates. Verify the 2026-10 API version throughout the generated clients.
 - Prepare companion changes for `pinecone-io/ts-client-test-external-app` and
   `pinecone-io/semantic-search-example` in private checkouts. Install a packed
   candidate SDK into each and build/test locally. Existing deprecated delegates

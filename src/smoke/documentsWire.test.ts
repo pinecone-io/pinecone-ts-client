@@ -1,5 +1,6 @@
 import { Index, Pinecone, SearchDocumentsOptions } from '../index';
 import {
+  PineconeArgumentError,
   PineconeBadRequestError,
   PineconeMaxRetriesExceededError,
   PineconeUnmappedHttpError,
@@ -139,7 +140,7 @@ const expectWire = (mock: jest.Mock, operation: Operation) => {
     expect(init.method).toBe('POST');
     expect(new Headers(init.headers).get('x-tenant')).toBe('customer');
     expect(new Headers(init.headers).get('X-Pinecone-Api-Version')).toBe(
-      '2026-07',
+      '2026-10',
     );
     expect(JSON.parse(init.body)).toEqual(operation.body);
   }
@@ -204,7 +205,9 @@ describe.each(operations)('$name documents wire contract', (operation) => {
     await expect(result).rejects.toBeInstanceOf(PineconeBadRequestError);
     await expect(result).rejects.toHaveProperty(
       'message',
-      'Invalid document request',
+      expect.stringMatching(
+        /returned HTTP status 400\. Invalid document request$/,
+      ),
     );
     expect(transport).toHaveBeenCalledTimes(1);
   });
@@ -283,4 +286,30 @@ test.each(
     score_by: wire,
     top_k: 3,
   });
+});
+
+test('rejects rank fusion a caller casts in, without sending a request', async () => {
+  const transport = jest.fn();
+  const options = {
+    scoreBy: [
+      { type: 'text', fields: ['title'], query: 'Hello' },
+      { type: 'query_string', query: 'title:Hello' },
+    ],
+    topK: 3,
+    fusion: { type: 'rrf' },
+  } as unknown as SearchDocumentsOptions;
+  const result = client(transport).searchDocuments(options);
+  await expect(result).rejects.toBeInstanceOf(PineconeArgumentError);
+  await expect(result).rejects.toThrow('`fusion`');
+  expect(transport).not.toHaveBeenCalled();
+});
+
+test('rejects rank fusion in SearchDocumentsOptions at compile time', () => {
+  const options: SearchDocumentsOptions = {
+    scoreBy: [{ type: 'text', fields: ['title'], query: 'Hello' }],
+    topK: 3,
+    // @ts-expect-error fusion is not available on this release
+    fusion: { type: 'rrf' },
+  };
+  expect(options.topK).toBe(3);
 });

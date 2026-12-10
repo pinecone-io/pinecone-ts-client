@@ -42,6 +42,8 @@ export class Indexes {
    * Lists all indexes in the project.
    *
    * @returns The indexes and their configuration, schema, and readiness status.
+   * Indexes this SDK's API version cannot represent are left out of `indexes`
+   * and listed in `incompatibleIndexes`, which is always an array.
    *
    * @example
    * ```typescript
@@ -230,6 +232,10 @@ export class Indexes {
    * @returns The index configuration, host, schema, and current status.
    * @throws {@link Errors.PineconeArgumentError} when the index name is empty.
    *
+   * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
+   *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the index uses features this
+   *   SDK's API version can't represent.
+   *
    * @example
    * ```typescript
    * import { Pinecone } from '@pinecone-database/pinecone';
@@ -273,10 +279,20 @@ export class Indexes {
    *
    * Omitted fields remain unchanged.
    *
+   * For Dedicated read capacity, a `manual` block that holds only `shards`
+   * changes the shard count and keeps the index's current scaling mode, with
+   * or without `scaling: 'Manual'`. A `manual` block without `scaling` is sent
+   * as Manual scaling. To switch an index to Manual scaling, give
+   * `manual.replicas`.
+   *
    * @param name - The index name, such as `product-catalog`.
    * @param options - The settings to change; provide at least one field.
    * @returns The updated index configuration and status.
    * @throws {@link Errors.PineconeArgumentError} when the name is empty or no configuration field is provided.
+   *
+   * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
+   *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the index uses features this
+   *   SDK's API version can't represent.
    *
    * @example
    * ```typescript
@@ -287,6 +303,22 @@ export class Indexes {
    *   deletionProtection: 'enabled',
    * });
    * console.log(index.deletionProtection);
+   * ```
+   *
+   * @example
+   * Switch dedicated read capacity to replica autoscaling. Your organization
+   * must be enabled for it; otherwise the call fails with a `403`
+   * ({@link Errors.PineconeBadRequestError}).
+   * ```typescript
+   * import { Pinecone } from '@pinecone-database/pinecone';
+   *
+   * const pc = new Pinecone();
+   * await pc.indexes.configure('product-catalog', {
+   *   readCapacity: {
+   *     mode: 'Dedicated',
+   *     dedicated: { scaling: 'Auto', auto: { minReplicas: 1, maxReplicas: 4 } },
+   *   },
+   * });
    * ```
    */
   async configure(

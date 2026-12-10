@@ -1,17 +1,18 @@
 import type {
   DocumentOperationsApi,
   FetchDocumentsRequest,
-  FetchDocumentsResponse,
+  FetchDocumentsResult as FetchDocumentsResponse,
 } from '../../pinecone-generated-ts-fetch/db_data';
 import { X_PINECONE_API_VERSION } from '../../pinecone-generated-ts-fetch/db_data';
 import { PineconeArgumentError } from '../../errors';
 import { handleApiError } from '../../errors/handling';
 import { assertNonEmptyArray } from './documentValidation';
+import { assertJsonFilter } from '../jsonValues';
 
 export type {
   FetchDocumentsRequest as FetchDocumentsOptions,
   FetchedDocumentRecord as FetchedDocument,
-  FetchDocumentsResponse,
+  FetchDocumentsResult as FetchDocumentsResponse,
   DocumentFetchUsage,
 } from '../../pinecone-generated-ts-fetch/db_data';
 
@@ -34,6 +35,7 @@ export const fetchDocuments = async (
     );
   }
   assertNonEmptyArray(options.ids, 'ids', 'document ID', 'fetchDocuments');
+  assertJsonFilter(options.filter, 'filter', 'fetchDocuments');
   if (options.paginationToken !== undefined && !hasFilter) {
     throw new PineconeArgumentError(
       '`paginationToken` is only valid together with `filter` in fetchDocuments.',

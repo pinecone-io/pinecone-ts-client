@@ -23,3 +23,7 @@ scratch
 # External app testing dir
 ts-client-test-external-app/
 .next/
+
+# Downloaded shared Vale styles
+.vale/styles/SDK*/
+.vale/styles/config/

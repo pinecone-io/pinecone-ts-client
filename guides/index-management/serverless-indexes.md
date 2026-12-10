@@ -1,6 +1,6 @@
 # Serverless Indexes
 
-Serverless indexes support documents with full-text search, dense and sparse vectors, and integrated embedding. The 2026-07 API creates managed indexes with a `schema` describing searchable fields and a `deployment` choosing the cloud and region.
+Serverless indexes support documents with full-text search, dense and sparse vectors, and integrated embedding. To create a managed index, specify a `schema` describing searchable fields and a `deployment` choosing the cloud and region.
 
 Both [document indexes](#document-indexes-with-full-text-search) and [vector indexes](#dense-and-sparse-vector-indexes) are supported workflows for new applications. Choose the schema and operations that match how you want to store and search your data.
 
@@ -156,7 +156,7 @@ await pc.indexes.create({
 
 ## Read capacity
 
-Read capacity is a top-level option. On-demand mode is the default. Dedicated mode places its node type and manual scaling settings under `dedicated`.
+Read capacity is a top-level option. On-demand mode is the default. Dedicated mode reserves read nodes for the index: set the node type and shard count under `dedicated`, and choose how replicas scale with `scaling`.
 
 ```typescript
 import { Pinecone } from '@pinecone-database/pinecone';
@@ -174,8 +174,9 @@ await pc.indexes.create({
     mode: 'Dedicated',
     dedicated: {
       nodeType: 't1',
+      shards: 2,
       scaling: 'Manual',
-      manual: { shards: 2, replicas: 2 },
+      manual: { replicas: 2 },
     },
   },
   waitUntilReady: true,
@@ -183,41 +184,83 @@ await pc.indexes.create({
 });
 ```
 
-Once the index is ready, you can change its dedicated capacity:
+Once the index is ready, you can change its dedicated capacity. Send only the settings you want to change. A `manual` or `auto` block must come with its `scaling` value:
 
 ```typescript
 await pc.indexes.configure('dedicated-index', {
   readCapacity: {
     mode: 'Dedicated',
+    dedicated: { shards: 3, scaling: 'Manual', manual: { replicas: 3 } },
+  },
+});
+```
+
+An index with dedicated read capacity cannot move back to on-demand capacity through `configure`; the API rejects the change.
+
+### Autoscale replicas
+
+With `scaling: 'Auto'`, Pinecone moves the number of replicas per shard between `minReplicas` and `maxReplicas` as load changes. Your organization must be enabled for replica autoscaling; otherwise create and configure requests that send `scaling: 'Auto'` fail with a `403`, raised as `PineconeBadRequestError`.
+
+```typescript
+await pc.indexes.create({
+  name: 'autoscaled-index',
+  schema: {
+    fields: {
+      _values: { type: 'dense_vector', dimension: 1536, metric: 'cosine' },
+    },
+  },
+  deployment: { deploymentType: 'managed', cloud: 'aws', region: 'us-west-2' },
+  readCapacity: {
+    mode: 'Dedicated',
     dedicated: {
-      nodeType: 't1',
-      scaling: 'Manual',
-      manual: { shards: 3, replicas: 2 },
+      nodeType: 'b1',
+      shards: 1,
+      scaling: 'Auto',
+      auto: { minReplicas: 1, maxReplicas: 4 },
     },
   },
 });
 ```
 
-Alternatively, switch a ready index to on-demand capacity:
+To switch an existing dedicated index between `Manual` and `Auto`, or to change the bounds, send `scaling` with its block. The shard count and node type stay as they are:
 
 ```typescript
 await pc.indexes.configure('dedicated-index', {
-  readCapacity: { mode: 'OnDemand' },
+  readCapacity: {
+    mode: 'Dedicated',
+    dedicated: { scaling: 'Auto', auto: { minReplicas: 2, maxReplicas: 6 } },
+  },
 });
 ```
 
-Configuration changes are asynchronous. Wait for the index to become ready before submitting another configuration change; use `pc.indexes.describe` to inspect its status.
+`dedicated.auto` reports the bounds, and `status.currentReplicas` reports the live replica count:
+
+```typescript
+const index = await pc.indexes.describe('autoscaled-index');
+if (index.readCapacity?.mode === 'Dedicated') {
+  const { dedicated, status } = index.readCapacity;
+  if (dedicated?.scaling === 'Auto' && dedicated.auto) {
+    console.log(
+      `${status?.currentReplicas} replicas per shard (${dedicated.auto.minReplicas} to ${dedicated.auto.maxReplicas})`,
+    );
+  }
+}
+```
+
+Configuration changes are asynchronous. While `status.state` is `Scaling` or `Migrating`, another read capacity change fails with a `409`, raised as `PineconeConflictError`. Replica autoscaling changes the live replica count without leaving `Ready`. Use `pc.indexes.describe` to inspect the status.
+
+`waitUntilReady` waits for the index, not for its read capacity. An index created with Dedicated capacity can be ready while `readCapacity.status.state` is still `Migrating`, so a `configure` call made right after the create can fail with `PineconeConflictError`. Check `readCapacity.status.state` before changing the capacity.
 
 ## Metadata indexing for a namespace
 
-Legacy `spec.serverless.schema` metadata settings are not accepted by the 2026-07 create-index operation. For selective metadata indexing, create a namespace on an existing index with a namespace schema. This metadata schema is distinct from the index schema that declares vector or text fields.
+Legacy `spec.serverless.schema` metadata settings are unavailable when you create an index. For selective metadata indexing, create a namespace on an existing index with a namespace schema. This metadata schema is distinct from the index schema that declares vector or text fields.
 
 ```typescript
 import { Pinecone } from '@pinecone-database/pinecone';
 
 const pc = new Pinecone({ apiKey: 'YOUR_API_KEY' });
 const index = pc.index({ name: 'index-for-dense-vectors' });
-await index.createNamespace({
+await index.namespaces.create({
   name: 'filtered-records',
   schema: {
     fields: {

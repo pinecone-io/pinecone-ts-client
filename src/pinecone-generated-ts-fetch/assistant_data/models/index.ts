@@ -21,7 +21,7 @@ export * from './ErrorResponseError';
 export * from './HighlightModel';
 export * from './ImageModel';
 export * from './JsonReferenceModel';
-export * from './ListFilesResponse';
+export * from './ListFilesResult';
 export * from './MarkdownReferenceModel';
 export * from './MessageEndModel';
 export * from './MessageModel';
