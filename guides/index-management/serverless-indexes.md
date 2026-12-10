@@ -1,6 +1,6 @@
 # Serverless Indexes
 
-Serverless indexes support documents with full-text search, dense and sparse vectors, and integrated embedding. The 2026-07 API creates managed indexes with a `schema` describing searchable fields and a `deployment` choosing the cloud and region.
+Serverless indexes support documents with full-text search, dense and sparse vectors, and integrated embedding. To create a managed index, specify a `schema` describing searchable fields and a `deployment` choosing the cloud and region.
 
 Both [document indexes](#document-indexes-with-full-text-search) and [vector indexes](#dense-and-sparse-vector-indexes) are supported workflows for new applications. Choose the schema and operations that match how you want to store and search your data.
 
@@ -253,7 +253,7 @@ Configuration changes are asynchronous. While `status.state` is `Scaling` or `Mi
 
 ## Metadata indexing for a namespace
 
-Legacy `spec.serverless.schema` metadata settings are not accepted by the 2026-07 create-index operation. For selective metadata indexing, create a namespace on an existing index with a namespace schema. This metadata schema is distinct from the index schema that declares vector or text fields.
+Legacy `spec.serverless.schema` metadata settings are unavailable when you create an index. For selective metadata indexing, create a namespace on an existing index with a namespace schema. This metadata schema is distinct from the index schema that declares vector or text fields.
 
 ```typescript
 import { Pinecone } from '@pinecone-database/pinecone';

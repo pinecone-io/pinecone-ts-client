@@ -8,6 +8,6 @@ Set `PINECONE_LONG_RUNNING_INTEGRATION=1` to additionally verify restored conten
 PINECONE_LONG_RUNNING_INTEGRATION=1 npm run test:integration:node -- --runTestsByPath src/integration/control/backups.test.ts
 ```
 
-Set `PINECONE_COLLECTION_SOURCE_INDEX` to a dedicated, stable pod index to enable the collection lifecycle. Provision and age its records before running the suite. The source is only read and snapshotted: the suite never writes records or deletes the source. Only its newly created collection is deleted. The 2026-07 create API supports managed/BYOC deployments, so the SDK cannot provision this pod fixture. Without the variable the suite is explicitly skipped; track provisioning and matrix verification under #21.
+Set `PINECONE_COLLECTION_SOURCE_INDEX` to a dedicated, stable pod index to enable the collection lifecycle. Provision and age its records before running the suite. The source is only read and snapshotted: the suite never writes records or deletes the source. Only its newly created collection is deleted. The create API supports managed/BYOC deployments, so the SDK cannot provision this pod fixture. Without the variable the suite is explicitly skipped; track provisioning and matrix verification under #21.
 
 The deterministic pending-backup rejection case under #117 still requires a fixture that can remain pending while the restore request executes; checking a status immediately before a request cannot prevent completion races.
