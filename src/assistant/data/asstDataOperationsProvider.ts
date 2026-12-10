@@ -1,4 +1,5 @@
 import { withoutContentType } from '../../utils/additionalHeaders';
+import { redactApiKey } from '../../utils/redactApiKey';
 import type { PineconeConfiguration } from '../../data';
 import {
   ManageAssistantsApi as ManageAssistantsDataApi,
@@ -85,7 +86,9 @@ export class AsstDataOperationsProvider {
     };
 
     return withApiErrorHandling(
-      new ManageAssistantsDataApi(new DataConfiguration(apiConfig)),
+      new ManageAssistantsDataApi(
+        new DataConfiguration(redactApiKey(apiConfig)),
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import { withoutContentType } from '../../utils/additionalHeaders';
+import { redactApiKey } from '../../utils/redactApiKey';
 import type { PineconeConfiguration } from '../vectors/types';
 import type { HTTPHeaders } from '../../pinecone-generated-ts-fetch/db_data';
 import {
@@ -100,6 +101,6 @@ export class NamespaceOperationsProvider {
       middleware: createMiddlewareArray(headers),
     };
 
-    return new Configuration(indexConfigurationParameters);
+    return new Configuration(redactApiKey(indexConfigurationParameters));
   }
 }

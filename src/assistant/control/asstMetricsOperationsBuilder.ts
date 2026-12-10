@@ -1,4 +1,5 @@
 import { withoutContentType } from '../../utils/additionalHeaders';
+import { redactApiKey } from '../../utils/redactApiKey';
 import type { PineconeConfiguration } from '../../data';
 import {
   Configuration,
@@ -34,5 +35,7 @@ export const asstMetricsOperationsBuilder = (
     middleware: createMiddlewareArray(headers),
   };
 
-  return withApiErrorHandling(new MetricsApi(new Configuration(apiConfig)));
+  return withApiErrorHandling(
+    new MetricsApi(new Configuration(redactApiKey(apiConfig))),
+  );
 };

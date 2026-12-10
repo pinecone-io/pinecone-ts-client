@@ -1,4 +1,5 @@
 import { withoutContentType } from '../utils/additionalHeaders';
+import { redactApiKey } from '../utils/redactApiKey';
 import {
   ManageIndexesApi,
   Configuration,
@@ -34,5 +35,5 @@ export const indexOperationsBuilder = (
     middleware: createMiddlewareArray(headers),
   };
 
-  return new ManageIndexesApi(new Configuration(apiConfig));
+  return new ManageIndexesApi(new Configuration(redactApiKey(apiConfig)));
 };

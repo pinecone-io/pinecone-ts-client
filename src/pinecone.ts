@@ -31,6 +31,7 @@ import { Inference } from './inference';
 import { isBrowser } from './utils/environment';
 import { Assistant } from './assistant';
 import { IndexOptions, AssistantOptions } from './types';
+import { redactApiKey } from './utils/redactApiKey';
 
 /**
  * A client for managing Pinecone resources and working with indexed data.
@@ -135,7 +136,7 @@ export class Pinecone {
       );
     }
 
-    this.config = options;
+    this.config = redactApiKey({ ...options });
 
     this._checkForBrowser();
 

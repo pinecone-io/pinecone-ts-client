@@ -24,6 +24,7 @@ import { context } from './data/context';
 import { AssistantOptions } from '../types';
 import { PineconeArgumentError } from '../errors';
 import { mergeAdditionalHeaders } from '../utils/additionalHeaders';
+import { redactApiKey } from '../utils/redactApiKey';
 
 // Export input option types
 export type {
@@ -133,13 +134,13 @@ export class Assistant {
       );
     }
 
-    this.config = {
+    this.config = redactApiKey({
       ...config,
       additionalHeaders: mergeAdditionalHeaders(
         config.additionalHeaders,
         options.additionalHeaders,
       ),
-    };
+    });
     const asstDataOperationsProvider = new AsstDataOperationsProvider(
       this.config,
       options.name,

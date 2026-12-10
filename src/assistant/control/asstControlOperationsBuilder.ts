@@ -1,4 +1,5 @@
 import { withoutContentType } from '../../utils/additionalHeaders';
+import { redactApiKey } from '../../utils/redactApiKey';
 import type { PineconeConfiguration } from '../../data';
 import {
   ManageAssistantsApi as ManageAssistantsControlApi,
@@ -36,6 +37,6 @@ export const asstControlOperationsBuilder = (
     middleware: createMiddlewareArray(headers),
   };
   return withApiErrorHandling(
-    new ManageAssistantsControlApi(new Configuration(apiConfig)),
+    new ManageAssistantsControlApi(new Configuration(redactApiKey(apiConfig))),
   );
 };

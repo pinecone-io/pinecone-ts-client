@@ -1,4 +1,5 @@
 import { withoutContentType } from '../../utils/additionalHeaders';
+import { redactApiKey } from '../../utils/redactApiKey';
 import {
   DocumentOperationsApi,
   Configuration,
@@ -72,6 +73,8 @@ export class DocumentOperationsProvider {
       fetchApi: getFetch(this.config),
       middleware: createMiddlewareArray(headers),
     };
-    return new DocumentOperationsApi(new Configuration(apiConfig));
+    return new DocumentOperationsApi(
+      new Configuration(redactApiKey(apiConfig)),
+    );
   }
 }

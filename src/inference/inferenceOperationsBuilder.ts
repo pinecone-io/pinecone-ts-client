@@ -1,4 +1,5 @@
 import { withoutContentType } from '../utils/additionalHeaders';
+import { redactApiKey } from '../utils/redactApiKey';
 import type { PineconeConfiguration } from '../data';
 import {
   InferenceApi,
@@ -35,5 +36,7 @@ export const inferenceOperationsBuilder = (
     middleware: createMiddlewareArray(headers),
   };
 
-  return withApiErrorHandling(new InferenceApi(new Configuration(apiConfig)));
+  return withApiErrorHandling(
+    new InferenceApi(new Configuration(redactApiKey(apiConfig))),
+  );
 };

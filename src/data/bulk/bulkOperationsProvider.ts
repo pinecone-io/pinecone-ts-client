@@ -1,4 +1,5 @@
 import { withoutContentType } from '../../utils/additionalHeaders';
+import { redactApiKey } from '../../utils/redactApiKey';
 import type { PineconeConfiguration } from '../vectors/types';
 import type { HTTPHeaders } from '../../pinecone-generated-ts-fetch/db_data';
 import {
@@ -79,7 +80,9 @@ export class BulkOperationsProvider {
       middleware: createMiddlewareArray(headers),
     };
 
-    const indexConfiguration = new Configuration(indexConfigurationParameters);
+    const indexConfiguration = new Configuration(
+      redactApiKey(indexConfigurationParameters),
+    );
     return withApiErrorHandling(new BulkOperationsApi(indexConfiguration));
   }
 }
