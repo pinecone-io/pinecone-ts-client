@@ -174,8 +174,8 @@ left out:
 | `pc.backupSchedules.history()`                  | `incompatibleData` (each has `backupId`)     |
 
 Each entry also carries `minimumApiVersion` and `previewApiVersion`, the API versions that can
-represent it (`null` when there is none), and the server's `message`. The entry types aren't
-exported from the package root. To name one, index the list type, as in
+represent it (`null` when there is none), and the server's `message`. The entry types are
+exported from the package root. You can also name one by indexing the list type, as in
 `IndexList['incompatibleIndexes'][number]`. Code that counts or inventories resources should
 read both arrays:
 

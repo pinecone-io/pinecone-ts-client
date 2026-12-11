@@ -37,6 +37,7 @@ export type {
   Hit,
   ImportModel,
   ImportErrorMode,
+  ImportValidationResult,
   ListImportsResponse,
   ListResponse,
   ListItem,
@@ -48,6 +49,8 @@ export type {
   MetadataSchema as CreateNamespaceRequestSchema,
   MetadataSchemaFieldsValue as CreateNamespaceRequestSchemaFieldsValue,
   NamespaceIndexedFields as NamespaceDescriptionIndexedFields,
+  MetadataSchemaResponse as NamespaceDescriptionSchema,
+  MetadataSchemaResponseField as NamespaceDescriptionSchemaField,
   SearchMatchTerms,
   SearchRecordsResponse,
   SearchRecordsResponseResult,
@@ -348,6 +351,11 @@ export type {
   DescribeCollectionRequest,
   DescribeIndexRequest,
   FetchAPI,
+  IncompatibleBackup,
+  IncompatibleBackupSchedule,
+  IncompatibleCollection,
+  IncompatibleIndex,
+  IncompatibleRestoreJob,
 } from './pinecone-generated-ts-fetch/db_control';
 
 // --- Admin API exports ---
@@ -397,6 +405,7 @@ export type {
   InviteList,
   CostUsageExportListPagination as InviteListPagination,
   User,
+  UserAccount,
   UserList,
   // Admin has its own generically-named error types. Aliased to avoid colliding with
   // identically-named types other modules may export in the future.

@@ -1,4 +1,9 @@
 import { IndexHostSingleton } from '../indexHostSingleton';
+import {
+  ErrorReason,
+  PineconeFailedPreconditionError,
+  mapHttpStatusError,
+} from '../../errors';
 
 const mockDescribeIndex = jest.fn();
 const mockIndexOperationsBuilder = jest.fn();
@@ -208,5 +213,54 @@ describe('IndexHostSingleton', () => {
       2,
       pineconeConfig2,
     );
+  });
+
+  describe('when describeIndex rejects', () => {
+    const preconditionFailure = (reason: string) =>
+      mapHttpStatusError({
+        status: 412,
+        url: 'https://api.pinecone.io/indexes/legacy-pod',
+        message: 'Index legacy-pod is not supported by API version 2026-10.',
+        code: 'FAILED_PRECONDITION',
+        reason,
+      });
+
+    test('adds a pass-the-host hint for an index incompatible with the API version', async () => {
+      const error = preconditionFailure(
+        ErrorReason.RESOURCE_INCOMPATIBLE_WITH_API_VERSION,
+      );
+      const originalMessage = error.message;
+      mockDescribeIndex.mockRejectedValue(error);
+
+      const rejection = await IndexHostSingleton.getHostUrl(
+        { apiKey: 'api-key-1' },
+        'legacy-pod',
+      ).catch((e: unknown) => e);
+
+      expect(rejection).toBe(error);
+      expect(rejection).toBeInstanceOf(PineconeFailedPreconditionError);
+      expect(error.reason).toBe(
+        ErrorReason.RESOURCE_INCOMPATIBLE_WITH_API_VERSION,
+      );
+      expect(error.message.startsWith(originalMessage)).toBe(true);
+      expect(error.message).toMatch(
+        / pc\.index\(\{ name: 'legacy-pod', host: '<index host>' \}\)\.$/,
+      );
+    });
+
+    test('leaves the message unchanged for any other reason', async () => {
+      const error = preconditionFailure('SOME_OTHER_REASON');
+      const originalMessage = error.message;
+      mockDescribeIndex.mockRejectedValue(error);
+
+      const rejection = await IndexHostSingleton.getHostUrl(
+        { apiKey: 'api-key-1' },
+        'legacy-pod',
+      ).catch((e: unknown) => e);
+
+      expect(rejection).toBe(error);
+      expect(error.message).toBe(originalMessage);
+      expect(error.message).not.toContain('pc.index(');
+    });
   });
 });
