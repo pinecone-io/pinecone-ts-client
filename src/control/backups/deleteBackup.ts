@@ -11,7 +11,7 @@ import { handleApiError } from '../../errors/handling';
  *
  * @param api - The manage-indexes API client.
  * @param backupId - The ID of the backup to delete.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export const deleteBackup = async (
   api: ManageIndexesApi,

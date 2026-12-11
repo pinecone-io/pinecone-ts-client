@@ -79,7 +79,7 @@ export type CollectionStatus =
 /**
  * The current status of a backup.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export type BackupStatus =
   'Initializing' | 'Ready' | 'InitializationFailed' | (string & {});
@@ -88,7 +88,7 @@ export type BackupStatus =
  * The current status of a backup produced by a backup schedule. `Scheduled`
  * means the run is planned but has not started.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export type ScheduledBackupStatus = 'Scheduled' | BackupStatus;
 
@@ -96,7 +96,7 @@ export type ScheduledBackupStatus = 'Scheduled' | BackupStatus;
  * How often a backup schedule runs. The run time within each period is chosen
  * by the service and reported as `nextScheduledRun`.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export type BackupScheduleFrequency = 'daily' | 'weekly' | 'monthly';
 
@@ -164,8 +164,7 @@ export type DedicatedNodeType = 'b1' | 't1';
  *
  * - `Manual`: you set the number of replicas per shard in `manual`.
  * - `Auto`: Pinecone moves the number of replicas per shard between the bounds
- *   in `auto`. Your organization must be enabled for replica autoscaling;
- *   otherwise the request fails with a `403`.
+ *   in `auto`.
  *
  * Responses may report strategies added after this SDK version, so compare
  * against known values rather than assuming the list is complete.

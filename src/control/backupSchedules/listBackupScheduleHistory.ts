@@ -16,7 +16,7 @@ import { withIncompatibleResources } from '../incompatibleResources';
  * so `status` is `Scheduled` and `scheduledExecutionAt` is set until the run
  * starts.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface BackupScheduleHistoryItem extends Omit<
   GeneratedBackupScheduleHistoryItem,
@@ -32,7 +32,7 @@ export interface BackupScheduleHistoryItem extends Omit<
  * A page of backups produced by a schedule. When `pagination` is present, pass
  * its `next` value as `paginationToken` to fetch the following page.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface BackupScheduleHistoryList extends Omit<
   GeneratedBackupScheduleHistoryList,
@@ -48,7 +48,7 @@ export interface BackupScheduleHistoryList extends Omit<
  * @param api - The manage-indexes API client.
  * @param scheduleId - The ID of the schedule whose history to list.
  * @param options - Optional pagination parameters.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function listBackupScheduleHistory(
   api: ManageIndexesApi,

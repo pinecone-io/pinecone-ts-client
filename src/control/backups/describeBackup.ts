@@ -11,7 +11,7 @@ import type { IndexSchema } from '../indexes/listIndexes';
 /**
  * The configuration and status of a backup.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface BackupModel extends Omit<
   GeneratedBackupModel,
@@ -29,7 +29,7 @@ export interface BackupModel extends Omit<
  * @param api - The manage-indexes API client.
  * @param backupId - The ID of the backup to describe.
  * @returns A promise that resolves to the BackupModel for the specified backup.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function describeBackup(
   api: ManageIndexesApi,

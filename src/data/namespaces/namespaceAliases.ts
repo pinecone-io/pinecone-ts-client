@@ -21,7 +21,7 @@ import {
 /**
  * Manage namespace aliases: second names that resolve to an existing namespace in the index.
  * Access through {@link Index.namespaceAliases}; do not construct this client directly.
- * Unlike the namespace methods on {@link Index}, these operations manage names that point at a
+ * Unlike {@link Index.namespaces}, these operations manage names that point at a
  * namespace, not the namespace and its records.
  *
  * @example
@@ -68,12 +68,12 @@ export class NamespaceAliases {
    * @throws {@link Errors.PineconeConflictError} when the name is already used by a namespace or
    * another alias. A create that the client retried after a 5xx can raise this with `reason`
    * `ALIAS_ALREADY_EXISTS` even though the first attempt created the alias; see the note below.
-   * @throws {@link Errors.PineconeMaxRetriesExceededError} when namespace aliases are not enabled
-   * for the project and the client has retries enabled (the default): the 501 is retried, and the
+   * @throws {@link Errors.PineconeMaxRetriesExceededError} when namespace aliases are not available
+   * for the index and the client has retries enabled (the default): the 501 is retried, and the
    * error's `cause` is a `PineconeNotImplementedError`. Check with
    * `error instanceof Errors.PineconeMaxRetriesExceededError && error.cause instanceof Errors.PineconeNotImplementedError`.
-   * @throws {@link Errors.PineconeNotImplementedError} when namespace aliases are not enabled for
-   * the project and the client has `maxRetries: 0`.
+   * @throws {@link Errors.PineconeNotImplementedError} when namespace aliases are not available for
+   * the index and the client has `maxRetries: 0`.
    * @throws {@link Errors.PineconeResponseParsingError} when the response omits the alias's
    * `createdAt` or `updatedAt` timestamp.
    *
@@ -123,7 +123,7 @@ export class NamespaceAliases {
    * console.log(alias.targetNamespace, alias.updatedAt);
    * ```
    *
-   * @see {@link Index.describeNamespace} to describe the target namespace itself.
+   * @see {@link Namespaces.describe} to describe the target namespace itself.
    */
   async describe(name: string): Promise<NamespaceAliasDescription> {
     return await this._describe(name);
@@ -188,7 +188,7 @@ export class NamespaceAliases {
    * If the retry then raises `PineconeNotFoundError` with `reason` `ALIAS_NOT_FOUND`, the alias is
    * gone; {@link NamespaceAliases.describe} raising the same error confirms it.
    *
-   * @see {@link Index.deleteNamespace} to delete a namespace and its records.
+   * @see {@link Namespaces.delete} to delete a namespace and its records.
    */
   async delete(name: string): Promise<void> {
     return await this._delete(name);

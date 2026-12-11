@@ -39,7 +39,7 @@ export interface CollectionList extends Omit<
  * not support collections.
  *
  * @param api - The manage-indexes API client.
- * @see [Collections](https://docs.pinecone.io/guides/indexes/collections/understanding-collections)
+ * @see [Collections](https://docs.pinecone.io/guides/legacy/pod-based-indexes/understanding-collections)
  */
 export const listCollections = async (
   api: ManageIndexesApi,

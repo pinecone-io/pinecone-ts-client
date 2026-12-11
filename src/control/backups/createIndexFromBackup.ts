@@ -24,7 +24,7 @@ export type {
  *
  * @deprecated Use {@link CreateIndexFromBackupResourceOptions} with {@link Backups.createIndex}.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface CreateIndexFromBackupOptions {
   /** The ID of the backup to restore. */
@@ -62,7 +62,7 @@ export type CreateIndexFromBackupResourceOptions = Omit<
  * @param api - The manage-indexes API client.
  * @param backupId - The ID of the backup to create an index from.
  * @param options - Configuration for the new index.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export const createIndexFromBackup = async (
   api: ManageIndexesApi,

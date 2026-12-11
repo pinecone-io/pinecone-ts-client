@@ -74,7 +74,8 @@ export type AdminClientConfiguration = {
   };
 
   /**
-   * Reserved retry setting. Admin requests currently do not use this value or retry automatically.
+   * Maximum retries after the initial request for 5xx responses and transient connection
+   * failures. Defaults to 3, capped at 10; set 0 to disable retries.
    */
   maxRetries?: number;
 };

@@ -17,7 +17,7 @@ import { withIncompatibleResources } from '../incompatibleResources';
  * A page of backups. When `pagination` is present, pass its `next` value as
  * `paginationToken` to fetch the following page.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface BackupList extends Omit<GeneratedBackupList, 'data'> {
   /** Backups returned by this page. */
@@ -57,7 +57,7 @@ export interface ListBackupsOptions extends ListIndexBackupsOptions {
 /**
  * Lists all backups for an index.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function listIndexBackups(
   api: ManageIndexesApi,

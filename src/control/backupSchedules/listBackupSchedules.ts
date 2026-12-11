@@ -12,7 +12,7 @@ import { withIncompatibleResources } from '../incompatibleResources';
  * A page of backup schedules. When `pagination` is present, pass its `next`
  * value as `paginationToken` to fetch the following page.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface BackupScheduleList extends Omit<
   GeneratedBackupScheduleList,
@@ -38,7 +38,7 @@ export interface ListBackupSchedulesOptions {
  * @param api - The manage-indexes API client.
  * @param indexName - Name of the index whose schedules to list.
  * @param options - Optional pagination parameters.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function listBackupSchedules(
   api: ManageIndexesApi,

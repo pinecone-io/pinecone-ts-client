@@ -21,7 +21,7 @@ console.log(models);
 //       type: 'embed',
 //       vectorType: 'dense',
 //       defaultDimension: 1024,
-//       modality: 'text',
+//       modalities: [ 'text' ],
 //       maxSequenceLength: 2048,
 //       maxBatchSize: 96,
 //       providerName: 'Pinecone',

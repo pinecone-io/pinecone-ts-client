@@ -18,7 +18,7 @@ export interface ListProjectBackupsOptions {
 /**
  * Lists all backups across every index in the project.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function listProjectBackups(
   api: ManageIndexesApi,

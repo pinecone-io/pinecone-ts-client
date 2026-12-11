@@ -1,3 +1,14 @@
 {
-  "redirects": {}
+  "redirects": {
+    "interfaces/BooleanField.html": "types/BooleanField.html",
+    "interfaces/FloatField.html": "types/FloatField.html",
+    "interfaces/IntegerField.html": "types/IntegerField.html",
+    "interfaces/ModelInfoSupportedParameterAllowedValuesInner.html": "types/ModelInfoSupportedParameterAllowedValuesInner.html",
+    "interfaces/ModelInfoSupportedParameterDefault.html": "types/ModelInfoSupportedParameterDefault.html",
+    "interfaces/ResponseStringField.html": "types/ResponseStringField.html",
+    "interfaces/ResponseStringFieldFullTextSearch.html": "types/ResponseStringFieldFullTextSearch.html",
+    "interfaces/ResponseStringFieldFullTextSearchNgram.html": "types/ResponseStringFieldFullTextSearchNgram.html",
+    "interfaces/SemanticTextField.html": "types/SemanticTextField.html",
+    "interfaces/StringListField.html": "types/StringListField.html"
+  }
 }

@@ -11,7 +11,7 @@ export type { RestoreJobList } from '../../pinecone-generated-ts-fetch/db_contro
 /**
  * Options for listing restore jobs.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface ListRestoreJobsOptions {
   /** Maximum number of jobs per page. Omit to use the service default. */
@@ -25,7 +25,7 @@ export interface ListRestoreJobsOptions {
  *
  * @param api - The manage-indexes API client.
  * @param options - Optional pagination parameters (limit, paginationToken).
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export const listRestoreJobs = async (
   api: ManageIndexesApi,

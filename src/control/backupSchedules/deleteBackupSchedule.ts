@@ -9,7 +9,7 @@ import { handleApiError } from '../../errors/handling';
  *
  * @param api - The manage-indexes API client.
  * @param scheduleId - The ID of the schedule to delete.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function deleteBackupSchedule(
   api: ManageIndexesApi,

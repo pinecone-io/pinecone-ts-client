@@ -11,7 +11,7 @@ import type { BackupScheduleFrequency } from '../types';
 /**
  * Options for updating a backup schedule. Omitted fields are left unchanged.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface UpdateBackupScheduleOptions {
   /** New cadence for the schedule. */
@@ -35,7 +35,7 @@ export interface UpdateBackupScheduleOptions {
  * @param api - The manage-indexes API client.
  * @param scheduleId - The ID of the schedule to update.
  * @param options - The fields to change.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function updateBackupSchedule(
   api: ManageIndexesApi,

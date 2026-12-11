@@ -39,8 +39,9 @@ export type PineconeConfiguration = {
    * responses using its generated models. Use a client with an override only for calls
    * that require that API version.
    *
-   * For read capacity, the SDK sends the shard count in `dedicated.shards`. The SDK
-   * does not decode `manual.shards` from an older API response.
+   * For read capacity, the SDK sends the shard count in `dedicated.shards`. On a client
+   * pinned to an older API version, `readCapacity.dedicated.shards` is read from
+   * `manual.shards` when the response has no `dedicated.shards`.
    *
    * @example
    * ```typescript

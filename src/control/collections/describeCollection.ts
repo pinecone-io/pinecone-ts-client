@@ -12,7 +12,7 @@ import { handleApiError } from '../../errors/handling';
  *
  * @param api - The manage-indexes API client.
  * @param collectionName - The name of the collection to describe.
- * @see [Collections](https://docs.pinecone.io/guides/indexes/collections/understanding-collections)
+ * @see [Collections](https://docs.pinecone.io/guides/legacy/pod-based-indexes/understanding-collections)
  */
 export async function describeCollection(
   api: ManageIndexesApi,

@@ -72,7 +72,10 @@ export class Indexes {
    *
    * @param options - The index name and schema. Set `waitUntilReady` to wait before writing data.
    * @returns The index configuration and status.
-   * @throws {@link Errors.PineconeArgumentError} when the index name or schema is missing.
+   * @throws {@link Errors.PineconeArgumentError} when the index name or schema is missing, when
+   *   `schema`/`deployment` are mixed with the deprecated `dimension`/`metric`/`spec`, or when
+   *   `readCapacity` sets neither `mode` nor `dedicated`, or its deprecated flat `nodeType`/`manual` form is
+   *   incomplete or invalid.
    * @throws {@link Errors.PineconeConflictError} when an index with this name already exists.
    * @throws {@link Errors.PineconeTimeoutError} when the readiness timeout expires.
    *
@@ -101,7 +104,10 @@ export class Indexes {
    *
    * @param options - The index name and schema. Set `waitUntilReady` to wait before writing data.
    * @returns The index configuration and status, or `undefined` if `suppressConflicts` ignores an existing index.
-   * @throws {@link Errors.PineconeArgumentError} when the index name or schema is missing.
+   * @throws {@link Errors.PineconeArgumentError} when the index name or schema is missing, when
+   *   `schema`/`deployment` are mixed with the deprecated `dimension`/`metric`/`spec`, or when
+   *   `readCapacity` sets neither `mode` nor `dedicated`, or its deprecated flat `nodeType`/`manual` form is
+   *   incomplete or invalid.
    * @throws {@link Errors.PineconeConflictError} when the name exists and `suppressConflicts` is false.
    * @throws {@link Errors.PineconeTimeoutError} when the readiness timeout expires.
    *
@@ -146,7 +152,9 @@ export class Indexes {
    *
    * @param options - The index name, cloud, region, and embedding configuration. Use `fieldMap` to select your text field.
    * @returns The index configuration and status.
-   * @throws {@link Errors.PineconeArgumentError} when required index or embedding settings are missing or the metric is invalid.
+   * @throws {@link Errors.PineconeArgumentError} when required index or embedding settings are missing, the metric is
+   *   invalid, or `readCapacity` sets neither `mode` nor `dedicated`, or its deprecated flat `nodeType`/`manual` form is
+   *   incomplete or invalid.
    * @throws {@link Errors.PineconeConflictError} when an index with this name already exists.
    * @throws {@link Errors.PineconeTimeoutError} when the readiness timeout expires.
    *
@@ -186,7 +194,9 @@ export class Indexes {
    *
    * @param options - The index name, cloud, region, and embedding configuration. Use `fieldMap` to select your text field.
    * @returns The index configuration and status, or `undefined` if `suppressConflicts` ignores an existing index.
-   * @throws {@link Errors.PineconeArgumentError} when required index or embedding settings are missing or the metric is invalid.
+   * @throws {@link Errors.PineconeArgumentError} when required index or embedding settings are missing, the metric is
+   *   invalid, or `readCapacity` sets neither `mode` nor `dedicated`, or its deprecated flat `nodeType`/`manual` form is
+   *   incomplete or invalid.
    * @throws {@link Errors.PineconeConflictError} when the name exists and `suppressConflicts` is false.
    * @throws {@link Errors.PineconeTimeoutError} when the readiness timeout expires.
    *
@@ -279,16 +289,21 @@ export class Indexes {
    *
    * Omitted fields remain unchanged.
    *
-   * For Dedicated read capacity, a `manual` block that holds only `shards`
-   * changes the shard count and keeps the index's current scaling mode, with
-   * or without `scaling: 'Manual'`. A `manual` block without `scaling` is sent
-   * as Manual scaling. To switch an index to Manual scaling, give
-   * `manual.replicas`.
+   * For Dedicated read capacity, set `readCapacity.dedicated.shards` to change
+   * the shard count; the index keeps its scaling mode. To switch an index to
+   * Manual scaling, give `manual.replicas`.
+   *
+   * The deprecated `manual.shards` still works: a `manual` block that holds
+   * only `shards` is sent as `dedicated.shards`, with or without
+   * `scaling: 'Manual'`. A `manual` block with `replicas` and no `scaling` is
+   * sent as Manual scaling.
    *
    * @param name - The index name, such as `product-catalog`.
    * @param options - The settings to change; provide at least one field.
    * @returns The updated index configuration and status.
-   * @throws {@link Errors.PineconeArgumentError} when the name is empty or no configuration field is provided.
+   * @throws {@link Errors.PineconeArgumentError} when the name is empty, no configuration field is provided, or
+   *   `readCapacity` sets neither `mode` nor `dedicated`, or its deprecated flat `nodeType`/`manual` form is
+   *   incomplete or invalid.
    *
    * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
    *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the index uses features this
@@ -306,9 +321,18 @@ export class Indexes {
    * ```
    *
    * @example
-   * Switch dedicated read capacity to replica autoscaling. Your organization
-   * must be enabled for it; otherwise the call fails with a `403`
-   * ({@link Errors.PineconeBadRequestError}).
+   * Change the shard count of a Dedicated index.
+   * ```typescript
+   * import { Pinecone } from '@pinecone-database/pinecone';
+   *
+   * const pc = new Pinecone();
+   * await pc.indexes.configure('product-catalog', {
+   *   readCapacity: { mode: 'Dedicated', dedicated: { shards: 3 } },
+   * });
+   * ```
+   *
+   * @example
+   * Switch dedicated read capacity to replica autoscaling.
    * ```typescript
    * import { Pinecone } from '@pinecone-database/pinecone';
    *

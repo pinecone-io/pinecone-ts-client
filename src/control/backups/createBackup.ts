@@ -27,7 +27,7 @@ export type CreateBackupResourceOptions = Omit<
 /**
  * Creates a backup of an index.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function createBackup(
   api: ManageIndexesApi,

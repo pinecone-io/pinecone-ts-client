@@ -8,7 +8,7 @@ import type { BackupScheduleFrequency } from '../types';
 /**
  * Options for creating a backup schedule on an index.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface CreateBackupScheduleOptions {
   /**
@@ -28,7 +28,7 @@ export interface CreateBackupScheduleOptions {
  * @param api - The manage-indexes API client.
  * @param indexName - Name of the index to attach the schedule to.
  * @param options - Schedule name, cadence, and retention.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function createBackupSchedule(
   api: ManageIndexesApi,

@@ -13,7 +13,7 @@ import type { BackupScheduleFrequency } from '../types';
  * `nextScheduledRun` is `null` while the schedule is disabled; re-enabling it
  * recomputes the next run from the moment of the update.
  *
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export interface BackupScheduleModel extends Omit<
   BackupScheduleResponse,
@@ -28,7 +28,7 @@ export interface BackupScheduleModel extends Omit<
  *
  * @param api - The manage-indexes API client.
  * @param scheduleId - The ID of the schedule to describe.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export async function describeBackupSchedule(
   api: ManageIndexesApi,

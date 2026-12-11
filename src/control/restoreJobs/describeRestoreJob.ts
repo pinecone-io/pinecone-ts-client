@@ -13,7 +13,7 @@ export type { RestoreJobModel } from '../../pinecone-generated-ts-fetch/db_contr
  *
  * @param api - The manage-indexes API client.
  * @param jobId - The ID of the restore job to describe.
- * @see [Backups](https://docs.pinecone.io/guides/indexes/backups)
+ * @see [Backups](https://docs.pinecone.io/guides/indexes/backups-overview)
  */
 export const describeRestoreJob = async (
   api: ManageIndexesApi,

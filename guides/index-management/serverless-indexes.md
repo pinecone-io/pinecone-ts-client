@@ -199,7 +199,7 @@ An index with dedicated read capacity cannot move back to on-demand capacity thr
 
 ### Autoscale replicas
 
-With `scaling: 'Auto'`, Pinecone moves the number of replicas per shard between `minReplicas` and `maxReplicas` as load changes. Your organization must be enabled for replica autoscaling; otherwise create and configure requests that send `scaling: 'Auto'` fail with a `403`, raised as `PineconeBadRequestError`.
+With `scaling: 'Auto'`, Pinecone moves the number of replicas per shard between `minReplicas` and `maxReplicas` as load changes.
 
 ```typescript
 await pc.indexes.create({

@@ -174,7 +174,8 @@ export class Backups {
    *   `deployment` to restore a serverless backup into another region of the same cloud.
    * @returns The `restoreJobId` for tracking progress and `indexId` of the new index.
    * @throws {@link Errors.PineconeArgumentError} when the backup ID or new index name is empty, or when
-   *   `deployment.deploymentType` is not `managed` or `byoc`.
+   *   `readCapacity` sets neither `mode` nor `dedicated`, or its deprecated flat `nodeType`/`manual` form is
+   *   incomplete or invalid.
    *
    * @throws {@link Errors.PineconeFailedPreconditionError} (412, reason
    *   `RESOURCE_INCOMPATIBLE_WITH_API_VERSION`) when the backup uses features this

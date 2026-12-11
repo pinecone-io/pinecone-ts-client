@@ -7,7 +7,7 @@ import { handleApiError } from '../../errors/handling';
 /**
  * Options for creating a collection from a pod-based index.
  *
- * @see [Collections](https://docs.pinecone.io/guides/indexes/collections/understanding-collections)
+ * @see [Collections](https://docs.pinecone.io/guides/legacy/pod-based-indexes/understanding-collections)
  */
 export interface CreateCollectionOptions {
   /** The collection name, such as `catalog-snapshot`. Must be unique within the project. */
@@ -24,7 +24,7 @@ export interface CreateCollectionOptions {
  *
  * @param api - The manage-indexes API client.
  * @param options - Collection name and source index name.
- * @see [Collections](https://docs.pinecone.io/guides/indexes/collections/understanding-collections)
+ * @see [Collections](https://docs.pinecone.io/guides/legacy/pod-based-indexes/understanding-collections)
  */
 export async function createCollection(
   api: ManageIndexesApi,

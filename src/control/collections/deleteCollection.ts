@@ -6,7 +6,7 @@ import { handleApiError } from '../../errors/handling';
 /**
  * Deletes an existing collection.
  *
- * @see [Collections](https://docs.pinecone.io/guides/indexes/collections)
+ * @see [Collections](https://docs.pinecone.io/guides/legacy/pod-based-indexes/understanding-collections)
  */
 export async function deleteCollection(
   api: ManageIndexesApi,

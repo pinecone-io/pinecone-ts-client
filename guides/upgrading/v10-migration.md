@@ -109,11 +109,7 @@ await pc.indexes.configure('dedicated-index', {
 });
 ```
 
-Replica autoscaling is in private preview, available on request: ask
-[Pinecone support](https://docs.pinecone.io/troubleshooting/contact-support) to enable it for
-your organization. For other organizations, a request with `scaling: 'Auto'` raises
-`PineconeBadRequestError`. See
-[Autoscale replicas](../index-management/serverless-indexes.md#autoscale-replicas) in the
+See [Autoscale replicas](../index-management/serverless-indexes.md#autoscale-replicas) in the
 serverless indexes guide.
 
 Also new in v10:

@@ -1,6 +1,6 @@
 # v2 Migration Guide
 
-**Warning:** This migration guide is specific to migrating from the `v1.x` to `v2.x`. The code examples in this guide demonstrate moving from `v1.x` to `v2.x`. For details on migrating from `v0.x` please see the [v1-migration guide](https://github.com/pinecone-io/pinecone-ts-client/blob/main/v1-migration.md).
+**Warning:** This migration guide is specific to migrating from the `v1.x` to `v2.x`. The code examples in this guide demonstrate moving from `v1.x` to `v2.x`. For details on migrating from `v0.x` please see the [v1-migration guide](./v1-migration.md).
 
 ## Changes overview
 
