@@ -3,7 +3,11 @@ import {
   OperationModel,
 } from '../../pinecone-generated-ts-fetch/assistant_data';
 import { AsstDataOperationsProvider } from './asstDataOperationsProvider';
-import { PineconeArgumentError } from '../../errors';
+import {
+  handleApiError,
+  PineconeArgumentError,
+  PineconeNotFoundError,
+} from '../../errors';
 
 /**
  * Deletes a file uploaded to an Assistant by ID.
@@ -38,10 +42,25 @@ export const deleteFile = (
       );
     }
     const api = await apiProvider.provideData();
-    return await api.deleteFile({
+    const response = await api.deleteFileRaw({
       assistantName: assistantName,
       assistantFileId: fileId,
       xPineconeApiVersion: X_PINECONE_API_VERSION,
     });
+    // A file that's already gone can return 204 with no operation to decode.
+    if (response.raw.status === 204) {
+      throw new PineconeNotFoundError({
+        status: response.raw.status,
+        message: `File '${fileId}' does not exist in assistant '${assistantName}'.`,
+      });
+    }
+    try {
+      return await response.value();
+    } catch (e) {
+      const url =
+        response.raw.url ||
+        `${await apiProvider.provideHostUrl()}/files/${encodeURIComponent(assistantName)}/${encodeURIComponent(fileId)}`;
+      throw await handleApiError(e, undefined, url);
+    }
   };
 };
