@@ -36,7 +36,7 @@ while (op.status === 'Processing') {
 
 ### `deleteFile` signature and return type changed
 
-`deleteFile` previously accepted `{ fileId: string }` and returned `void`. It now accepts a bare `fileId: string` and returns an `OperationModel`.
+`deleteFile` previously accepted `{ fileId: string }` and returned `void`. It now accepts a bare `fileId: string` and returns an `OperationModel` for pending deletions or `undefined` for immediate deletions.
 
 **Before: ≤ 7.x**
 
@@ -49,11 +49,10 @@ await assistant.deleteFile({ fileId: 'abc123' });
 
 ```typescript
 const operation = await assistant.deleteFile('abc123');
-// Returns an OperationModel — deletion is asynchronous
-console.log(operation.status); // 'Processing' | 'Completed' | 'Failed'
-
-// Optionally poll to confirm completion
-const completed = await assistant.describeOperation(operation.id);
+if (operation) {
+  const current = await assistant.describeOperation(operation.id);
+  console.log(current.status);
+}
 ```
 
 ## New assistant APIs
