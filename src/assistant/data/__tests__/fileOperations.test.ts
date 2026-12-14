@@ -198,11 +198,10 @@ describe('deleteFile', () => {
     });
   });
 
-  test('returns OperationModel on success', async () => {
+  test('returns the operation on a 202 response', async () => {
     const deleteFileFn = deleteFile('test-assistant', asstOperationsProvider);
     const result = await deleteFileFn('file-id-1');
-    expect(result.id).toBeDefined();
-    expect(result.status).toBeDefined();
+    expect(result).toMatchObject({ id: 'op-delete-id', status: 'Processing' });
   });
 });
 
