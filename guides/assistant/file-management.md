@@ -190,9 +190,7 @@ console.log(fileInfo);
 
 ## Delete a file
 
-Delete a file from an Assistant by ID. Deletion is asynchronous — the returned `OperationModel` tracks the operation.
-
-If the file is already gone and the service returns HTTP 204, `deleteFile` throws `Errors.PineconeNotFoundError` with `status` set to `204`.
+Delete a file from an Assistant by ID. For a pending deletion, `deleteFile` returns an `OperationModel` you can poll. If deletion completes immediately (HTTP 204), it returns `undefined` and there is no operation to poll.
 
 > **Warning:** Deleting files is a PERMANENT operation. Deleted files cannot be recovered.
 
@@ -205,7 +203,9 @@ const assistant = pc.assistant({ name: 'my-assistant' });
 const operation = await assistant.deleteFile(
   '1a56ddd0-c6d8-4295-80c0-9bfd6f5cb87b',
 );
-console.log(operation.status); // 'Processing'
+if (operation) {
+  console.log(operation.status);
+}
 ```
 
 ## Complete file management workflow
