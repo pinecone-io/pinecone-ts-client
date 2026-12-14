@@ -178,13 +178,28 @@ describe('a connection dropped while reading a success body', () => {
   });
 });
 
-test('assistant.deleteFile reports a missing file on a 204 response', async () => {
+test('assistant.deleteFile resolves without an operation on 204', async () => {
   const { assistant, fetchApi } = clients('');
   fetchApi.mockResolvedValueOnce(new Response(null, { status: 204 }));
 
+  await expect(assistant.deleteFile('f')).resolves.toBeUndefined();
+});
+
+test('assistant.deleteFile still reports a missing file on 404', async () => {
+  const { assistant, fetchApi } = clients('');
+  fetchApi.mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({ error: { code: 'NOT_FOUND', message: 'gone' } }),
+      {
+        status: 404,
+        headers: json,
+      },
+    ),
+  );
+
   const error = await assistant.deleteFile('f').catch((e: unknown) => e);
   expect(error).toBeInstanceOf(Errors.PineconeNotFoundError);
-  expect(error).toHaveProperty('status', 204);
+  expect(error).toHaveProperty('status', 404);
 });
 
 test('an HTTP error keeps its mapped class through the wrapper', async () => {
