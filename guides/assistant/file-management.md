@@ -192,6 +192,8 @@ console.log(fileInfo);
 
 Delete a file from an Assistant by ID. Deletion is asynchronous — the returned `OperationModel` tracks the operation.
 
+If the file is already gone and the service returns HTTP 204, `deleteFile` throws `Errors.PineconeNotFoundError` with `status` set to `204`.
+
 > **Warning:** Deleting files is a PERMANENT operation. Deleted files cannot be recovered.
 
 ```typescript
