@@ -421,6 +421,7 @@ export class Assistant {
    * @param fileId - The ID of the file to delete.
    * @returns An operation to track deletion with {@link Assistant.describeOperation}.
    * @throws {@link Errors.PineconeArgumentError} if `fileId` is empty.
+   * @throws {@link Errors.PineconeNotFoundError} if the file is already gone.
    *
    * @example
    * ```typescript
