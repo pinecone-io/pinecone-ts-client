@@ -100,6 +100,7 @@ const calls: Array<[string, (c: Clients) => Promise<unknown>]> = [
   ],
   ['assistant.listFiles', ({ assistant }) => assistant.listFiles()],
   ['assistant.describeFile', ({ assistant }) => assistant.describeFile('f')],
+  ['assistant.deleteFile', ({ assistant }) => assistant.deleteFile('f')],
   [
     'assistant.describeOperation',
     ({ assistant }) => assistant.describeOperation('o'),
@@ -175,6 +176,15 @@ describe('a connection dropped while reading a success body', () => {
     const error = await call(clients(dropped)).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Errors.PineconeConnectionError);
   });
+});
+
+test('assistant.deleteFile reports a missing file on a 204 response', async () => {
+  const { assistant, fetchApi } = clients('');
+  fetchApi.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+  const error = await assistant.deleteFile('f').catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(Errors.PineconeNotFoundError);
+  expect(error).toHaveProperty('status', 204);
 });
 
 test('an HTTP error keeps its mapped class through the wrapper', async () => {
