@@ -3,11 +3,7 @@ import {
   OperationModel,
 } from '../../pinecone-generated-ts-fetch/assistant_data';
 import { AsstDataOperationsProvider } from './asstDataOperationsProvider';
-import {
-  handleApiError,
-  PineconeArgumentError,
-  PineconeNotFoundError,
-} from '../../errors';
+import { handleApiError, PineconeArgumentError } from '../../errors';
 
 /**
  * Deletes a file uploaded to an Assistant by ID.
@@ -25,8 +21,8 @@ import {
  *  }
  * ```
  *
- * This is an asynchronous operation; the returned {@link OperationModel} can be
- * polled for completion via the assistant's `describeOperation` method.
+ * Returns an {@link OperationModel} for a pending deletion or `undefined`
+ * if the file was deleted immediately.
  *
  * @param assistantName - The name of the Assistant to delete the file from.
  * @param api - The Pinecone API object.
@@ -35,7 +31,7 @@ export const deleteFile = (
   assistantName: string,
   apiProvider: AsstDataOperationsProvider,
 ) => {
-  return async (fileId: string): Promise<OperationModel> => {
+  return async (fileId: string): Promise<OperationModel | undefined> => {
     if (!fileId) {
       throw new PineconeArgumentError(
         'You must pass the fileId of a file to delete.',
@@ -47,12 +43,9 @@ export const deleteFile = (
       assistantFileId: fileId,
       xPineconeApiVersion: X_PINECONE_API_VERSION,
     });
-    // A file that's already gone can return 204 with no operation to decode.
+    // An immediate deletion has no operation to decode or poll.
     if (response.raw.status === 204) {
-      throw new PineconeNotFoundError({
-        status: response.raw.status,
-        message: `File '${fileId}' does not exist in assistant '${assistantName}'.`,
-      });
+      return undefined;
     }
     try {
       return await response.value();
