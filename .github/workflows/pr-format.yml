@@ -17,13 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # The runner's preinstalled Node is enough: the checker has no
-      # dependencies, so this job skips setup-node and npm ci.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Self-test the checker
-        run: node --test scripts/__tests__/check-pr-format.test.mjs
-      # Read the event as data. Long PR descriptions can exceed shell env limits.
-      - name: Check PR title and description
-        run: node scripts/check-pr-format.mjs
+      # Pinned by full SHA, like the Vale package in .vale/*.ini.
+      - uses: pinecone-io/sdk-styleguide/actions/pr-format@fbd5a33de4598e60f958698a3b700fb20bdf732f
+        with:
+          templates: |
+            .github/pull_request_template.md
+            .github/no-mistakes-pr-template.md
+          server-internals-pattern: '\bpinecone-db\b|(?<![\w.-])(?:pc|svc)-[a-z0-9]+(?:-[a-z0-9]+)*/[\w./:-]*|(?<![\w.-])svc-[a-z0-9]+(?:-[a-z0-9]+)*'
