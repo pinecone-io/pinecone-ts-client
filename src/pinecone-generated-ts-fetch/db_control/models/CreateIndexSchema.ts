@@ -21,9 +21,9 @@ import {
 } from './CreateIndexSchemaField';
 
 /**
- * The fields the index searches over: dense vectors, sparse vectors, and string fields searched by full-text search or by embeddings Pinecone derives from their text.
+ * The fields the index searches over: dense vectors, sparse vectors, string fields searched by full-text search or by embeddings Pinecone derives from their text, and a media field whose text and files Pinecone embeds.
  * 
- * An index has one dense vector slot and one sparse vector slot: at most one field can be a `dense_vector` field or declare `embed`, and at most one can be a `sparse_vector` field or declare `sparse_embed`. Metadata isn't declared in the schema; it's indexed automatically from the documents you upsert.
+ * An index has one dense vector slot and one sparse vector slot: at most one field can be a `dense_vector` field, a `media` field, or a field that declares `embed`, and at most one can be a `sparse_vector` field or declare `sparse_embed`. Metadata isn't declared in the schema; it's indexed automatically from the documents you upsert.
  * @export
  * @interface CreateIndexSchema
  */

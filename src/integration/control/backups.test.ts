@@ -231,14 +231,25 @@ describe('backup and restore lifecycle', () => {
         () => {},
       );
       // The service rejects a backup delete (HTTP 500) while any restore from
-      // it is still Pending, which can outlast the target index deletion.
+      // it is still Pending, which can outlast the target index deletion. Once
+      // the target index is deleted the job 404s, but it stays Pending until
+      // the importer notices and cancels it, so the backup delete below has to
+      // keep retrying for as long as this wait would have.
       await assertWithRetries(
-        () => pc.restoreJobs.describe(restore.restoreJobId),
-        (job: RestoreJobModel) => expect(job.status).not.toBe('Pending'),
+        async () => {
+          try {
+            return await pc.restoreJobs.describe(restore.restoreJobId);
+          } catch (error) {
+            if (error instanceof PineconeNotFoundError) return undefined;
+            throw error;
+          }
+        },
+        (job: RestoreJobModel | undefined) =>
+          expect(job?.status).not.toBe('Pending'),
         600_000,
         5000,
       );
-      await retryDelete(() => pc.backups.delete(id), `backup '${id}'`);
+      await retryDelete(() => pc.backups.delete(id), `backup '${id}'`, 600_000);
       await assertWithRetries(
         async () => {
           await expect(pc.backups.describe(id)).rejects.toBeInstanceOf(

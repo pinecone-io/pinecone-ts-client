@@ -14,7 +14,7 @@
 
 import { exists, mapValues } from '../runtime';
 /**
- * Cursor envelope for the next page. `null` on the final page of results.
+ * Cursor envelope for the next page. `null` (or absent) on the final page of results.
  * @export
  * @interface CostUsageExportListPagination
  */

@@ -13,8 +13,15 @@
  */
 
 import { exists, mapValues } from '../runtime';
+import type { DocumentSearchClauseScore } from './DocumentSearchClauseScore';
+import {
+    DocumentSearchClauseScoreFromJSON,
+    DocumentSearchClauseScoreFromJSONTyped,
+    DocumentSearchClauseScoreToJSON,
+} from './DocumentSearchClauseScore';
+
 /**
- * A document match returned from a search operation, including the document ID, similarity score, and selected fields.
+ * A document match returned from a search operation, including the document ID, similarity score, and selected fields. A `media` field's value is returned as described in `MediaValue`.
  * @export
  * @interface DocumentSearchMatch
  */
@@ -32,6 +39,14 @@ export interface DocumentSearchMatch {
      * @memberof DocumentSearchMatch
      */
     _score: number | null;
+    /**
+     * The match's rank and score in each `score_by` clause, one entry per clause, in `score_by` order. An entry is `null` when that clause did not rank the match within its fusion window.
+     * 
+     * Present only in a search with `fusion.include_scores` set to `true`.
+     * @type {Array<DocumentSearchClauseScore>}
+     * @memberof DocumentSearchMatch
+     */
+    _clauses?: Array<DocumentSearchClauseScore>;
 }
 
 /**
@@ -58,6 +73,7 @@ export function DocumentSearchMatchFromJSONTyped(json: any, ignoreDiscriminator:
             ...json,
         '_id': json['_id'],
         '_score': json['_score'],
+        ...(exists(json, '_clauses') ? { '_clauses': ((json['_clauses'] as Array<any>).map(DocumentSearchClauseScoreFromJSON)) } : {}),
     };
 }
 
@@ -73,6 +89,7 @@ export function DocumentSearchMatchToJSON(value?: DocumentSearchMatch | null): a
             ...value,
         '_id': value._id,
         '_score': value._score,
+        '_clauses': value._clauses === undefined ? undefined : ((value._clauses as Array<any>).map(DocumentSearchClauseScoreToJSON)),
     };
 }
 

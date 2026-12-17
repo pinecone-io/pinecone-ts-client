@@ -167,6 +167,20 @@ fix_remove_fields_field() {
 		"$file"
 }
 
+# `_clauses` shares the match object with the user's own document fields, so the
+# generator's `clauses` would overwrite a document field of that name.
+fix_clauses_field() {
+	local file=$1
+	sedi \
+		-e 's/\([^a-zA-Z0-9_]\)clauses\([?]*\):/\1_clauses\2:/g' \
+		-e 's/^clauses\([?]*\):/_clauses\1:/' \
+		-e "s/'clauses'/'_clauses'/g" \
+		-e 's/"clauses"/"_clauses"/g' \
+		-e 's/\.clauses\([^a-zA-Z0-9_]\)/\._clauses\1/g' \
+		-e 's/\.clauses$/\._clauses/' \
+		"$file"
+}
+
 # Models are skipped when absent so that regenerating older spec versions
 # (which predate the document operations) does not fail under `set -e`.
 clean_oas_underscore_manipulation() {
@@ -185,6 +199,11 @@ clean_oas_underscore_manipulation() {
 
 	if [ -f "${models_dir}/UpdateDocumentRecord.ts" ]; then
 		fix_remove_fields_field "${models_dir}/UpdateDocumentRecord.ts"
+	fi
+
+	# Not DocumentSearchFusion.ts: the spec's `fusion.clauses` has no underscore.
+	if [ -f "${models_dir}/DocumentSearchMatch.ts" ]; then
+		fix_clauses_field "${models_dir}/DocumentSearchMatch.ts"
 	fi
 }
 
@@ -357,11 +376,11 @@ TYPESCRIPT
 # so an absent wire field must leave the key out entirely.
 fix_absent_optional_keys() {
 	local model file
-	for model in db_control/models/IndexSchemaField db_control/models/IndexDeployment inference/models/Embedding; do
+	for model in db_control/models/IndexSchemaField db_control/models/IndexDeployment inference/models/Embedding db_data/models/DocumentSearchMatch; do
 		file="${destination}/${model}.ts"
 		[ -f "$file" ] || continue
 		sedi \
-			-e "s/^\( *\)'\([A-Za-z]*\)': !exists(json, '\([a-z_]*\)') ? undefined : \(.*\),\$/\1...(exists(json, '\3') ? { '\2': \4 } : {}),/" \
+			-e "s/^\( *\)'\([A-Za-z_]*\)': !exists(json, '\([a-z_]*\)') ? undefined : \(.*\),\$/\1...(exists(json, '\3') ? { '\2': \4 } : {}),/" \
 			"$file"
 	done
 }

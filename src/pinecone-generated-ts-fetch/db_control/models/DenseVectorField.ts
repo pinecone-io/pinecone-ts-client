@@ -54,7 +54,8 @@ export interface DenseVectorField {
 export const DenseVectorFieldTypeEnum = {
     DenseVector: 'dense_vector',
     SparseVector: 'sparse_vector',
-    String: 'string'
+    String: 'string',
+    Media: 'media'
 } as const;
 export type DenseVectorFieldTypeEnum = typeof DenseVectorFieldTypeEnum[keyof typeof DenseVectorFieldTypeEnum];
 

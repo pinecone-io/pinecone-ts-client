@@ -14,7 +14,7 @@
 
 import { exists, mapValues } from '../runtime';
 /**
- * A fetched document containing its ID and field values.
+ * A fetched document containing its ID and field values. A `media` field's value is returned as described in `MediaValue`.
  * @export
  * @interface FetchedDocumentRecord
  */

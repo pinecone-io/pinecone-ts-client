@@ -14,7 +14,7 @@
 
 import { exists, mapValues } from '../runtime';
 /**
- * Fusion options for one `score_by` clause, named by its `alias`.
+ * Fusion options for one `score_by` clause, named by its `alias`. Unknown properties are rejected with `400`. For `weight` and `window`, `null` is treated as omission.
  * @export
  * @interface DocumentSearchFusionClause
  */

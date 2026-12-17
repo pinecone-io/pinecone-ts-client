@@ -32,11 +32,23 @@ export interface DocumentSearchUsage {
      */
     egressBytes?: number;
     /**
-     * The number of tokens Pinecone embedded for the query text of an `embed` or `sparse_embed` scoring method. Present only when the search embedded query text.
+     * The number of tokens Pinecone embedded for the query text of an `embed` or `sparse_embed` scoring method. Present when the search embedded query text, and on every search of an index with a `media` field, where it is `0` when the search embedded no text.
      * @type {number}
      * @memberof DocumentSearchUsage
      */
     embedTotalTokens?: number;
+    /**
+     * The files the model embedded for the query, as a count per unit, such as `images`. Each model reports its own units, and more may be added: ignore units you don't recognize. Empty when the query held no file. Present only on an index with a `media` field.
+     * @type {{ [key: string]: number; }}
+     * @memberof DocumentSearchUsage
+     */
+    embedMedia?: { [key: string]: number; };
+    /**
+     * The bytes of the query's files sent to the embedding model, as decoded from base64. `0` when the query held no file. Present only on an index with a `media` field.
+     * @type {number}
+     * @memberof DocumentSearchUsage
+     */
+    modelTransferBytes?: number;
 }
 
 /**
@@ -62,6 +74,8 @@ export function DocumentSearchUsageFromJSONTyped(json: any, ignoreDiscriminator:
         'readUnits': json['read_units'],
         'egressBytes': !exists(json, 'egress_bytes') ? undefined : json['egress_bytes'],
         'embedTotalTokens': !exists(json, 'embed_total_tokens') ? undefined : json['embed_total_tokens'],
+        'embedMedia': !exists(json, 'embed_media') ? undefined : json['embed_media'],
+        'modelTransferBytes': !exists(json, 'model_transfer_bytes') ? undefined : json['model_transfer_bytes'],
     };
 }
 
@@ -77,6 +91,8 @@ export function DocumentSearchUsageToJSON(value?: DocumentSearchUsage | null): a
         'read_units': value.readUnits,
         'egress_bytes': value.egressBytes,
         'embed_total_tokens': value.embedTotalTokens,
+        'embed_media': value.embedMedia,
+        'model_transfer_bytes': value.modelTransferBytes,
     };
 }
 

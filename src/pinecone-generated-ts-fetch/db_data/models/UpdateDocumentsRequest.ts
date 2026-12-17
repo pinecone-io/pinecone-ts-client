@@ -27,9 +27,9 @@ import {
  */
 export interface UpdateDocumentsRequest {
     /**
-     * The list of partial document updates to apply. At most 1000 updates, or 96 on an index whose schema declares `embed` or `sparse_embed`. Mutually exclusive with `filter`, and with a non-empty `set_fields` or `remove_fields`.
+     * The list of partial document updates to apply. At most 1000 updates, 96 when the request embeds text into a field that declares `embed` or `sparse_embed`, and one when the request sets a `media` field. Mutually exclusive with `filter`, and with a non-empty `set_fields` or `remove_fields`.
      * 
-     * `maxItems` states the general limit. A client that batches updates must size batches at 96 when any field of the index schema declares `embed` or `sparse_embed`.
+     * `maxItems` states the general limit; the server enforces the lower ones.
      * @type {Array<UpdateDocumentRecord>}
      * @memberof UpdateDocumentsRequest
      */

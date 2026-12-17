@@ -49,7 +49,7 @@ export interface ReadCapacityDedicatedConfig {
     /**
      * The scaling strategy to use. Available options:
      * - `Manual`: you set the number of replicas per shard in `manual`.
-     * - `Auto`: Pinecone moves the number of replicas per shard between the bounds in `auto`. Your organization must be enabled for replica autoscaling; otherwise the request returns `403`.
+     * - `Auto`: Pinecone moves the number of replicas per shard between the bounds in `auto`.
      * 
      * Send `manual` with `Manual`, or `auto` with `Auto`. A missing block, or a block that does not match `scaling`, is rejected.
      * @type {string}

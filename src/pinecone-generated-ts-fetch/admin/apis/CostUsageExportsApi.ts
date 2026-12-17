@@ -54,7 +54,7 @@ export interface ListCostUsageExportsRequest {
 export class CostUsageExportsApi extends runtime.BaseAPI {
 
     /**
-     * Start an asynchronous export of an organization\'s cost usage data. Only one export can run at a time and only a limited number of exports can be triggered per hour. The generated file is kept for two days. 
+     * Start an asynchronous export of an organization\'s cost usage data. Only one export can run at a time and only a limited number of exports can be triggered per hour. The generated file is kept for two days.  To see what the exported files look like, download the [sample CSV](https://docs.pinecone.io/admin/billing/cost-usage-export-sample.csv). For a walkthrough, see [Download a usage report](https://docs.pinecone.io/admin/billing/download-usage-report). 
      * Create a cost usage export
      */
     async createCostUsageExportRaw(requestParameters: CreateCostUsageExportOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CostUsageExport>> {
@@ -92,7 +92,7 @@ export class CostUsageExportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Start an asynchronous export of an organization\'s cost usage data. Only one export can run at a time and only a limited number of exports can be triggered per hour. The generated file is kept for two days. 
+     * Start an asynchronous export of an organization\'s cost usage data. Only one export can run at a time and only a limited number of exports can be triggered per hour. The generated file is kept for two days.  To see what the exported files look like, download the [sample CSV](https://docs.pinecone.io/admin/billing/cost-usage-export-sample.csv). For a walkthrough, see [Download a usage report](https://docs.pinecone.io/admin/billing/download-usage-report). 
      * Create a cost usage export
      */
     async createCostUsageExport(requestParameters: CreateCostUsageExportOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CostUsageExport> {

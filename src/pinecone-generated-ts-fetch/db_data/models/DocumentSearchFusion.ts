@@ -25,7 +25,9 @@ import {
  * 
  * `fusion` needs at least 2 `score_by` clauses and, unless Pinecone Support has raised the limit for the index, at most 3; other counts are rejected with `400`.
  * 
- * Where rank fusion is not enabled, a search that sets `fusion` fails with `412`.
+ * Unknown properties are rejected with `400`. For optional properties (`rank_constant`, `window`, and `clauses`), `null` is treated as omission.
+ * 
+ * A valid fused search returns `412` where rank fusion is disabled. Request validation can return `400` before the availability check. When retrying with several `text` or `query_string` clauses, remove `fusion` and all clause aliases.
  * @export
  * @interface DocumentSearchFusion
  */
@@ -33,7 +35,7 @@ export interface DocumentSearchFusion {
     /**
      * The fusion method.
      * 
-     * Possible values: `rrf` (reciprocal rank fusion).
+     * Possible values: `rrf` (reciprocal rank fusion). An unrecognized value is rejected with `400`.
      * @type {string}
      * @memberof DocumentSearchFusion
      */
@@ -45,7 +47,7 @@ export interface DocumentSearchFusion {
      */
     rankConstant?: number;
     /**
-     * How many top-ranked documents each clause contributes to fusion. It must be at least `top_k` and at most 10,000; otherwise the search is rejected with `400`. When neither `window` nor a per-clause `window` is set, Pinecone chooses a window for every clause: at least 100, at most 1,000, and never less than `top_k`.
+     * How many top-ranked documents each clause contributes to fusion. It must be at least `top_k` and at most 10,000; otherwise the search is rejected with `400`. When neither `window` nor a per-clause `window` is set, Pinecone clamps the default window to the range 100–1,000, then raises it to `top_k` if needed. For example, with `top_k: 1500`, the default window is 1,500 for every clause.
      * 
      * Setting `window` together with a `window` in `fusion.clauses` is rejected with `400`.
      * @type {number}
@@ -60,6 +62,12 @@ export interface DocumentSearchFusion {
      * @memberof DocumentSearchFusion
      */
     clauses?: { [key: string]: DocumentSearchFusionClause; };
+    /**
+     * Whether each match also returns `_clauses`, its rank and score in every `score_by` clause. Use it to see how each clause contributed to a match's fused `_score`. Defaults to `false`.
+     * @type {boolean}
+     * @memberof DocumentSearchFusion
+     */
+    includeScores?: boolean;
 }
 
 /**
@@ -86,6 +94,7 @@ export function DocumentSearchFusionFromJSONTyped(json: any, ignoreDiscriminator
         'rankConstant': !exists(json, 'rank_constant') ? undefined : json['rank_constant'],
         'window': !exists(json, 'window') ? undefined : json['window'],
         'clauses': !exists(json, 'clauses') ? undefined : (mapValues(json['clauses'], DocumentSearchFusionClauseFromJSON)),
+        'includeScores': !exists(json, 'include_scores') ? undefined : json['include_scores'],
     };
 }
 
@@ -102,6 +111,7 @@ export function DocumentSearchFusionToJSON(value?: DocumentSearchFusion | null):
         'rank_constant': value.rankConstant,
         'window': value.window,
         'clauses': value.clauses === undefined ? undefined : (mapValues(value.clauses, DocumentSearchFusionClauseToJSON)),
+        'include_scores': value.includeScores,
     };
 }
 

@@ -26,7 +26,7 @@ export interface ScalingConfigAuto {
      */
     minReplicas: number;
     /**
-     * The maximum number of replicas per shard. Autoscaling never scales above this value. Must be at least `min_replicas`.
+     * The maximum number of replicas per shard. Autoscaling never scales above this value. Must be greater than `min_replicas`; for a fixed replica count, use `Manual` scaling.
      * @type {number}
      * @memberof ScalingConfigAuto
      */

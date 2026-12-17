@@ -14,13 +14,13 @@
 
 import { exists, mapValues } from '../runtime';
 /**
- * The dense embedding configuration of a `string` field, as resolved when the index was created: the values set in the create request, with every omitted one filled from the model's defaults. Present when the field was created with `embed`.
+ * The dense embedding configuration of a `string` or `media` field, as resolved when the index was created: the values set in the create request, with every omitted one filled from the model's defaults. Present on a `string` field created with `embed`, and on every `media` field.
  * @export
  * @interface ResponseEmbedConfig
  */
 export interface ResponseEmbedConfig {
     /**
-     * The hosted dense embedding model that embeds the field's text and the query text of `embed` scoring methods.
+     * The hosted dense embedding model that embeds the field's values and the query of `embed` scoring methods.
      * @type {string}
      * @memberof ResponseEmbedConfig
      */
@@ -46,13 +46,13 @@ export interface ResponseEmbedConfig {
      */
     metric: string;
     /**
-     * The model-specific parameters applied when embedding document text, as resolved at creation: the parameters set in the create request merged with the model's defaults.
+     * The model-specific parameters applied when embedding document values, as resolved at creation: the parameters set in the create request merged with the model's defaults. Includes `raw_input: true` when values are embedded exactly as written.
      * @type {object}
      * @memberof ResponseEmbedConfig
      */
     writeParameters: object;
     /**
-     * The model-specific parameters applied when embedding the query text of `embed` scoring methods, as resolved at creation: the parameters set in the create request merged with the model's defaults.
+     * The model-specific parameters applied when embedding the query of `embed` scoring methods, as resolved at creation: the parameters set in the create request merged with the model's defaults. Includes `raw_input: true` when queries are embedded exactly as written.
      * @type {object}
      * @memberof ResponseEmbedConfig
      */

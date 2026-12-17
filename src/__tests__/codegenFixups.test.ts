@@ -4,6 +4,8 @@ import { join } from 'path';
 import {
   DocumentScoringMethodFromJSON,
   DocumentScoringMethodToJSON,
+  DocumentSearchMatchFromJSON,
+  DocumentSearchMatchToJSON,
   UpdateDocumentsRequestToJSON,
   VectorToJSON,
 } from '../pinecone-generated-ts-fetch/db_data';
@@ -163,6 +165,26 @@ describe('codegen fixups survive regeneration', () => {
 
     expect('type' in field).toBe(false);
     expect(field).toMatchObject({ filterable: true });
+  });
+
+  test('a search match without _clauses gains no key and keeps a document field named clauses', () => {
+    const plain = DocumentSearchMatchFromJSON({ _id: 'a', _score: 0.5 });
+    expect(Object.keys(plain).sort()).toEqual(['_id', '_score']);
+
+    const wire = { _id: 'a', _score: 0.5, clauses: ['termination'] };
+    expect(DocumentSearchMatchFromJSON(wire)).toStrictEqual(wire);
+  });
+
+  test('a search match keeps the wire name _clauses, including null entries', () => {
+    const wire = {
+      _id: 'a',
+      _score: 0.03,
+      _clauses: [{ rank: 1, score: 9.84 }, null],
+      clauses: ['termination'],
+    };
+    const match = DocumentSearchMatchFromJSON(wire);
+    expect(match).toStrictEqual(wire);
+    expect(DocumentSearchMatchToJSON(match)).toStrictEqual(wire);
   });
 
   // Fails if codegen/strip-validation-only-composition.mjs stops applying:

@@ -27,7 +27,7 @@ import {
 } from './DocumentSearchFusion';
 
 /**
- * The request for the `search_documents` operation.
+ * The request for the `search_documents` operation. A `null` value for `fusion` or a scoring clause's `alias` is treated as omission.
  * @export
  * @interface SearchDocumentsRequest
  */

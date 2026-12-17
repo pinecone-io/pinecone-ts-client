@@ -32,6 +32,12 @@ export interface ErrorResponseError {
      * 
      * Possible values:
      * - `RESOURCE_INCOMPATIBLE_WITH_API_VERSION` (`FAILED_PRECONDITION`): the resource uses features this API version can't represent. Retrying with the same API version fails; use a version from `details.minimum_api_version` or `details.preview_api_version`. When neither is set, no public API version can act on the resource yet. `details`: `api_version`, `minimum_api_version`, `preview_api_version`.
+     * - `FIELD_REQUIRED` (`INVALID_ARGUMENT`): a required request field or block is missing or `null`. When several are missing, `details.field_path` names the first and the message names them all. `details`: `field_path`.
+     * - `INVALID_FIELD_TYPE` (`INVALID_ARGUMENT`): a request field holds the wrong JSON type. `details`: `field_path`, `expected_type`, `actual_type`.
+     * - `FIELD_VALUE_OUT_OF_RANGE` (`INVALID_ARGUMENT`): a well-typed request field holds a value outside its allowed range on its own. `details`: `field_path`, `actual_value`, and `minimum`, `maximum` or both.
+     * - `FIELD_VALUES_CONFLICT` (`INVALID_ARGUMENT`): two request fields are each valid on their own but not together, such as `auto.max_replicas` not greater than `auto.min_replicas`, or a `manual` block sent with `scaling: Auto`. `details`: `field_path`, `related_field_path`, `relation`, and `actual_value` and `related_value` where the fields have values.
+     * - `ALLOCATION_QUOTA_EXCEEDED` (`RESOURCE_EXHAUSTED`, HTTP status `403`): the request would take a capacity allocation, such as dedicated read nodes, over its quota. Retrying the same request fails; it succeeds once the request asks for less, other usage is released, or the quota is raised. `details`: `quota`, `limit`, `requested`, `index`.
+     * - `FEATURE_NOT_ENABLED` (`FORBIDDEN`): the organization isn't entitled to a feature the request uses. Retrying the same request fails; send a request that doesn't use the feature, or contact support to enable it. `details`: `feature`.
      * @type {string}
      * @memberof ErrorResponseError
      */
@@ -47,6 +53,20 @@ export interface ErrorResponseError {
      * - `api_version`: the API version of the request.
      * - `minimum_api_version`: the earliest generally available API version that can act on the resource, in the form used by the `X-Pinecone-Api-Version` header. Every later generally available API version can too. Left out when no generally available API version can.
      * - `preview_api_version`: the earliest early-access API version that can act on the resource, in the same form. Left out when no early-access API version can. Set independently of `minimum_api_version`; both may be set.
+     * - `field_path`: the dotted JSON path of the request field the error is about, from the request body's root, such as `read_capacity.dedicated.auto.max_replicas`.
+     * - `expected_type`: the JSON type the field takes: `string`, `integer`, `number`, `boolean`, `array`, `object` or `null`.
+     * - `actual_type`: the JSON type the request sent, named as in `expected_type`.
+     * - `actual_value`: the value the request sent in `field_path`.
+     * - `minimum`: the smallest value the field takes, inclusive.
+     * - `maximum`: the largest value the field takes, inclusive.
+     * - `related_field_path`: the dotted JSON path of the field that `field_path` conflicts with.
+     * - `relation`: how `field_path` must relate to `related_field_path`: `greater_than`, or `excluded_by` when the value of `related_field_path` rules `field_path` out.
+     * - `related_value`: the value of `related_field_path`.
+     * - `quota`: the quota's name: `dedicated_read_nodes_per_index` or `dedicated_read_nodes_per_project`. More may be added.
+     * - `limit`: the quota's limit, in the unit `quota` counts.
+     * - `requested`: the total `quota` would count once the request is applied, in the same unit as `limit`. For a per-project quota it includes the project's other indexes.
+     * - `index`: the name of the index the request creates or changes.
+     * - `feature`: the name of the feature the organization isn't entitled to.
      * @type {object}
      * @memberof ErrorResponseError
      */

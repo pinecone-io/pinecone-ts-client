@@ -16,17 +16,29 @@ import { exists, mapValues } from '../runtime';
 /**
  * Usage information for the `upsert_documents` and `update_documents` operations.
  * 
- * Present only when the request embedded text, that is, when it wrote text to a field whose schema declares `embed` or `sparse_embed`. A request that embedded nothing returns no `usage`.
+ * On an index with a `media` field, present on every response. On other indexes, present only when the request embedded text.
  * @export
  * @interface DocumentWriteUsage
  */
 export interface DocumentWriteUsage {
     /**
-     * The total number of tokens Pinecone embedded for the request, summed over every embedding call it made, dense and sparse, across all fields and models. Documents aren't deduplicated by `_id` within an upsert, so every entry's text is embedded and counted, including entries that repeat an `_id`.
+     * The total number of tokens Pinecone embedded for the request, summed over every embedding call it made, dense and sparse, across all fields and models. Documents aren't deduplicated by `_id` within an upsert, so every entry's text is embedded and counted, including entries that repeat an `_id`. `0` when the request embedded only files.
      * @type {number}
      * @memberof DocumentWriteUsage
      */
     embedTotalTokens: number;
+    /**
+     * The files the model embedded for the request, as a count per unit, such as `images` and `pdf_pages`. Each model reports its own units, and more may be added: ignore units you don't recognize. Empty when the request embedded no file. Present only on an index with a `media` field.
+     * @type {{ [key: string]: number; }}
+     * @memberof DocumentWriteUsage
+     */
+    embedMedia?: { [key: string]: number; };
+    /**
+     * The bytes of the files the request sent to the embedding model, as decoded from base64. `0` when the request sent no file. Present only on an index with a `media` field.
+     * @type {number}
+     * @memberof DocumentWriteUsage
+     */
+    modelTransferBytes?: number;
 }
 
 /**
@@ -50,6 +62,8 @@ export function DocumentWriteUsageFromJSONTyped(json: any, ignoreDiscriminator: 
     return {
         
         'embedTotalTokens': json['embed_total_tokens'],
+        'embedMedia': !exists(json, 'embed_media') ? undefined : json['embed_media'],
+        'modelTransferBytes': !exists(json, 'model_transfer_bytes') ? undefined : json['model_transfer_bytes'],
     };
 }
 
@@ -63,6 +77,8 @@ export function DocumentWriteUsageToJSON(value?: DocumentWriteUsage | null): any
     return {
         
         'embed_total_tokens': value.embedTotalTokens,
+        'embed_media': value.embedMedia,
+        'model_transfer_bytes': value.modelTransferBytes,
     };
 }
 

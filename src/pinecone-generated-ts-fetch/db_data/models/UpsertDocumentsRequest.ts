@@ -27,9 +27,9 @@ import {
  */
 export interface UpsertDocumentsRequest {
     /**
-     * The list of documents to upsert into the namespace. At most 1000 documents, or 96 on an index whose schema declares `embed` or `sparse_embed`.
+     * The list of documents to upsert into the namespace. At most 1000 documents, 96 when the request embeds text into a field that declares `embed` or `sparse_embed`, and one when the request sets a `media` field.
      * 
-     * `maxItems` states the general limit. A client that batches documents must size batches at 96 when any field of the index schema declares `embed` or `sparse_embed`.
+     * `maxItems` states the general limit; the server enforces the lower ones.
      * @type {Array<DocumentRecord>}
      * @memberof UpsertDocumentsRequest
      */

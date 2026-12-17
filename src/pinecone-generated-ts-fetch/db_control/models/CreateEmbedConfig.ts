@@ -55,12 +55,16 @@ export interface CreateEmbedConfig {
     metric?: string;
     /**
      * Model-specific parameters applied when embedding document text, such as `truncate`. Omitted parameters take the model's defaults.
+     * 
+     * Set `raw_input: true` to embed the text exactly as written, with no task instruction added. `raw_input` is accepted only by models that take `task_type`, such as `gemini-embedding-2`, and can't be set together with `task_type`. When `write_parameters` sets it, queries are embedded as written too unless `read_parameters` sets `raw_input: false`, and `read_parameters` can't set `task_type`.
      * @type {object}
      * @memberof CreateEmbedConfig
      */
     writeParameters?: object;
     /**
      * Model-specific parameters applied when embedding search query text, such as `truncate`. Omitted parameters take the model's defaults.
+     * 
+     * Set `raw_input: true` to embed the query text exactly as written. It can't be set together with `task_type`.
      * @type {object}
      * @memberof CreateEmbedConfig
      */

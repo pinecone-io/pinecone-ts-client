@@ -49,7 +49,7 @@ export interface ReadCapacityDedicatedPatchConfig {
      */
     shards?: number;
     /**
-     * The scaling strategy: `Manual` or `Auto`. Sending `Auto`, to turn autoscaling on or to change its bounds, requires an organization enabled for replica autoscaling; otherwise the request returns `403`.
+     * The scaling strategy: `Manual` or `Auto`.
      * @type {string}
      * @memberof ReadCapacityDedicatedPatchConfig
      */

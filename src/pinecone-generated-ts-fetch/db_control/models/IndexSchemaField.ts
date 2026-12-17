@@ -38,6 +38,7 @@ import {
  * - `dense_vector`: Dense vectors. Carries `dimension` and `metric`.
  * - `sparse_vector`: Sparse vectors.
  * - `string`: Text. A search field carries one or more of `full_text_search`, `embed`, and `sparse_embed`, plus `store_text`; a string field used for metadata only carries `filterable` instead.
+ * - `media`: Text, files, or a list of both, embedded into one dense vector. Carries `embed`, and `mime_types` when the field limits the file types it accepts.
  * - `string_list`, `float`, `boolean`: Metadata fields. Carry `filterable`.
  * - `semantic_text`: The embedded text field of an integrated index created with `create_index_for_model` (the records API). Carries `model`, `dimension`, `metric`, `write_parameters`, and `read_parameters`. Document indexes declare embedding on a `string` field with `embed` or `sparse_embed` instead.
  * - `integer`: A legacy metadata field type from indexes created before numeric values were normalized to `float`. Carries `filterable`.
@@ -50,7 +51,7 @@ import {
  */
 export interface IndexSchemaField {
     /**
-     * The field type: `dense_vector`, `sparse_vector`, `string`, `string_list`, `float`, `boolean`, `semantic_text`, or `integer`. Absent on legacy metadata fields. Clients should accept values not listed here.
+     * The field type: `dense_vector`, `sparse_vector`, `string`, `media`, `string_list`, `float`, `boolean`, `semantic_text`, or `integer`. Absent on legacy metadata fields. Clients should accept values not listed here.
      * @type {string}
      * @memberof IndexSchemaField
      */
@@ -99,6 +100,12 @@ export interface IndexSchemaField {
      * @memberof IndexSchemaField
      */
     embed?: ResponseEmbedConfig;
+    /**
+     * The file types a `media` field accepts. Present only when the field was created with `mime_types`; when absent, the field accepts every file type its model reads.
+     * @type {Array<string>}
+     * @memberof IndexSchemaField
+     */
+    mimeTypes?: Array<string>;
     /**
      * 
      * @type {ResponseSparseEmbedConfig}
@@ -152,6 +159,7 @@ export function IndexSchemaFieldFromJSONTyped(json: any, ignoreDiscriminator: bo
         ...(exists(json, 'full_text_search') ? { 'fullTextSearch': ResponseFullTextSearchConfigFromJSON(json['full_text_search']) } : {}),
         ...(exists(json, 'store_text') ? { 'storeText': json['store_text'] } : {}),
         ...(exists(json, 'embed') ? { 'embed': ResponseEmbedConfigFromJSON(json['embed']) } : {}),
+        ...(exists(json, 'mime_types') ? { 'mimeTypes': json['mime_types'] } : {}),
         ...(exists(json, 'sparse_embed') ? { 'sparseEmbed': ResponseSparseEmbedConfigFromJSON(json['sparse_embed']) } : {}),
         ...(exists(json, 'model') ? { 'model': json['model'] } : {}),
         ...(exists(json, 'write_parameters') ? { 'writeParameters': json['write_parameters'] } : {}),
@@ -176,6 +184,7 @@ export function IndexSchemaFieldToJSON(value?: IndexSchemaField | null): any {
         'full_text_search': ResponseFullTextSearchConfigToJSON(value.fullTextSearch),
         'store_text': value.storeText,
         'embed': ResponseEmbedConfigToJSON(value.embed),
+        'mime_types': value.mimeTypes,
         'sparse_embed': ResponseSparseEmbedConfigToJSON(value.sparseEmbed),
         'model': value.model,
         'write_parameters': value.writeParameters,

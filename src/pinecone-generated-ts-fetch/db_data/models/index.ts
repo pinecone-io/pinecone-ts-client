@@ -11,6 +11,7 @@ export * from './DocumentFetchUsage';
 export * from './DocumentListUsage';
 export * from './DocumentRecord';
 export * from './DocumentScoringMethod';
+export * from './DocumentSearchClauseScore';
 export * from './DocumentSearchFusion';
 export * from './DocumentSearchFusionClause';
 export * from './DocumentSearchMatch';

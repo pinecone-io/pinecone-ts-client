@@ -34,6 +34,12 @@ export interface ErrorResponseError {
      * - `TOO_MANY_DOCUMENTS` (`INVALID_ARGUMENT`): the request has more documents than the operation takes. `details`: `limit_documents`, `actual_documents`.
      * - `RATE_LIMIT_EXCEEDED` (`RESOURCE_EXHAUSTED`): a per-second or per-minute limit was hit. The same request can succeed after backing off. Today embedding limits set it, with `details` keys `field` and `model`.
      * - `MONTHLY_LIMIT_EXCEEDED` (`RESOURCE_EXHAUSTED`): a limit for the current month was hit. Retrying fails until the limit resets or the plan changes. Today embedding limits set it, with `details` keys `field` and `model`.
+     * - `FILE_TOO_LARGE` (`INVALID_ARGUMENT`): a file in a `media` value is over the size limit. Send a smaller file. `details`: `document_id`, `field`, `part`, `limit_bytes`, `actual_bytes`.
+     * - `IMAGE_TOO_MANY_PIXELS` (`INVALID_ARGUMENT`): an image in a `media` value is over the model's pixel limit, alone or together with the value's other images. Send fewer or smaller images. `details`: `document_id`, `field`, `part`, `limit_pixels`, `actual_pixels`.
+     * - `TOO_MANY_FILES` (`INVALID_ARGUMENT`): a `media` value holds more files, or more kinds of file, than the model takes in one value. Send fewer files in the value or query, or split them across documents. `details`: `document_id`, `field`.
+     * - `MEDIA_TYPE_NOT_SUPPORTED` (`INVALID_ARGUMENT`): a file's type is one the field's model doesn't read. `details`: `document_id`, `field`, `part`, `mime_type`.
+     * - `MEDIA_TYPE_NOT_ALLOWED` (`INVALID_ARGUMENT`): a file's type is not in the field's `mime_types`. `details`: `document_id`, `field`, `part`, `mime_type`.
+     * - `INVALID_MEDIA_DATA` (`INVALID_ARGUMENT`): a file's `data` isn't valid base64, its bytes don't match its `mime_type`, or the file can't be read. `details`: `field`, and when known, `document_id`, `part` and `mime_type`.
      * @type {string}
      * @memberof ErrorResponseError
      */
@@ -49,6 +55,11 @@ export interface ErrorResponseError {
      * - `limit_documents`, `actual_documents`: the most documents one request takes, and how many the request sent.
      * - `field`: the name of the field being embedded.
      * - `model`: the name of the embedding model.
+     * - `document_id`: the `_id` of the document whose `media` value was refused. Left out when the refused value is a search query.
+     * - `part`: the position, from `0`, of the refused part in a `media` value written as a list of parts. Left out when the value isn't a list, and when the limit is for the whole value.
+     * - `mime_type`: the file type of the refused part, as the request declared it, lowercased.
+     * - `limit_bytes`, `actual_bytes`: the most bytes a file can hold, and the size of the refused file.
+     * - `limit_pixels`, `actual_pixels`: the most pixels (width times height) the model takes, and the pixels of the refused image, or of all the value's images when the limit is for one value.
      * @type {object}
      * @memberof ErrorResponseError
      */

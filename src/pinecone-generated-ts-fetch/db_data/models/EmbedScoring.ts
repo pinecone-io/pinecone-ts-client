@@ -14,7 +14,11 @@
 
 import { exists, mapValues } from '../runtime';
 /**
- * Score by dense vector similarity to `query`, which Pinecone embeds with the model and read parameters of the named field's `embed` configuration. Set `parameters` to override the field's read parameters for this search. Name exactly one `string` field that declares `embed`, with `fields` or `field`. `values` and `sparse_values` are rejected.
+ * Score by dense vector similarity to `query`, which Pinecone embeds with the model and read parameters of the named field's `embed` configuration. Set `parameters` to override the field's read parameters for this search. Name exactly one `string` field that declares `embed`, or one `media` field, with `fields` or `field`. `values` and `sparse_values` are rejected.
+ * 
+ * For a `string` field, `query` is text. Leading and trailing whitespace is trimmed; a query that is empty after trimming is rejected. At most 10,000 bytes.
+ * 
+ * For a `media` field, `query` is a `MediaValue` with at most 10,000 bytes of text.
  * @export
  * @interface EmbedScoring
  */
@@ -32,7 +36,7 @@ export interface EmbedScoring {
      */
     alias?: string;
     /**
-     * The `string` field that declares `embed`, as a one-element array. Provide `fields` or `field` (one is required, not both).
+     * The `string` field that declares `embed`, or the `media` field, as a one-element array. Provide `fields` or `field` (one is required, not both).
      * @type {Array<string>}
      * @memberof EmbedScoring
      */
@@ -44,11 +48,17 @@ export interface EmbedScoring {
      */
     field?: string;
     /**
-     * The text to embed and score against. Leading and trailing whitespace is trimmed; a query that is empty after trimming is rejected. At most 10,000 bytes.
-     * @type {string}
+     * The value of a `media` field, or the query of an `embed` scoring method on one. One of: **text**, a string; **one part**, an object with `type`; or **a list of parts**, in order (each item an object; no bare strings).
+     * 
+     * A part is `{"type": "text", "text": "..."}` or `{"type": "file", "mime_type": "image/jpeg", "data": "..."}`, where `data` is the file's bytes as base64 or a base64 data URL. Pinecone embeds every part, in order, into one vector.
+     * 
+     * Each file is at most 10 MB. The model sets the other limits. `gemini-embedding-2` reads JPEG, PNG and PDF; takes up to 6 images or one PDF per value, not both; takes images up to 16 megapixels (4 in a query) and 24 megapixels per value; embeds the first 6 pages of a PDF; and takes 8,192 tokens per value, files included. Text beyond that is cut from the end, or refused when `truncate` is `NONE`.
+     * 
+     * Fetch and search return the value as written, with each file as `{"type": "file", "mime_type": "...", "sha256": "..."}`. File bytes aren't stored, so a value read back can't be written back.
+     * @type {any}
      * @memberof EmbedScoring
      */
-    query: string;
+    query: any | null;
     /**
      * Model parameters for embedding the query in this search. They override the field's `read_parameters`. Only `task_type` can be set, and `GET /models` lists the models that accept it.
      * @type {{ [key: string]: any; }}

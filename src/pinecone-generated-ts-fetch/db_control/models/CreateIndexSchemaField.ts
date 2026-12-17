@@ -20,6 +20,13 @@ import {
     DenseVectorFieldToJSON,
 } from './DenseVectorField';
 import {
+    MediaField,
+    instanceOfMediaField,
+    MediaFieldFromJSON,
+    MediaFieldFromJSONTyped,
+    MediaFieldToJSON,
+} from './MediaField';
+import {
     SparseVectorField,
     instanceOfSparseVectorField,
     SparseVectorFieldFromJSON,
@@ -39,7 +46,7 @@ import {
  * The configuration of a single field. `type` determines how the field is stored and searched.
  * @export
  */
-export type CreateIndexSchemaField = { type: 'dense_vector' } & DenseVectorField | { type: 'sparse_vector' } & SparseVectorField | { type: 'string' } & StringField;
+export type CreateIndexSchemaField = { type: 'dense_vector' } & DenseVectorField | { type: 'media' } & MediaField | { type: 'sparse_vector' } & SparseVectorField | { type: 'string' } & StringField;
 
 export function CreateIndexSchemaFieldFromJSON(json: any): CreateIndexSchemaField {
     return CreateIndexSchemaFieldFromJSONTyped(json, false);
@@ -52,6 +59,8 @@ export function CreateIndexSchemaFieldFromJSONTyped(json: any, ignoreDiscriminat
     switch (json['type']) {
         case 'dense_vector':
             return {...DenseVectorFieldFromJSONTyped(json, true), type: 'dense_vector'};
+        case 'media':
+            return {...MediaFieldFromJSONTyped(json, true), type: 'media'};
         case 'sparse_vector':
             return {...SparseVectorFieldFromJSONTyped(json, true), type: 'sparse_vector'};
         case 'string':
@@ -71,6 +80,8 @@ export function CreateIndexSchemaFieldToJSON(value?: CreateIndexSchemaField | nu
     switch (value['type']) {
         case 'dense_vector':
             return DenseVectorFieldToJSON(value);
+        case 'media':
+            return MediaFieldToJSON(value);
         case 'sparse_vector':
             return SparseVectorFieldToJSON(value);
         case 'string':
