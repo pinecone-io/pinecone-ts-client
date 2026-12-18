@@ -1,4 +1,9 @@
-import { Index, Pinecone, SearchDocumentsOptions } from '../index';
+import {
+  DocumentSearchFusion,
+  Index,
+  Pinecone,
+  SearchDocumentsOptions,
+} from '../index';
 import {
   PineconeArgumentError,
   PineconeBadRequestError,
@@ -288,28 +293,184 @@ test.each(
   });
 });
 
-test('rejects rank fusion a caller casts in, without sending a request', async () => {
-  const transport = jest.fn();
-  const options = {
+const searchBody = async (options: SearchDocumentsOptions) => {
+  const transport = jest
+    .fn()
+    .mockImplementation(async () => json({ matches: [], namespace, usage }));
+  await client(transport).searchDocuments(options);
+  return JSON.parse(transport.mock.calls[0][1].body);
+};
+
+test('sends rank fusion settings and clause aliases in snake_case', async () => {
+  const body = await searchBody({
     scoreBy: [
-      { type: 'text', fields: ['title'], query: 'Hello' },
-      { type: 'query_string', query: 'title:Hello' },
+      { type: 'text', fields: ['title'], query: 'Hello', alias: 'lexical' },
+      {
+        type: 'dense_vector',
+        field: 'embedding',
+        values: [0.1, 0.2],
+        alias: 'semantic',
+      },
     ],
+    fusion: {
+      type: 'rrf',
+      rankConstant: 30,
+      clauses: {
+        lexical: { weight: 2, window: 50 },
+        semantic: { weight: 1, window: 300 },
+      },
+      includeScores: true,
+    },
     topK: 3,
-    fusion: { type: 'rrf' },
-  } as unknown as SearchDocumentsOptions;
-  const result = client(transport).searchDocuments(options);
-  await expect(result).rejects.toBeInstanceOf(PineconeArgumentError);
-  await expect(result).rejects.toThrow('`fusion`');
-  expect(transport).not.toHaveBeenCalled();
+  });
+  expect(body).toEqual({
+    score_by: [
+      { type: 'text', fields: ['title'], query: 'Hello', alias: 'lexical' },
+      {
+        type: 'dense_vector',
+        field: 'embedding',
+        values: [0.1, 0.2],
+        alias: 'semantic',
+      },
+    ],
+    fusion: {
+      type: 'rrf',
+      rank_constant: 30,
+      clauses: {
+        lexical: { weight: 2, window: 50 },
+        semantic: { weight: 1, window: 300 },
+      },
+      include_scores: true,
+    },
+    top_k: 3,
+  });
 });
 
-test('rejects rank fusion in SearchDocumentsOptions at compile time', () => {
-  const options: SearchDocumentsOptions = {
+test('sends a fusion window and the minimal fusion block', async () => {
+  const scoreBy = [
+    { type: 'text', fields: ['title'], query: 'Hello' },
+    { type: 'embed', field: 'body', query: 'Hello' },
+  ];
+  expect(
+    await searchBody({
+      scoreBy,
+      fusion: { type: 'rrf', window: 200 },
+      topK: 3,
+    }),
+  ).toEqual({
+    score_by: scoreBy,
+    fusion: { type: 'rrf', window: 200 },
+    top_k: 3,
+  });
+  expect(
+    await searchBody({ scoreBy, fusion: { type: 'rrf' }, topK: 3 }),
+  ).toEqual({ score_by: scoreBy, fusion: { type: 'rrf' }, top_k: 3 });
+});
+
+// The API owns these rules, so the SDK sends them for the API to judge.
+test.each<{ name: string; fusion: DocumentSearchFusion }>([
+  {
+    name: 'a zero weight',
+    fusion: { type: 'rrf', clauses: { a: { weight: 0 }, b: { weight: 0 } } },
+  },
+  {
+    name: 'an alias key that names no clause',
+    fusion: { type: 'rrf', clauses: { missing: { weight: 1 } } },
+  },
+  { name: 'an unrecognized type', fusion: { type: 'future_fusion' } },
+  { name: 'a window below topK', fusion: { type: 'rrf', window: 1 } },
+])('sends $name unchanged', async ({ fusion }) => {
+  const scoreBy = [
+    { type: 'text', fields: ['title'], query: 'Hello', alias: 'a' },
+    { type: 'query_string', query: 'title:Hello', alias: 'b' },
+  ];
+  const body = await searchBody({ scoreBy, fusion, topK: 3 });
+  expect(body.fusion).toEqual(fusion);
+  expect(body.score_by).toEqual(scoreBy);
+});
+
+test('sends an alias on an unfused search', async () => {
+  const scoreBy = [
+    { type: 'text', fields: ['title'], query: 'Hello', alias: 'only' },
+  ];
+  expect(await searchBody({ scoreBy, topK: 3 })).toEqual({
+    score_by: scoreBy,
+    top_k: 3,
+  });
+});
+
+test.each([
+  ['fusion.window', { type: 'rrf', window: NaN }],
+  ['fusion.rankConstant', { type: 'rrf', rankConstant: Infinity }],
+  [
+    'fusion.clauses["my clause"].weight',
+    { type: 'rrf', clauses: { 'my clause': { weight: -Infinity } } },
+  ],
+  [
+    'fusion.clauses["a"].window',
+    { type: 'rrf', clauses: { a: { window: NaN } } },
+  ],
+])(
+  'rejects a non-finite %s without sending a request',
+  async (argumentName, fusion) => {
+    const transport = jest.fn();
+    const result = client(transport).searchDocuments({
+      scoreBy: [
+        { type: 'text', fields: ['title'], query: 'Hello', alias: 'a' },
+        { type: 'query_string', query: 'title:Hello', alias: 'b' },
+      ],
+      fusion,
+      topK: 3,
+    });
+    await expect(result).rejects.toBeInstanceOf(PineconeArgumentError);
+    await expect(result).rejects.toThrow(`\`${argumentName}\``);
+    expect(transport).not.toHaveBeenCalled();
+  },
+);
+
+test('decodes per-clause scores in a fused search, null entries included', async () => {
+  const matches = [
+    {
+      _id: 'doc-7',
+      _score: 0.0327,
+      title: 'Hello',
+      _clauses: [
+        { rank: 1, score: 9.84 },
+        { rank: 2, score: null },
+      ],
+    },
+    {
+      _id: 'doc-2',
+      _score: 0.0161,
+      _clauses: [null, { rank: 1, score: 0.89 }],
+    },
+  ];
+  const transport = jest
+    .fn()
+    .mockImplementation(async () => json({ matches, namespace, usage }));
+  const result = await client(transport).documents.search({
+    scoreBy: [
+      { type: 'text', fields: ['title'], query: 'Hello' },
+      { type: 'embed', field: 'body', query: 'Hello' },
+    ],
+    fusion: { type: 'rrf', includeScores: true },
+    topK: 2,
+    includeFields: ['title'],
+  });
+  expect(result.matches).toEqual(matches);
+  expect(result.matches[0]._clauses?.[1]?.score).toBeNull();
+  expect(result.matches[1]._clauses?.[0]).toBeNull();
+});
+
+test('leaves _clauses absent when the response has none', async () => {
+  const transport = jest
+    .fn()
+    .mockImplementation(async () =>
+      json({ matches: [{ _id: 'doc-1', _score: 0.5 }], namespace, usage }),
+    );
+  const result = await client(transport).searchDocuments({
     scoreBy: [{ type: 'text', fields: ['title'], query: 'Hello' }],
-    topK: 3,
-    // @ts-expect-error fusion is not available on this release
-    fusion: { type: 'rrf' },
-  };
-  expect(options.topK).toBe(3);
+    topK: 1,
+  });
+  expect(result.matches[0]).not.toHaveProperty('_clauses');
 });

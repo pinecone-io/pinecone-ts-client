@@ -300,7 +300,9 @@ const results = await vectorDocumentIndex.documents.search({
 });
 ```
 
-Each vector scoring clause targets exactly one field and must be the only clause in `scoreBy`, so one search request can't combine vector and text clauses, or dense and sparse clauses. Document search accepts query vector values; it has no query-by-ID form. A clause can name its field as `field: 'embedding'` or as the one-element `fields: ['embedding']`; the two are equivalent.
+Each vector scoring clause targets exactly one field. Without [rank fusion](#combine-rankings-with-rank-fusion), a vector clause must be the only clause in `scoreBy`, so an unfused search can't combine vector and text clauses, or dense and sparse clauses.
+
+Document search accepts query vector values; it has no query-by-ID form. A clause can name its field as `field: 'embedding'` or as the one-element `fields: ['embedding']`; the two are equivalent.
 
 ## Integrated embedding
 
@@ -386,7 +388,7 @@ const results = await embedIndex.documents.search({
 console.log(results.usage.embedTotalTokens);
 ```
 
-Like a vector clause, an `embed` or `sparse_embed` clause must be the only clause in `scoreBy`. `usage.embedTotalTokens` counts the query tokens Pinecone embedded, when the server reports it.
+Like a vector clause, an `embed` or `sparse_embed` clause must be the only clause in `scoreBy` unless the search uses [rank fusion](#combine-rankings-with-rank-fusion). `usage.embedTotalTokens` counts the query tokens Pinecone embedded, when the server reports it.
 
 An `embed` clause can set `parameters` to override the field's `readParameters` for one search. Today only `task_type` can be set, and only on models that accept it; `pc.inference.listModels()` lists each model's `supportedParameters`. For example, on an index whose `body` field embeds with `gemini-embedding-2`:
 
@@ -438,3 +440,79 @@ An unstored field needs `embed` or `sparseEmbed` and cannot declare `fullTextSea
 ### Request limits
 
 An upsert or update request against an index with integrated embedding carries at most 96 documents, rather than the usual 1,000. Split larger writes into requests of 96 documents or fewer.
+
+## Combine rankings with rank fusion
+
+Rank fusion combines clauses of any type in one search, such as a keyword `text` clause and a semantic `embed` clause. Each clause ranks documents on its own, and Pinecone merges the rankings with reciprocal rank fusion (RRF): a document's fused score is the sum, over the clauses that ranked it, of `weight / (rankConstant + rank)`. Set `fusion` to turn it on:
+
+```typescript
+import { Pinecone } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone();
+const articles = pc.index({ name: 'articles', namespace: 'articles-en' });
+const results = await articles.documents.search({
+  scoreBy: [
+    { type: 'text', fields: ['title', 'body'], query: 'roman aqueduct' },
+    { type: 'embed', field: 'body', query: 'how did Rome move water' },
+  ],
+  fusion: { type: 'rrf' },
+  topK: 10,
+  includeFields: ['title'],
+});
+```
+
+`fusion` takes at least 2 clauses and, unless Pinecone Support has raised the limit for the index, at most 5 on an on-demand index or 10 on a dedicated (DRN) index.
+
+Each match's `_score` is its fused score, not a BM25 score or a vector similarity, so compare it only with other scores from the same search.
+
+### Tune clauses and inspect per-clause scores
+
+To weight a clause or give it its own window, set a distinct `alias` on every clause and key its settings by that alias in `fusion.clauses`. A setting given for one clause must be given for every clause. Set `includeScores` to see how each clause ranked each match:
+
+```typescript
+import { Pinecone } from '@pinecone-database/pinecone';
+
+const pc = new Pinecone();
+const articles = pc.index({ name: 'articles', namespace: 'articles-en' });
+const results = await articles.documents.search({
+  scoreBy: [
+    {
+      type: 'text',
+      fields: ['body'],
+      query: 'roman aqueduct',
+      alias: 'lexical',
+    },
+    {
+      type: 'embed',
+      field: 'body',
+      query: 'how did Rome move water',
+      alias: 'semantic',
+    },
+  ],
+  fusion: {
+    type: 'rrf',
+    clauses: {
+      lexical: { weight: 1, window: 50 },
+      semantic: { weight: 2, window: 300 },
+    },
+    includeScores: true,
+  },
+  topK: 10,
+});
+
+for (const match of results.matches) {
+  const [lexical, semantic] = match._clauses ?? [];
+  console.log(match._id, match._score, lexical?.rank, semantic?.rank);
+}
+```
+
+`_clauses` has one entry per `scoreBy` clause, in `scoreBy` order. An entry is `null` when that clause didn't rank the match.
+
+| Setting                        | Default         | Meaning                                                                                       |
+| ------------------------------ | --------------- | --------------------------------------------------------------------------------------------- |
+| `fusion.type`                  | (required)      | The fusion method: `'rrf'`.                                                                   |
+| `fusion.rankConstant`          | `60`            | Added to each rank before taking its reciprocal. Larger values flatten the gap between ranks. |
+| `fusion.window`                | Based on `topK` | How many top-ranked documents each clause contributes.                                        |
+| `fusion.clauses[alias].weight` | `1`             | A multiplier on the clause's contribution to the fused score.                                 |
+| `fusion.clauses[alias].window` | Based on `topK` | `fusion.window` for one clause. Can't be combined with `fusion.window`.                       |
+| `fusion.includeScores`         | `false`         | Return each match's per-clause rank and score in `_clauses`.                                  |

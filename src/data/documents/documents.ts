@@ -96,9 +96,8 @@ export class Documents {
    * Choose scoring fields and methods supported by your index schema. To search a
    * `string` field with integrated embedding, pass the query as text in an `embed` or
    * `sparse_embed` clause, such as `{ type: 'embed', field: 'body', query: 'trail running' }`,
-   * and Pinecone embeds it with the field's model. A `dense_vector`, `sparse_vector`,
-   * `embed`, or `sparse_embed` clause must appear alone in `scoreBy`; `text` and
-   * `query_string` clauses can be combined.
+   * and Pinecone embeds it with the field's model. To combine clauses of different types, such
+   * as keyword and semantic search, set `fusion`.
    *
    * Naming a field declared with `storeText: false` in `includeFields` is rejected with a
    * `400`, since its text is not stored; `['*']` leaves such fields out.
@@ -109,8 +108,8 @@ export class Documents {
    * counts the query tokens Pinecone embedded, when the server reports it. `usage.egressBytes` is
    * the billed size of the response in bytes, when the server reports it.
    * @throws {@link Errors.PineconeArgumentError} when `scoreBy` is missing or empty, `topK` is
-   * missing or less than 1, vector values include `NaN`, `±Infinity`, or a missing entry, or
-   * `filter` holds a value that can't be sent as JSON.
+   * missing or less than 1, vector values include `NaN`, `±Infinity`, or a missing entry, a
+   * `fusion` number is `NaN` or `±Infinity`, or `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
@@ -123,6 +122,27 @@ export class Documents {
    *   topK: 5, includeFields: ['title'],
    * });
    * console.log(result.matches);
+   * ```
+   *
+   * @example
+   * ```typescript
+   * import { Pinecone } from '@pinecone-database/pinecone';
+   * const pc = new Pinecone();
+   * const index = pc.index({ name: 'articles', namespace: 'articles-en' });
+   *
+   * const result = await index.documents.search({
+   *   scoreBy: [
+   *     { type: 'text', fields: ['title', 'body'], query: 'roman aqueduct', alias: 'lexical' },
+   *     { type: 'embed', field: 'body', query: 'how did Rome move water', alias: 'semantic' },
+   *   ],
+   *   fusion: {
+   *     type: 'rrf',
+   *     clauses: { lexical: { weight: 1 }, semantic: { weight: 2 } },
+   *     includeScores: true,
+   *   },
+   *   topK: 10,
+   * });
+   * console.log(result.matches[0]?._clauses);
    * ```
    *
    * @see {@link Index.searchRecords} to search a legacy integrated index; {@link Index.query}

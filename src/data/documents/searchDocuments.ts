@@ -17,8 +17,14 @@ export type {
   SparseValues,
 } from '../../pinecone-generated-ts-fetch/db_data';
 
-// The generated match and result types are not re-exported: their TSDoc
-// describes request options this release does not offer.
+/** A match's rank and score in one `scoreBy` clause of a fused search. */
+export interface DocumentSearchClauseScore {
+  /** The match's 1-based position in this clause's ranking. */
+  rank: number;
+  /** The match's score from this clause alone, such as a BM25 score or a vector similarity. `null` when not finite. */
+  score: number | null;
+}
+
 /** A document returned by a search: its `_id`, its `_score`, and the fields named in `includeFields`. */
 export interface DocumentSearchMatch {
   /** The fields named in `includeFields`, keyed by field name. */
@@ -26,10 +32,15 @@ export interface DocumentSearchMatch {
   /** The unique identifier of the matched document. */
   _id: string;
   /**
-   * The similarity score of the matched document. `null` when the score is not a finite number, which can happen for
-   * dense vectors of very large magnitude.
+   * The similarity score of the matched document, or the fused score in a search with `fusion`. `null` when the
+   * score is not a finite number, which can happen for dense vectors of very large magnitude.
    */
   _score: number | null;
+  /**
+   * The match's rank and score in each `scoreBy` clause, in `scoreBy` order. An entry is `null` when that clause did
+   * not rank the match. Present only when `fusion.includeScores` is `true`.
+   */
+  _clauses?: Array<DocumentSearchClauseScore | null>;
 }
 
 /** The result of a document search. */
@@ -62,6 +73,11 @@ export interface DocumentScoringMethod {
    */
   type: string;
   /**
+   * A name for this clause, used as its key in {@link DocumentSearchFusion.clauses}. Set a distinct `alias` on every
+   * clause or on none.
+   */
+  alias?: string;
+  /**
    * The fields to score against. Provide `fields` or `field` (not both) for every type except `query_string`, which takes neither.
    * `text` accepts one or more fields; the other types accept exactly one.
    */
@@ -92,16 +108,48 @@ export interface DocumentScoringMethod {
   parameters?: Record<string, unknown>;
 }
 
-// Written out rather than derived from the generated SearchDocumentsRequest,
-// which carries request options this release does not offer.
+/** Fusion settings for one `scoreBy` clause, keyed by its `alias` in {@link DocumentSearchFusion.clauses}. */
+export interface DocumentSearchFusionClause {
+  /** The multiplier on this clause's contribution to the fused score. Defaults to 1. */
+  weight?: number;
+  /** {@link DocumentSearchFusion.window} for this clause only. Can't be combined with it. */
+  window?: number;
+}
+
+/**
+ * Combines the rankings of several `scoreBy` clauses of any type into one ranking with reciprocal rank fusion (RRF).
+ * Each match's `_score` becomes its fused score.
+ */
+export interface DocumentSearchFusion {
+  /** The fusion method: `'rrf'`. */
+  type: string;
+  /** Added to each rank before taking its reciprocal. Larger values flatten the gap between ranks. Defaults to 60. */
+  rankConstant?: number;
+  /** How many top-ranked documents each clause contributes. Defaults to a value based on `topK`. */
+  window?: number;
+  /**
+   * Per-clause settings, keyed by each clause's `alias`. A setting given for one clause must be given for every
+   * clause.
+   */
+  clauses?: Record<string, DocumentSearchFusionClause>;
+  /** Return each match's per-clause rank and score in {@link DocumentSearchMatch._clauses}. Defaults to `false`. */
+  includeScores?: boolean;
+}
+
+// Written out rather than derived from the generated SearchDocumentsRequest so
+// that its TSDoc and field types stay under this file's control.
 /** Options for searching documents in a namespace. */
 export interface SearchDocumentsOptions {
   /**
-   * The scoring clauses that rank documents. One clause of any type is always valid. Several clauses can be combined
-   * only when every clause is `text` or `query_string`; a `dense_vector`, `sparse_vector`, `embed`, or `sparse_embed`
-   * clause must be the only clause.
+   * The scoring clauses that rank documents. Without `fusion`, several clauses can be combined only when every clause
+   * is `text` or `query_string`, and their scores are summed.
+   *
+   * With `fusion`, clauses of any type can be combined. `fusion` takes at least 2 clauses and, unless Pinecone Support
+   * has raised the limit for the index, at most 5 on an on-demand index or 10 on a dedicated (DRN) index.
    */
   scoreBy: Array<DocumentScoringMethod>;
+  /** Combines the rankings of the `scoreBy` clauses into one. */
+  fusion?: DocumentSearchFusion;
   /** The number of top-ranked documents to return. */
   topK: number;
   /**
@@ -119,6 +167,7 @@ export interface SearchDocumentsOptions {
 
 const DocumentScoringMethodToJSON = (value: DocumentScoringMethod) => ({
   type: value.type,
+  alias: value.alias,
   fields: value.fields,
   field: value.field,
   query: value.query,
@@ -126,6 +175,30 @@ const DocumentScoringMethodToJSON = (value: DocumentScoringMethod) => ({
   sparse_values: SparseValuesToJSON(value.sparseValues),
   parameters: value.parameters,
 });
+
+// `JSON.stringify` sends `NaN` and `±Infinity` as `null`, so the API would
+// report a missing or null setting instead of the value the caller passed.
+const assertFiniteFusionNumbers = (
+  fusion: DocumentSearchFusion | undefined,
+): void => {
+  if (fusion == null) return;
+  const check = (value: unknown, argumentName: string) => {
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      throw new PineconeArgumentError(
+        `\`${argumentName}\` is ${value} in searchDocuments, which cannot be sent as JSON. Pass a finite number.`,
+      );
+    }
+  };
+  check(fusion.window, 'fusion.window');
+  check(fusion.rankConstant, 'fusion.rankConstant');
+  if (fusion.clauses != null && typeof fusion.clauses === 'object') {
+    for (const [alias, clause] of Object.entries(fusion.clauses)) {
+      const key = `fusion.clauses[${JSON.stringify(alias)}]`;
+      check(clause?.weight, `${key}.weight`);
+      check(clause?.window, `${key}.window`);
+    }
+  }
+};
 
 export const searchDocuments = async (
   api: DocumentOperationsApi,
@@ -135,14 +208,6 @@ export const searchDocuments = async (
   if (!options.scoreBy || options.scoreBy.length === 0) {
     throw new PineconeArgumentError(
       'You must pass a non-empty `scoreBy` array to searchDocuments.',
-    );
-  }
-  // `fusion` is not part of SearchDocumentsOptions, but a cast or untyped
-  // caller can still pass it. Dropping it would silently turn a fused search
-  // into an unfused one, so refuse it instead.
-  if ((options as { fusion?: unknown }).fusion !== undefined) {
-    throw new PineconeArgumentError(
-      'The `fusion` option is not supported by searchDocuments in this release of the SDK. Remove `fusion` from the search options.',
     );
   }
   if (options.topK == null || options.topK < 1) {
@@ -163,6 +228,7 @@ export const searchDocuments = async (
       'searchDocuments',
     );
   });
+  assertFiniteFusionNumbers(options.fusion);
   // The generated serializer throws on unknown `type` values and drops fields
   // that don't belong to the clause's type, so `score_by` is swapped into the
   // body after it runs to let the API validate clauses as sent.

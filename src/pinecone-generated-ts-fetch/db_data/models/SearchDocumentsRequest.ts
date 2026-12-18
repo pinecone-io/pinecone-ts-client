@@ -35,7 +35,7 @@ export interface SearchDocumentsRequest {
     /**
      * The scoring clauses used to rank documents.
      * 
-     * One clause of any type is always valid. Without `fusion`, several clauses can be combined only when every clause is `text` or `query_string`, and their scores are summed into one ranking; a `dense_vector`, `sparse_vector`, `embed`, or `sparse_embed` clause combined with any other clause is rejected with `400`. With `fusion`, clauses of any types are ranked separately and their rankings are fused; `fusion` takes at least 2 clauses and, unless Pinecone Support has raised the limit for the index, at most 3.
+     * One clause of any type is always valid. Without `fusion`, several clauses can be combined only when every clause is `text` or `query_string`, and their scores are summed into one ranking; a `dense_vector`, `sparse_vector`, `embed`, or `sparse_embed` clause combined with any other clause is rejected with `400`. With `fusion`, clauses of any types are ranked separately and their rankings are fused; `fusion` takes at least 2 clauses and, unless Pinecone Support has raised the limit for the index, at most 5 on an on-demand index or 10 on a dedicated (DRN) index.
      * @type {Array<DocumentScoringMethod>}
      * @memberof SearchDocumentsRequest
      */

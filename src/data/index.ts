@@ -135,8 +135,11 @@ export type {
 } from './documents/upsertDocuments';
 export type {
   DocumentScoringMethod,
+  DocumentSearchFusion,
+  DocumentSearchFusionClause,
   SearchDocumentsOptions,
   DocumentSearchMatch,
+  DocumentSearchClauseScore,
   SearchDocumentsResponse,
   DocumentSearchUsage,
   SparseValues,
@@ -1015,8 +1018,8 @@ export class Index<T extends RecordMetadata = RecordMetadata> {
    * @returns Ranked `matches`, the namespace, and usage information. `usage.egressBytes` is the
    * billed size of the response in bytes, when the server reports it.
    * @throws {@link Errors.PineconeArgumentError} when `scoreBy` is missing or empty, `topK` is
-   * missing or less than 1, vector values include `NaN`, `±Infinity`, or a missing entry, or
-   * `filter` holds a value that can't be sent as JSON.
+   * missing or less than 1, vector values include `NaN`, `±Infinity`, or a missing entry, a
+   * `fusion` number is `NaN` or `±Infinity`, or `filter` holds a value that can't be sent as JSON.
    *
    * @example
    * ```typescript
