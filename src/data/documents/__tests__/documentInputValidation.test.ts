@@ -48,15 +48,18 @@ describe('searchDocuments argument validation', () => {
     },
   );
 
-  test.each([undefined, null, 0, -1])('rejects topK %s', async (topK) => {
-    await expect(
-      searchDocuments(api, 'ns', { scoreBy, topK } as SearchDocumentsOptions),
-    ).rejects.toMatchObject({
-      name: 'PineconeArgumentError',
-      message: '`topK` must be a positive integer of at least 1.',
-    });
-    expect(search).not.toHaveBeenCalled();
-  });
+  test.each([undefined, null, 0, -1, NaN, Infinity, 2.5])(
+    'rejects topK %s',
+    async (topK) => {
+      await expect(
+        searchDocuments(api, 'ns', { scoreBy, topK } as SearchDocumentsOptions),
+      ).rejects.toMatchObject({
+        name: 'PineconeArgumentError',
+        message: '`topK` must be a positive integer of at least 1.',
+      });
+      expect(search).not.toHaveBeenCalled();
+    },
+  );
 
   test('accepts the minimum topK', async () => {
     await searchDocuments(api, 'ns', { scoreBy, topK: 1 });

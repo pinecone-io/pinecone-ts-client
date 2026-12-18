@@ -508,11 +508,11 @@ for (const match of results.matches) {
 
 `_clauses` has one entry per `scoreBy` clause, in `scoreBy` order. An entry is `null` when that clause didn't rank the match.
 
-| Setting                        | Default         | Meaning                                                                                       |
-| ------------------------------ | --------------- | --------------------------------------------------------------------------------------------- |
-| `fusion.type`                  | (required)      | The fusion method: `'rrf'`.                                                                   |
-| `fusion.rankConstant`          | `60`            | Added to each rank before taking its reciprocal. Larger values flatten the gap between ranks. |
-| `fusion.window`                | Based on `topK` | How many top-ranked documents each clause contributes.                                        |
-| `fusion.clauses[alias].weight` | `1`             | A multiplier on the clause's contribution to the fused score.                                 |
-| `fusion.clauses[alias].window` | Based on `topK` | `fusion.window` for one clause. Can't be combined with `fusion.window`.                       |
-| `fusion.includeScores`         | `false`         | Return each match's per-clause rank and score in `_clauses`.                                  |
+| Setting                        | Default                                  | Meaning                                                                                                                                               |
+| ------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fusion.type`                  | (required)                               | The fusion method: `'rrf'`.                                                                                                                           |
+| `fusion.rankConstant`          | `60`                                     | Added to each rank before taking its reciprocal: a positive integer. Larger values flatten the gap between ranks.                                     |
+| `fusion.window`                | 100 to 1,000, raised to `topK` if larger | How many top-ranked documents each clause contributes: an integer from `topK` to 10,000.                                                              |
+| `fusion.clauses[alias].weight` | `1`                                      | A multiplier on the clause's contribution to the fused score: a finite number greater than 0.                                                         |
+| `fusion.clauses[alias].window` | Same as `fusion.window`                  | How many of this clause's top-ranked documents it contributes: an integer from `topK` to 10,000. Set per-clause windows or `fusion.window`, not both. |
+| `fusion.includeScores`         | `false`                                  | Return each match's per-clause rank and score in `_clauses`.                                                                                          |

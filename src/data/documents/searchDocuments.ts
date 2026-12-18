@@ -110,9 +110,12 @@ export interface DocumentScoringMethod {
 
 /** Fusion settings for one `scoreBy` clause, keyed by its `alias` in {@link DocumentSearchFusion.clauses}. */
 export interface DocumentSearchFusionClause {
-  /** The multiplier on this clause's contribution to the fused score. Defaults to 1. */
+  /** The multiplier on this clause's contribution to the fused score: a finite number greater than 0. Defaults to 1. */
   weight?: number;
-  /** {@link DocumentSearchFusion.window} for this clause only. Can't be combined with it. */
+  /**
+   * How many of this clause's top-ranked documents it contributes: an integer from `topK` to 10,000. Set a window per
+   * clause or {@link DocumentSearchFusion.window} for all clauses, not both.
+   */
   window?: number;
 }
 
@@ -123,9 +126,15 @@ export interface DocumentSearchFusionClause {
 export interface DocumentSearchFusion {
   /** The fusion method: `'rrf'`. */
   type: string;
-  /** Added to each rank before taking its reciprocal. Larger values flatten the gap between ranks. Defaults to 60. */
+  /**
+   * Added to each rank before taking its reciprocal: a positive integer. Larger values flatten the gap between ranks.
+   * Defaults to 60.
+   */
   rankConstant?: number;
-  /** How many top-ranked documents each clause contributes. Defaults to a value based on `topK`. */
+  /**
+   * How many top-ranked documents each clause contributes: an integer from `topK` to 10,000. When neither this nor a
+   * per-clause `window` is set, the default is between 100 and 1,000, raised to `topK` if `topK` is larger.
+   */
   window?: number;
   /**
    * Per-clause settings, keyed by each clause's `alias`. A setting given for one clause must be given for every
@@ -210,7 +219,9 @@ export const searchDocuments = async (
       'You must pass a non-empty `scoreBy` array to searchDocuments.',
     );
   }
-  if (options.topK == null || options.topK < 1) {
+  // `JSON.stringify` sends `NaN` and `±Infinity` as `null`, so the API would
+  // report a null `top_k` instead of the value the caller passed.
+  if (!Number.isInteger(options.topK) || options.topK < 1) {
     throw new PineconeArgumentError(
       '`topK` must be a positive integer of at least 1.',
     );
@@ -233,7 +244,17 @@ export const searchDocuments = async (
   // that don't belong to the clause's type, so `score_by` is swapped into the
   // body after it runs to let the API validate clauses as sent.
   const scoreBy = options.scoreBy.map(DocumentScoringMethodToJSON);
-  const request: SearchDocumentsRequest = { ...options, scoreBy: [] };
+  // The API treats a `null` `clauses` as omitted, but the generated
+  // serializer throws on it before the request is sent.
+  const fusion =
+    options.fusion?.clauses === null
+      ? { ...options.fusion, clauses: undefined }
+      : options.fusion;
+  const request: SearchDocumentsRequest = {
+    ...options,
+    fusion,
+    scoreBy: [],
+  };
   try {
     return await api.searchDocuments(
       {

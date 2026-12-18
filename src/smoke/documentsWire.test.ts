@@ -346,6 +346,19 @@ test('sends rank fusion settings and clause aliases in snake_case', async () => 
   });
 });
 
+test('treats a null fusion.clauses as omitted', async () => {
+  const scoreBy = [
+    { type: 'text', fields: ['title'], query: 'Hello', alias: 'a' },
+    { type: 'query_string', query: 'title:Hello', alias: 'b' },
+  ];
+  const body = await searchBody({
+    scoreBy,
+    fusion: { type: 'rrf', clauses: null } as unknown as DocumentSearchFusion,
+    topK: 3,
+  });
+  expect(body.fusion).toEqual({ type: 'rrf' });
+});
+
 test('sends a fusion window and the minimal fusion block', async () => {
   const scoreBy = [
     { type: 'text', fields: ['title'], query: 'Hello' },
