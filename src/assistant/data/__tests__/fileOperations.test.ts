@@ -8,7 +8,6 @@ import {
   ListFilesResult as ListFilesResponse,
   DescribeFileRequest,
   AssistantFileModel,
-  DeleteFileRequest,
   DescribeOperationRequest,
   ListOperationsRequest,
   OperationList,
@@ -66,8 +65,12 @@ const setupApiProvider = () => {
     operationType: 'delete_file',
     createdOn: new Date(),
   };
-  const fakeDeleteFile: (req: DeleteFileRequest) => Promise<OperationModel> =
-    jest.fn().mockResolvedValue(mockDeleteOp);
+  const fakeDeleteFileRaw: ManageAssistantsApi['deleteFileRaw'] = jest
+    .fn()
+    .mockResolvedValue({
+      raw: new Response(null, { status: 202 }),
+      value: async () => mockDeleteOp,
+    });
 
   const mockOperation: OperationModel = {
     id: 'op-id-1',
@@ -90,7 +93,7 @@ const setupApiProvider = () => {
   const MAP = {
     listFiles: fakeListFiles,
     describeFile: fakeDescribeFile,
-    deleteFile: fakeDeleteFile,
+    deleteFileRaw: fakeDeleteFileRaw,
     describeOperation: fakeDescribeOperation,
     listOperations: fakeListOperations,
   } as ManageAssistantsApi;
@@ -188,18 +191,17 @@ describe('deleteFile', () => {
     const deleteFileFn = deleteFile('test-assistant', asstOperationsProvider);
     await deleteFileFn('file-id-1');
 
-    expect(mockApi.deleteFile).toHaveBeenCalledWith({
+    expect(mockApi.deleteFileRaw).toHaveBeenCalledWith({
       assistantName: 'test-assistant',
       assistantFileId: 'file-id-1',
       xPineconeApiVersion: X_PINECONE_API_VERSION,
     });
   });
 
-  test('returns OperationModel on success', async () => {
+  test('returns the operation on a 202 response', async () => {
     const deleteFileFn = deleteFile('test-assistant', asstOperationsProvider);
     const result = await deleteFileFn('file-id-1');
-    expect(result.id).toBeDefined();
-    expect(result.status).toBeDefined();
+    expect(result).toMatchObject({ id: 'op-delete-id', status: 'Processing' });
   });
 });
 

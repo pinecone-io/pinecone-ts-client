@@ -100,6 +100,7 @@ const calls: Array<[string, (c: Clients) => Promise<unknown>]> = [
   ],
   ['assistant.listFiles', ({ assistant }) => assistant.listFiles()],
   ['assistant.describeFile', ({ assistant }) => assistant.describeFile('f')],
+  ['assistant.deleteFile', ({ assistant }) => assistant.deleteFile('f')],
   [
     'assistant.describeOperation',
     ({ assistant }) => assistant.describeOperation('o'),
@@ -175,6 +176,30 @@ describe('a connection dropped while reading a success body', () => {
     const error = await call(clients(dropped)).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Errors.PineconeConnectionError);
   });
+});
+
+test('assistant.deleteFile resolves without an operation on 204', async () => {
+  const { assistant, fetchApi } = clients('');
+  fetchApi.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+  await expect(assistant.deleteFile('f')).resolves.toBeUndefined();
+});
+
+test('assistant.deleteFile still reports a missing file on 404', async () => {
+  const { assistant, fetchApi } = clients('');
+  fetchApi.mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({ error: { code: 'NOT_FOUND', message: 'gone' } }),
+      {
+        status: 404,
+        headers: json,
+      },
+    ),
+  );
+
+  const error = await assistant.deleteFile('f').catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(Errors.PineconeNotFoundError);
+  expect(error).toHaveProperty('status', 404);
 });
 
 test('an HTTP error keeps its mapped class through the wrapper', async () => {

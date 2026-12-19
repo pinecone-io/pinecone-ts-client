@@ -3,7 +3,7 @@ import {
   OperationModel,
 } from '../../pinecone-generated-ts-fetch/assistant_data';
 import { AsstDataOperationsProvider } from './asstDataOperationsProvider';
-import { PineconeArgumentError } from '../../errors';
+import { handleApiError, PineconeArgumentError } from '../../errors';
 
 /**
  * Deletes a file uploaded to an Assistant by ID.
@@ -21,8 +21,8 @@ import { PineconeArgumentError } from '../../errors';
  *  }
  * ```
  *
- * This is an asynchronous operation; the returned {@link OperationModel} can be
- * polled for completion via the assistant's `describeOperation` method.
+ * Returns an {@link OperationModel} for a pending deletion or `undefined`
+ * if the file was deleted immediately.
  *
  * @param assistantName - The name of the Assistant to delete the file from.
  * @param api - The Pinecone API object.
@@ -31,17 +31,29 @@ export const deleteFile = (
   assistantName: string,
   apiProvider: AsstDataOperationsProvider,
 ) => {
-  return async (fileId: string): Promise<OperationModel> => {
+  return async (fileId: string): Promise<OperationModel | undefined> => {
     if (!fileId) {
       throw new PineconeArgumentError(
         'You must pass the fileId of a file to delete.',
       );
     }
     const api = await apiProvider.provideData();
-    return await api.deleteFile({
+    const response = await api.deleteFileRaw({
       assistantName: assistantName,
       assistantFileId: fileId,
       xPineconeApiVersion: X_PINECONE_API_VERSION,
     });
+    // An immediate deletion has no operation to decode or poll.
+    if (response.raw.status === 204) {
+      return undefined;
+    }
+    try {
+      return await response.value();
+    } catch (e) {
+      const url =
+        response.raw.url ||
+        `${await apiProvider.provideHostUrl()}/files/${encodeURIComponent(assistantName)}/${encodeURIComponent(fileId)}`;
+      throw await handleApiError(e, undefined, url);
+    }
   };
 };

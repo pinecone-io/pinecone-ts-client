@@ -416,11 +416,13 @@ export class Assistant {
   }
 
   /**
-   * Deletes a file from the assistant asynchronously.
+   * Deletes a file from the assistant.
    *
    * @param fileId - The ID of the file to delete.
-   * @returns An operation to track deletion with {@link Assistant.describeOperation}.
+   * @returns An operation to track with {@link Assistant.describeOperation}, or
+   * `undefined` if deletion completed immediately.
    * @throws {@link Errors.PineconeArgumentError} if `fileId` is empty.
+   * @throws {@link Errors.PineconeNotFoundError} if the service returns HTTP 404.
    *
    * @example
    * ```typescript
@@ -428,7 +430,9 @@ export class Assistant {
    * const pc = new Pinecone();
    * const assistant = pc.assistant({ name: 'support-guide' });
    * const operation = await assistant.deleteFile('1a56ddd0-c6d8-4295-80c0-9bfd6f5cb87b');
-   * console.log(operation.id);
+   * if (operation) {
+   *   console.log(operation.id);
+   * }
    * ```
    */
   deleteFile(fileId: string) {
