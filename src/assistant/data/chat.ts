@@ -77,26 +77,23 @@ export const messagesValidation = (options: ChatOptions): MessageModel[] => {
     Array.isArray(options.messages) &&
     typeof options.messages[0] === 'object'
   ) {
-    if (options.messages[0]['role']) {
+    for (const message of options.messages as MessageModel[]) {
+      const keys = message ? Object.keys(message) : [];
       if (
-        options.messages[0]['role'].toLowerCase() !== 'user' &&
-        options.messages[0]['role'].toLowerCase() !== 'assistant'
+        keys.length !== 2 ||
+        !keys.includes('role') ||
+        !keys.includes('content')
       ) {
         throw new PineconeArgumentError(
-          'No role specified in message object. Must be one of "user" or "assistant"',
+          'Message object must have exactly two keys: "role" and "content"',
         );
       }
-    }
-
-    // Extract unique keys from all messages
-    const keys: string[] = Array.from(
-      new Set(options.messages.flatMap((message) => Object.keys(message))),
-    );
-
-    if (keys.length !== 2) {
-      throw new PineconeArgumentError(
-        'Message object must have exactly two keys: "role" and "content"',
-      );
+      const role = String(message.role).toLowerCase();
+      if (role !== 'user' && role !== 'assistant') {
+        throw new PineconeArgumentError(
+          'Invalid role in message object. Must be one of "user" or "assistant"',
+        );
+      }
     }
 
     // Cast messages after validating keys

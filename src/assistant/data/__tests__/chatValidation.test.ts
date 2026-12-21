@@ -76,6 +76,27 @@ describe(`chat validation tests`, () => {
 
       expect(() => messagesValidation(input)).toThrow('exactly two keys');
     });
+
+    test('throws when a later message is missing a key', () => {
+      const input: ChatOptions = {
+        // @ts-ignore
+        messages: [{ role: 'user', content: 'Hello' }, { role: 'assistant' }],
+      };
+
+      expect(() => messagesValidation(input)).toThrow('exactly two keys');
+    });
+
+    test('throws when a later message has an invalid role', () => {
+      const input: ChatOptions = {
+        messages: [
+          { role: 'user', content: 'Hello' },
+          // @ts-ignore
+          { role: 'system', content: 'Hi' },
+        ],
+      };
+
+      expect(() => messagesValidation(input)).toThrow('Invalid role');
+    });
   });
 
   describe('modelValidation', () => {
