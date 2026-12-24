@@ -58,6 +58,17 @@ describe('convertKeysToCamelCase', () => {
     });
   });
 
+  test('keeps the keys inside metadata unchanged', () => {
+    const testJson = {
+      signed_url: 'https://example.com',
+      metadata: { doc_type: 'policy', reviewed_by: { team_name: 'legal' } },
+    };
+    expect(convertKeysToCamelCase(testJson)).toEqual({
+      signedUrl: 'https://example.com',
+      metadata: { doc_type: 'policy', reviewed_by: { team_name: 'legal' } },
+    });
+  });
+
   test('returns primitives as is', () => {
     const input = 'test';
     expect(convertKeysToCamelCase(input)).toBe(input);
