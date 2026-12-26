@@ -6,6 +6,7 @@ import {
   DocumentScoringMethodToJSON,
   DocumentSearchMatchFromJSON,
   DocumentSearchMatchToJSON,
+  IndexDescriptionFromJSON,
   UpdateDocumentsRequestToJSON,
   VectorToJSON,
 } from '../pinecone-generated-ts-fetch/db_data';
@@ -50,6 +51,7 @@ import { X_PINECONE_API_VERSION as assistantControlVersion } from '../pinecone-g
 import { X_PINECONE_API_VERSION as assistantDataVersion } from '../pinecone-generated-ts-fetch/assistant_data/api_version';
 import { X_PINECONE_API_VERSION as assistantEvaluationVersion } from '../pinecone-generated-ts-fetch/assistant_evaluation/api_version';
 import { X_PINECONE_API_VERSION as adminVersion } from '../pinecone-generated-ts-fetch/admin/api_version';
+import { mapValues as mapDataValues } from '../pinecone-generated-ts-fetch/db_data/runtime';
 
 // Regeneration must keep each module's request header aligned with the spec
 // selected by the generation command, including Assistant and inference.
@@ -189,6 +191,46 @@ describe('codegen fixups survive regeneration', () => {
 
   // Fails if codegen/strip-validation-only-composition.mjs stops applying:
   // `fullTextSearch` degrades to `object` and its keys pass through unconverted.
+  test('every generated mapValues helper copies each key once', () => {
+    const generatedRoot = join(__dirname, '../pinecone-generated-ts-fetch');
+    const modules = readdirSync(generatedRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+    expect(modules.length).toBeGreaterThan(0);
+    for (const module of modules) {
+      const source = readFileSync(
+        join(generatedRoot, module, 'runtime.ts'),
+        'utf8',
+      );
+      expect(source).toContain('result[key] = fn(data[key]);');
+      expect(source).not.toContain('{ ...acc, [key]: fn(data[key]) }');
+    }
+  });
+
+  test('mapValues keeps every key and the mapped value', () => {
+    expect(mapDataValues({ docs: 1, images: 2 }, (value) => value + 1)).toEqual(
+      {
+        docs: 2,
+        images: 3,
+      },
+    );
+  });
+
+  test('describeIndexStats decoding keeps every namespace', () => {
+    const decoded = IndexDescriptionFromJSON({
+      namespaces: {
+        docs: { vectorCount: 3 },
+        images: { vectorCount: 5 },
+      },
+      dimension: 8,
+      total_vector_count: 8,
+    });
+    expect(decoded.namespaces).toEqual({
+      docs: { vectorCount: 3 },
+      images: { vectorCount: 5 },
+    });
+  });
+
   test('a string field serializes its full-text search settings', () => {
     const body = CreateIndexSchemaFieldToJSON({
       type: 'string',

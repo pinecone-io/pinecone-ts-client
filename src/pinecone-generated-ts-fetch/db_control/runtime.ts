@@ -343,10 +343,11 @@ function querystringSingleKey(key: string, value: string | number | null | undef
 }
 
 export function mapValues(data: any, fn: (item: any) => any) {
-  return Object.keys(data).reduce(
-    (acc, key) => ({ ...acc, [key]: fn(data[key]) }),
-    {}
-  );
+  const result: { [key: string]: any } = {};
+  for (const key of Object.keys(data)) {
+    result[key] = fn(data[key]);
+  }
+  return result;
 }
 
 export function canConsumeForm(consumes: Consume[]): boolean {
