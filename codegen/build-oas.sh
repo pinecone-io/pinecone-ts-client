@@ -417,3 +417,7 @@ fix_dedicated_shards_fallback
 # Unknown union variants pass through instead of throwing, and absent
 # `incompatible_*`/`models` arrays decode to []. See the script's header.
 node codegen/open-generated-models.mjs "${destination}"
+
+# openapi-generator v7.0.0 copies the accumulator on every mapValues key.
+# Replace that reduce with a loop so map conversion stays linear.
+node codegen/linear-map-values.mjs "${destination}"
