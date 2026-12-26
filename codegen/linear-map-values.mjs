@@ -22,7 +22,22 @@ const QUADRATIC = `export function mapValues(data: any, fn: (item: any) => any) 
   );
 }`;
 
+// Assignment would drop a key named __proto__, because that name invokes the
+// prototype setter. defineProperty keeps the same own keys the spread kept.
 const LINEAR = `export function mapValues(data: any, fn: (item: any) => any) {
+  const result: { [key: string]: any } = {};
+  for (const key of Object.keys(data)) {
+    Object.defineProperty(result, key, {
+      value: fn(data[key]),
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+  }
+  return result;
+}`;
+
+const ASSIGN_LOOP = `export function mapValues(data: any, fn: (item: any) => any) {
   const result: { [key: string]: any } = {};
   for (const key of Object.keys(data)) {
     result[key] = fn(data[key]);
@@ -34,10 +49,13 @@ export function linearizeMapValues(source) {
   if (source.includes(LINEAR)) {
     return source;
   }
-  if (!source.includes(QUADRATIC)) {
-    throw new Error('mapValues helper was not the expected quadratic reduce');
+  if (source.includes(QUADRATIC)) {
+    return source.replace(QUADRATIC, LINEAR);
   }
-  return source.replace(QUADRATIC, LINEAR);
+  if (source.includes(ASSIGN_LOOP)) {
+    return source.replace(ASSIGN_LOOP, LINEAR);
+  }
+  throw new Error('mapValues helper was not a recognized generated form');
 }
 
 function runtimeFiles(generatedDir) {

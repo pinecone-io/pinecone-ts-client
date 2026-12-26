@@ -345,7 +345,12 @@ function querystringSingleKey(key: string, value: string | number | null | undef
 export function mapValues(data: any, fn: (item: any) => any) {
   const result: { [key: string]: any } = {};
   for (const key of Object.keys(data)) {
-    result[key] = fn(data[key]);
+    Object.defineProperty(result, key, {
+      value: fn(data[key]),
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
   }
   return result;
 }

@@ -202,8 +202,9 @@ describe('codegen fixups survive regeneration', () => {
         join(generatedRoot, module, 'runtime.ts'),
         'utf8',
       );
-      expect(source).toContain('result[key] = fn(data[key]);');
+      expect(source).toContain('Object.defineProperty(result, key, {');
       expect(source).not.toContain('{ ...acc, [key]: fn(data[key]) }');
+      expect(source).not.toContain('result[key] = fn(data[key]);');
     }
   });
 
@@ -214,6 +215,17 @@ describe('codegen fixups survive regeneration', () => {
         images: 3,
       },
     );
+  });
+
+  test('mapValues keeps a __proto__ key as an own property', () => {
+    const data = JSON.parse('{"__proto__": 1, "docs": 2}');
+    const mapped = mapDataValues(data, (value: number) => value + 1);
+    expect(Object.prototype.hasOwnProperty.call(mapped, '__proto__')).toBe(
+      true,
+    );
+    expect(Object.keys(mapped).sort()).toEqual(['__proto__', 'docs']);
+    expect(Object.getOwnPropertyDescriptor(mapped, '__proto__')?.value).toBe(2);
+    expect(mapped.docs).toBe(3);
   });
 
   test('describeIndexStats decoding keeps every namespace', () => {
