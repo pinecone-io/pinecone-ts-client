@@ -97,6 +97,15 @@ describe(`chat validation tests`, () => {
 
       expect(() => messagesValidation(input)).toThrow('Invalid role');
     });
+
+    test('throws when a role is not a string', () => {
+      const input: ChatOptions = {
+        // @ts-ignore
+        messages: [{ role: ['user'], content: 'Hello' }],
+      };
+
+      expect(() => messagesValidation(input)).toThrow('Invalid role');
+    });
   });
 
   describe('modelValidation', () => {

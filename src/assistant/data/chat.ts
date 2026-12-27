@@ -88,8 +88,11 @@ export const messagesValidation = (options: ChatOptions): MessageModel[] => {
           'Message object must have exactly two keys: "role" and "content"',
         );
       }
-      const role = String(message.role).toLowerCase();
-      if (role !== 'user' && role !== 'assistant') {
+      const role: unknown = message.role;
+      if (
+        typeof role !== 'string' ||
+        !['user', 'assistant'].includes(role.toLowerCase())
+      ) {
         throw new PineconeArgumentError(
           'Invalid role in message object. Must be one of "user" or "assistant"',
         );
