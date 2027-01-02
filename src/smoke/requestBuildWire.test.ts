@@ -4,7 +4,7 @@ const control = 'https://api.build.test.pinecone.io';
 const host = 'https://build-idx.svc.test.pinecone.io';
 
 const setup = () => {
-  const fetchApi = jest.fn(
+  const fetchApi = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>(
     async () =>
       new Response('{}', {
         status: 200,
@@ -85,6 +85,35 @@ test('a circular filter is refused by the filter check, naming the path, without
     /^`filter\.self` is a circular reference in query/,
   );
   expect(s.fetchApi).not.toHaveBeenCalled();
+});
+
+describe('metadata filters for stats and deletes', () => {
+  test.each([{ published: false }, { revision: 0 }])(
+    'sends shorthand equality %j unchanged for counts and deletes',
+    async (filter) => {
+      const { index, fetchApi } = setup();
+      await index.describeIndexStats({ filter });
+      await index.deleteMany({ filter, namespace: 'items' });
+      const requests = fetchApi.mock.calls.map(([url, init]) => [
+        url,
+        JSON.parse(String(init?.body)),
+      ]);
+      expect(requests).toEqual([
+        [`${host}/describe_index_stats`, { filter }],
+        [`${host}/vectors/delete`, { filter, namespace: 'items' }],
+      ]);
+    },
+  );
+
+  test('rejects an undefined range bound before it disappears from the request', async () => {
+    const { index, fetchApi } = setup();
+    await expect(
+      index.describeIndexStats({
+        filter: { price: { $gte: 1, $lt: undefined } },
+      }),
+    ).rejects.toThrow('`filter.price.$lt` is undefined in describeIndexStats');
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
 });
 
 describe('transport failures before the URL is captured', () => {

@@ -51,8 +51,8 @@ export const deleteMany = (
       throw new PineconeArgumentError('Must pass in at least 1 record ID.');
     }
     if (options.filter) {
-      for (const key in options.filter) {
-        if (!options.filter[key]) {
+      for (const [key, value] of Object.entries(options.filter)) {
+        if (value == null || value === '') {
           throw new PineconeArgumentError(
             `\`filter\` property cannot be empty for key ${key}`,
           );
